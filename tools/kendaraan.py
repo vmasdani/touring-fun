@@ -13,7 +13,7 @@ import argparse, json, os, re, struct, sys
 import numpy as np
 from PIL import Image
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.path.join(ROOT, 'downloads', 'kendaraan'); OUT = os.path.join(ROOT, 'jalan-desa', 'assets', 'models')
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.path.join(ROOT, 'downloads', 'kendaraan'); OUT = os.path.join(ROOT, 'jalan-desa', 'assets', 'models'); RIDERS = os.path.join(ROOT, 'tools', 'pengendara')  # riders without a motorcycle, in the format of the game
 CT = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8, 5120: np.int8, 5122: np.int16}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
 
 # One entry per vehicle. Patterns are regular expressions on "path of the part/name of its material".
@@ -31,9 +31,11 @@ MODELS = {
     'kiri': dict(ZH, dir='kiri10', length=4.4), 'urban': dict(ZH, dir='urban10', length=4.3), 'ace': dict(ZH, dir='ace11', length=3.9), 'carter': dict(ZH, dir='carter98', length=4.8),
     'shvan': dict(ZH, dir='shvan92', length=4.6), 'conquer': dict(ZH, dir='conquer89', length=4.9),
     'truk_dump': dict(dir='dump', front='+z', length=7.4, wheel='auto', glass=r'/Glass$'),
-    # motorcycles carry a rider taken from a traffic motorcycle of the game (rider), moved by rider_at and scaled by rider_k; its tiles of that picture go to the bottom row
-    'm_cub': dict(dir='cub', moto=1, front='+z', length=1.87, straight=1, cut=[(-1, 1, -1, 0.21, -0.26, -0.09)], level=1, rider_k=0.95, rider_at=(0, 0.03, 0), wheel='auto', spokes=1, rider='m_supra', keep={(0, 2): (0, 2), (1, 2): (1, 2), (2, 2): (2, 2)}, grid=3, size=1536, near=12000, far=2600),  # m_supra is not in the repository (see CREDITS.md); only its rider is taken
-    'm_ola': dict(dir='ola', moto=1, front='+z', length=1.86, wheel=r'/wheels/', paint=r'/main_color/',  rider='m_vino', keep={(0, 2): (0, 2), (1, 2): (1, 2), (2, 1): (2, 2)}, grid=3, size=1536, near=12000, far=2600),
+    # motorcycles carry a rider (rider: a file in tools/pengendara, or a traffic motorcycle of the game), moved by rider_at and scaled by rider_k; its tiles of that picture go to the bottom row.
+    # p_ is the same motorcycle for the player: more triangles, a larger picture, one level, no rider (the rider is rl_<bike>.glb).
+    'm_cub': dict(CUB := dict(dir='cub', moto=1, front='+z', length=1.87, straight=1, cut=[(-1, 1, -1, 0.21, -0.26, -0.09)], level=1, wheel='auto', spokes=1), rider_k=0.95, rider_at=(0, 0.03, 0), rider='bebek', keep={(0, 2): (0, 2), (1, 2): (1, 2), (2, 2): (2, 2)}, grid=3, size=1536, near=12000, far=2600),
+    'm_ola': dict(OLA := dict(dir='ola', moto=1, front='+z', length=1.86, wheel=r'/wheels/'), paint=r'/main_color/', rider='m_vino', keep={(0, 2): (0, 2), (1, 2): (1, 2), (2, 1): (2, 2)}, grid=3, size=1536, near=12000, far=2600),
+    'p_cub': dict(CUB, size=2048, tile=1024, near=30000, far=0), 'p_ola': dict(OLA, size=2048, tile=1024, near=30000, far=0),
 }
 
 def quat(q):
@@ -82,7 +84,7 @@ def turn(P, front):
 
 class Atlas:
     """One picture for the whole vehicle: a tile per picture of the file, small patches of plain colour for parts without a picture, and a number plate."""
-    def __init__(self, files, size=1024, keep=None, grid=0):
+    def __init__(self, files, size=1024, keep=None, grid=0, tile=512):
         # keep = (picture, {tile there: tile here}) with grid > 0: these tiles of another vehicle's picture are copied (the rider of a motorcycle); everything else goes into the free tiles
         self.cols = {}; self.box = {}
         if grid:
@@ -90,7 +92,7 @@ class Atlas:
             for (x, y), (X, Y) in tiles.items(): self.im.paste(src.crop((x * t, y * t, x * t + t, y * t + t)), (X * t, Y * t))
             sw = free.pop(); place = [(f, free.pop(0), t) for f in files]; self.sw = (sw[0] * t, sw[1] * t); place = {f: [x * t, y * t, t] for f, (x, y), t in place}
         else:
-            tiles = [(None, 256)] + [(f, 256 if re.search(r'tire|tyre|plate|wheel', os.path.basename(f), re.I) else 512) for f in files]; tiles.sort(key=lambda t: -t[1]); x = y = row = 0; place = {}
+            tiles = [(None, 256)] + [(f, tile // 2 if re.search(r'tire|tyre|plate|wheel', os.path.basename(f), re.I) else tile) for f in files]; tiles.sort(key=lambda t: -t[1]); x = y = row = 0; place = {}
             for f, s in tiles:
                 if x + s > size: x = 0; y += row; row = 0
                 place[f] = [x, y, s]; x += s; row = max(row, s)
@@ -142,8 +144,8 @@ def wheels(V, F, G, seed, moto, spokes=False):
 SEAT = {'m_vino': lambda u, v: ((u > 0.667) & (v > 0.334) & (v < 0.667)) | ((u < 0.333) & (v > 0.667))}  # where the rider lies in the picture of a traffic motorcycle, as in fleet.js
 
 def game(name):
-    """Reads a vehicle file of the game: its levels as arrays."""
-    raw = open(os.path.join(OUT, name + '.glb'), 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; j = json.loads(raw[20:20 + n]); B = raw[20 + n + 8:]
+    """Reads a vehicle file of the game (or a rider from tools/pengendara): its levels as arrays."""
+    raw = open(next(f for f in (os.path.join(d, name + '.glb') for d in (RIDERS, OUT)) if os.path.exists(f)), 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; j = json.loads(raw[20:20 + n]); B = raw[20 + n + 8:]
     def acc(i): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; k = NC[a['type']]; return np.frombuffer(B, CT[a['componentType']], a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k).astype(np.float64 if a['componentType'] == 5126 else np.int64)
     return [dict(V=acc(A['POSITION']), N=acc(A['NORMAL']), UV=acc(A['TEXCOORD_0']), C=acc(A['COLOR_0']), RM=acc(A['TEXCOORD_1']), WH=acc(A['_WHEEL']), F=acc(m['primitives'][0]['indices']).reshape(-1, 3)) for m in j['meshes'] for A in [m['primitives'][0]['attributes']]]
 
@@ -151,7 +153,7 @@ def rider(name, tiles, k=1, at=(0, 0, 0)):
     """The rider of a traffic motorcycle of the game, per level, moved to tiles of the new picture."""
     out = []
     for L in game(name):
-        uv = L['UV'][L['F']].mean(1); r = SEAT.get(name.replace('_s', ''), lambda u, v: (u < 0.664) & (v > 0.668))(uv[:, 0], uv[:, 1]) | (L['V'][L['F']][:, :, 1].min(1) > 1.3); f = L['F'][r]; use, f = np.unique(f, return_inverse=True); f = f.reshape(-1, 3); UV = L['UV'][use].copy(); t = np.floor(L['UV'][L['F'][r]].mean(1) * 3).astype(int); vt = np.zeros((len(use), 2), int); vt[f.ravel()] = np.repeat(t, 3, axis=0)
+        uv = L['UV'][L['F']].mean(1); r = np.ones(len(L['F']), bool) if os.path.exists(os.path.join(RIDERS, name + '.glb')) else SEAT.get(name.replace('_s', ''), lambda u, v: (u < 0.664) & (v > 0.668))(uv[:, 0], uv[:, 1]) | (L['V'][L['F']][:, :, 1].min(1) > 1.3); f = L['F'][r]; use, f = np.unique(f, return_inverse=True); f = f.reshape(-1, 3); UV = L['UV'][use].copy(); t = np.floor(L['UV'][L['F'][r]].mean(1) * 3).astype(int); vt = np.zeros((len(use), 2), int); vt[f.ravel()] = np.repeat(t, 3, axis=0)
         for a, b in tiles.items(): m = (vt[:, 0] == a[0]) & (vt[:, 1] == a[1]); UV[m] += (np.array(b) - np.array(a)) / 3
         out.append(dict(V=L['V'][use] * k + np.array(at), N=L['N'][use], UV=UV, C=L['C'][use], RM=L['RM'][use], WH=np.zeros((len(use), 2)), F=f))
     return out
@@ -193,8 +195,8 @@ def build(cfg, name):
     P = [p for p in P if not re.search(rx('drop'), full(p))]; turn(P, cfg.get('front', '+z')); bent = straighten(P) if cfg.get('straight') else 0; tip = tidy(P, cfg.get('cut'), cfg.get('level')) if cfg.get('cut') or cfg.get('level') else 0; allv = np.vstack([p['V'][np.unique(p['F'])] for p in P if len(p['F'])]); lo, hi = allv.min(0), allv.max(0); lo[1] = 0 if cfg.get('level') else lo[1]; k = cfg['length'] / (hi[2] - lo[2]) if cfg.get('length') else 1; off = np.array([0 if cfg.get('straight') else (lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
     for p in P: p['V'] = (p['V'] - off) * k
     plates = [p for p in P if re.search(rx('plate'), full(p))]; P = [p for p in P if not re.search(rx('plate'), full(p))]; files = sorted({mats[p['mat']]['image'] for p in P if p['mat'] is not None and mats[p['mat']]['image'] and not re.search(rx('glass'), full(p))}); 
-    if cfg.get('rider'): cfg = {**cfg, 'keep': (Image.open(os.path.join(OUT, cfg['rider'] + '.jpg')).convert('RGB'), cfg['keep'])}
-    A = Atlas(files, cfg.get('size', 1024), cfg.get('keep'), cfg.get('grid', 0))
+    if cfg.get('rider'): cfg = {**cfg, 'keep': (Image.open(next(f for f in (os.path.join(d, cfg['rider'] + '.jpg') for d in (RIDERS, OUT)) if os.path.exists(f))).convert('RGB'), cfg['keep'])}
+    A = Atlas(files, cfg.get('size', 1024), cfg.get('keep'), cfg.get('grid', 0), cfg.get('tile', 512))
     V, N, UV, C, RM, G, F, seed = [], [], [], [], [], [], [], []; n = 0; none = dict(name='', color=[1, 1, 1, 1], image=None, rough=0.8, metal=0, blend=False, mr=None); mrpic = {}
     for gi, p in enumerate(P):
         v = p['V']; m = mats[p['mat']] if p['mat'] is not None else none; nm = full(p); glass = bool(re.search(rx('glass'), nm)); paint = bool(re.search(rx('paint'), nm)) and not glass; c = np.ones((len(v), 4)); rm = np.tile([float(np.clip(m['rough'], 0.08, 1)), float(m['metal'])], (len(v), 1))
@@ -217,7 +219,8 @@ def build(cfg, name):
     WH, tyres = wheels(V, F, G, None if cfg.get('wheel') == 'auto' else seed, bool(cfg.get('moto')), bool(cfg.get('spokes'))); size = dict(w=round(float(np.ptp(V[:, 0])), 2), h=round(float(V[:, 1].max()), 2), l=round(float(np.ptp(V[:, 2])), 2))
     lamps = {k: [round(float(np.abs(np.vstack([p['V'] for p in q])[:, 0]).mean()), 2), round(float(np.vstack([p['V'] for p in q])[:, 1].mean() - lo[1] * 0), 2)] for k, pat in (('tail', r'(?i)brakelight|taillight'), ('lamp', r'(?i)headlight')) for q in [[p for p in P if re.search(pat, full(p))]] if q}
     raw = dict(V=V, N=N, UV=UV, C=C, RM=RM, WH=WH, F=F)
-    if not cfg.get('rider'): L0 = thin(raw, cfg.get('near', 12000)); return {name: [L0, thin(L0, cfg.get('far', 3200))]}, A.im, size, tyres, lamps
+    if cfg.get('moto'): size['front'] = 0
+    if not cfg.get('rider'): L0 = thin(raw, cfg.get('near', 12000)); return {name: [L0] + ([thin(L0, cfg['far'])] if cfg.get('far', 3200) else [])}, A.im, size, tyres, lamps
     out = {}; bike = {}
     for suf in ('', '_s'):  # riding, and standing with a foot down
         R = rider(cfg['rider'] + suf, cfg['keep'][1], cfg.get('rider_k', 1), cfg.get('rider_at', (0, 0, 0))); n0, n1 = cfg.get('near', 12000) - len(R[0]['F']), cfg.get('far', 2600) - len(R[1]['F'])
@@ -281,7 +284,8 @@ def thin(L, want):
     N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12) * 0.6 + L['N'][at] * 0.4; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
     return dict(V=Vn, N=N, UV=L['UV'][at], C=L['C'][at], RM=L['RM'][at], WH=L['WH'][at], F=f)
 
-def save(name, levels, im, size):
+def save(name, levels, im, size, out=None):
+    out = out or OUT
     chunks, views, accs, nodes, meshes = [], [], [], [], []; pos = 0
     def add(a, kind, target=None, mm=False):
         nonlocal pos; b = a.tobytes(); pad = (-len(b)) % 4; chunks.append(b + b'\0' * pad); v = dict(buffer=0, byteOffset=pos, byteLength=len(b))
@@ -295,8 +299,8 @@ def save(name, levels, im, size):
         meshes.append(dict(primitives=[dict(attributes=A, indices=add(idx, 'SCALAR', 34963), material=0)])); nodes.append(dict(name=f'L{i}', mesh=i))
     j = dict(asset=dict(version='2.0', generator='touring-fun tools/kendaraan.py'), scene=0, scenes=[dict(nodes=list(range(len(nodes))), extras=size)], nodes=nodes, meshes=meshes, materials=[dict(pbrMetallicRoughness=dict(metallicFactor=1, roughnessFactor=1))], accessors=accs, bufferViews=views, buffers=[dict(byteLength=pos)])
     js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * ((-len(js)) % 4); bn = b''.join(chunks)
-    with open(os.path.join(OUT, name + '.glb'), 'wb') as f: f.write(struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + 8 + len(bn)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(bn), b'BIN\0') + bn)
-    if im: im.save(os.path.join(OUT, name + '.jpg'), quality=86, optimize=True)
+    with open(os.path.join(out, name + '.glb'), 'wb') as f: f.write(struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + 8 + len(bn)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(bn), b'BIN\0') + bn)
+    if im: im.save(os.path.join(out, name + '.jpg'), quality=86, optimize=True)
 
 def info(d):
     P, M = read(d); allv = np.vstack([p['V'] for p in P]); print('box', allv.min(0).round(3), allv.max(0).round(3), 'triangles', sum(len(p['F']) for p in P))
@@ -310,4 +314,4 @@ if __name__ == '__main__':
         files, im, size, tyres, lamps = build(MODELS[name], name)
         for n, levels in files.items(): save(n, levels, im if n == name else None, {**size, 'w': round(float(np.ptp(levels[0]['V'][:, 0])), 2)} if n != name else size)
         levels = files[name]; w = levels[0]['WH']
-        print(f"{name}: {size} {lamps}  near {len(levels[0]['F'])}, far {len(levels[1]['F'])} triangles, picture {im.size}, tyres (axle y, z, radius) {[tuple(round(float(v), 2) for v in t[:3]) for t in tyres]}, turning corners {int((w[:, 0] > 0).sum())}, tinted corners {int((levels[0]['C'][:, 3] < 0.5).sum())}, {os.path.getsize(os.path.join(OUT, name + '.glb')) // 1024} + {os.path.getsize(os.path.join(OUT, name + '.jpg')) // 1024} kB")
+        print(f"{name}: {size} {lamps}  near {len(levels[0]['F'])}, far {len(levels[-1]['F'])} triangles, picture {im.size}, tyres (axle y, z, radius) {[tuple(round(float(v), 2) for v in t[:3]) for t in tyres]}, turning corners {int((w[:, 0] > 0).sum())}, tinted corners {int((levels[0]['C'][:, 3] < 0.5).sum())}, {os.path.getsize(os.path.join(OUT, name + '.glb')) // 1024} + {os.path.getsize(os.path.join(OUT, name + '.jpg')) // 1024} kB")

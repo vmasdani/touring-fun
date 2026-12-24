@@ -1,13 +1,13 @@
 // Two-way traffic in a moving window around the rider. Vehicles keep their lane and distance and slow down for bends.
 import { SITES, loopLen, LEN, mod, curv, halfW, pos, DS, wrap, LIM, ZN, CITY, lanes, laneD } from './terrain.js';
-const MIX = ['m_supra', 'm_supra2', 'm_cub', 'm_ola', 'm_vino', 'm_nmax', 'm_pulsar', 'avanza', 'xenia', 'innova', 'fortuner', 'pajero', 'sedan', 'l300', 'angkot', 'truk2', 'truk4', 'truk5', 'dutro', 'bus', 'boxcar'], TOWN = ['m_supra', 'm_supra2', 'm_cub', 'm_ola', 'm_vino', 'm_nmax', 'm_pulsar', 'm_nmax', 'm_supra', 'avanza', 'avanza', 'xenia', 'innova', 'fortuner', 'pajero', 'sedan', 'sedan', 'angkot', 'mikrolet', 'bus', 'boxcar', 'l300'], COL = [0xffffff, 0xffffff, 0xc4c8cc, 0x1d2024, 0x6d1518, 0x4d5763];
+const MIX = ['m_cub', 'm_cub', 'm_ola', 'm_vino', 'm_nmax', 'm_pulsar', 'avanza', 'ace', 'carter', 'urban', 'pajero', 'conquer', 'kiri', 'shvan', 'mikrolet', 'truk_dump', 'truk_lct95', 'truk_lct07', 'truk_dump', 'bus', 'truk_lct07'], TOWN = ['m_cub', 'm_cub', 'm_ola', 'm_ola', 'm_vino', 'm_nmax', 'm_pulsar', 'm_nmax', 'avanza', 'avanza', 'ace', 'carter', 'urban', 'pajero', 'kiri', 'kiri', 'conquer', 'mikrolet', 'mikrolet', 'bus', 'truk_lct07', 'shvan'], COL = [0xffffff, 0xffffff, 0xc4c8cc, 0x1d2024, 0x6d1518, 0x4d5763];
 let LP = LEN; const rel = (a) => { a = ((a % LP) + LP) % LP; return a > LP / 2 ? a - LP : a; }, circuit = (s) => s > LEN + 2000 && SITES.some((t) => t.kind === 'track' && s >= t.s0 - 500 && s < t.s0 + t.L + 500), zone = (s) => ZN[wrap(Math.round(s / DS))], R = 620;
 export class Traffic {
   constructor(fleet) { this.f = fleet; this.v = []; this.n = 0; this.last = 0; }
   // n: the menu setting, the number of vehicles on a mountain stretch of 6 km
   want(s) { return circuit(s) ? 0 : Math.round(this.n * (zone(s) >= CITY ? 1.5 : 0.42)); }
   make(s, dir) {
-    s = mod(s); const city = zone(s) >= CITY, L = city ? TOWN : MIX, type = L[Math.floor(Math.random() * L.length)], t = this.f.T[type], big = /truk|bus|dutro/.test(type), n = lanes(s), lane = big ? 0 : Math.floor(Math.random() * n), k = Math.max(0, n - 1 - lane);
+    s = mod(s); const city = zone(s) >= CITY, L = city ? TOWN : MIX, type = L[Math.floor(Math.random() * L.length)], t = this.f.T[type], big = /truk|bus/.test(type), n = lanes(s), lane = big ? 0 : Math.floor(Math.random() * n), k = Math.max(0, n - 1 - lane);
     const c = { type, s, dir, l: t.l, w: t.w - 0.15, moto: !!t.moto, big, want: big ? 12 : 15, k: 0.88 + Math.random() * 0.3, lane, d: -dir * laneD(s, n > 1 ? k : 0), v: 7, brake: 0, tint: COL[Math.floor(Math.random() * COL.length)] };
     for (const o of this.v) if (o.dir === dir && Math.abs(rel(o.s - s)) < (o.l + c.l) / 2 + 5 && Math.abs(o.d - c.d) < 2.4) return null; c.p = pos(c.s, c.d); return c;
   }

@@ -25,15 +25,3 @@ The assets in `assets/` and `jalan-desa/assets/` belong to the repository becaus
 
 - The jackets and race suits use a CC BY-NC 4.0 model, so this version may not be sold or used commercially.
 - ESPEBEU and MAMPIRMART are invented brands. The game is not connected to any vehicle maker or company.
-
-## Not in the repository
-
-Some vehicle models used during development may not be shared, so their files are not in this repository and not on the website:
-
-- Two traffic packs (vans, MPVs, SUVs, a sedan, trucks): their own Sketchfab pages say that they were exported from the game Bus Simulator Indonesia.
-- The Hino Dutro truck: it comes from a mod of another game, and its Sketchfab Free Standard licence does not allow offering the model as a file.
-- The Supra X 125: its page says that it comes from a mod of another game and that the maker is unknown.
-
-The game runs without them. Each missing vehicle is drawn as a freely licensed stand-in (`GANTI` in `jalan-desa/src/fleet.js`; a cub, an electric scooter, cars and trucks converted with `tools/kendaraan.py`), and the Supra X is not offered as a bike. A copy that still has the files lists them in `jalan-desa/assets/models/lokal.json`, which is only read on localhost.
-
-Still to do: freely licensed trucks, a sedan and a cub motorcycle, so that the traffic is as varied as it was.

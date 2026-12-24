@@ -1,6 +1,6 @@
 // Two-way traffic. Vehicles live in road coordinates (s along, d across) and keep a safe gap to whatever overlaps them laterally.
 import { section, halfWidth, four, LEN, SHOULDER, RIVER } from './road.js';
-const MIX = [['m_supra', 12], ['m_supra2', 10], ['m_vino', 9], ['m_nmax', 9], ['m_pulsar', 8], ['avanza', 8], ['xenia', 5], ['innova', 5], ['fortuner', 3], ['pajero', 2], ['trooper', 2], ['sedan', 3], ['l300', 6], ['boxcar', 4], ['angkot', 5], ['mikrolet', 4], ['truk1', 2], ['truk2', 5], ['truk3', 1.5], ['truk4', 5], ['truk5', 4], ['dutro', 4], ['bus', 3]];
+const MIX = [['m_cub', 14], ['m_ola', 8], ['m_vino', 9], ['m_nmax', 9], ['m_pulsar', 8], ['avanza', 8], ['ace', 5], ['carter', 4], ['urban', 3], ['pajero', 2], ['conquer', 3], ['kiri', 4], ['shvan', 6], ['mikrolet', 9], ['truk_lct95', 7], ['truk_lct07', 9], ['truk_dump', 9], ['bus', 3]];
 const TOTAL = MIX.reduce((a, m) => a + m[1], 0), COL = [0xffffff, 0xffffff, 0xc4c8cc, 0x1d2024, 0x6d1518, 0x4d5763, 0x9a8a70, 0x18365e];
 const LIMIT = { desa: 11.5, pasar: 5.2, sawah: 17, bukit: 16.5, kebun: 17, jembatan: 13 };
 const DENS = { desa: 2.1, pasar: 4.2, sawah: 1.8, bukit: 2.6, kebun: 1.8, jembatan: 1.9 }; // vehicles per 100 m and direction
@@ -8,8 +8,8 @@ export class Traffic {
   constructor(fleet) { this.f = fleet; this.v = []; this.density = 1; this.id = 0; }
   make(s, dir, type) {
     if (!type) { let x = Math.random() * TOTAL; for (const [n, w] of MIX) if ((x -= w) <= 0) { type = n; break; } type ||= 'avanza'; }
-    const t = this.f.T[type], truck = /truk|dutro|bus|l300|boxcar/.test(type), moto = !!t.moto;
-    return { id: this.id++, type, s, dir, d: 0, dd: 0, l: t.l, w: moto ? 0.62 : t.w - 0.18, moto, truck, angkot: /angkot|mikrolet/.test(type), v: 8, want: (truck ? 0.68 : moto ? 0.92 : 0.95) + Math.random() * 0.3, lane: truck || Math.random() < 0.55 ? 1 : 0, off: moto ? (Math.random() < 0.65 ? -0.75 : 0.7) + (Math.random() - 0.5) * 0.3 : (Math.random() - 0.5) * 0.25, brake: 0, stopT: 0, nextStop: 6 + Math.random() * 20, aside: 0, tint: COL[Math.floor(Math.random() * COL.length)], wob: Math.random() * 9, yaw: 0, passed: false, sein: 0 };
+    const t = this.f.T[type], truck = /truk|bus|shvan/.test(type), moto = !!t.moto;
+    return { id: this.id++, type, s, dir, d: 0, dd: 0, l: t.l, w: moto ? 0.62 : t.w - 0.18, moto, truck, angkot: /mikrolet/.test(type), v: 8, want: (truck ? 0.68 : moto ? 0.92 : 0.95) + Math.random() * 0.3, lane: truck || Math.random() < 0.55 ? 1 : 0, off: moto ? (Math.random() < 0.65 ? -0.75 : 0.7) + (Math.random() - 0.5) * 0.3 : (Math.random() - 0.5) * 0.25, brake: 0, stopT: 0, nextStop: 6 + Math.random() * 20, aside: 0, tint: COL[Math.floor(Math.random() * COL.length)], wob: Math.random() * 9, yaw: 0, passed: false, sein: 0 };
   }
   laneD(c, s = c.s) { // positive result = distance from the centreline into the own half
     const hw = halfWidth(s); let x = hw > 6.4 ? (c.lane ? hw * 0.74 : hw * 0.26) : Math.min(hw * 0.52, 2.05); if (c.truck && hw < 6.4) x = Math.max(1.5, x);

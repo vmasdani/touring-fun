@@ -7,7 +7,7 @@ import { Arus } from './arus.js';
 import { rail, WAYS } from './simpang.js';
 import { streetE } from './kota.js';
 import { Traffic } from './traffic.js';
-import { Fleet, loadModel, material, rolled, TYPES, LOKAL } from '../fleet.js';
+import { Fleet, loadModel, material, rolled, TYPES } from '../fleet.js';
 import { Sound } from './sound.js';
 import { People } from './people.js';
 import { Tapak } from './tapak.js';
@@ -24,8 +24,9 @@ import { SITES, SGRID, FAR, WLIM, SPURS, TUN, TLEN, spurAt, spurTo, placeName, p
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ease = (k, dt) => 1 - Math.exp(-k * dt), G9 = 9.81;
 // top m/s, acc m/s², flick = how fast it tips in, maxLean rad
 export const BIKES = {
-  supra: { name: 'Honda Supra X 125', note: 'Ringan, enak diajak pelan', top: 29, acc: 4.4, flick: 4.8, maxLean: 0.76, gears: 4, l: 1.92, tail: [0.74, -0.86], pitch: 1.2, calm: 0.85, tone: 0.72, body: -1, thin: 95, vol: 0.8 },
+  cub: { name: 'Honda Super Cub C70', note: 'Bebek klasik, santai dan irit', top: 25, acc: 3.8, flick: 5.0, maxLean: 0.72, gears: 3, l: 1.87, tail: [0.62, -0.88], pitch: 1.25, calm: 0.9, tone: 0.7, body: -1, thin: 100, vol: 0.78 },
   vino: { name: 'Yamaha Vino', note: 'Skuter retro, paling lincah', top: 25, acc: 4.0, flick: 5.4, maxLean: 0.7, cvt: true, l: 1.68, tail: [0.53, -0.79], pitch: 1.43, calm: 0.95, tone: 0.76, body: -2, thin: 110, vol: 0.72 },
+  ola: { name: 'Ola S1', note: 'Skuter listrik, senyap dan sigap', pose: 'vino', top: 26, acc: 5.4, flick: 5.2, maxLean: 0.7, cvt: true, l: 1.86, tail: [0.72, -0.86], pitch: 1.7, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 }, // pose: sits like the rider of that bike (rider and jacket files)
   nmax: { name: 'Yamaha NMax 155', note: 'Nyaman dan stabil', top: 33, acc: 5.0, flick: 4.1, maxLean: 0.76, cvt: true, l: 1.95, tail: [0.75, -0.86], pitch: 1.15, calm: 0.85, tone: 0.7, body: 0, thin: 80, vol: 0.8 },
   pulsar: { name: 'Bajaj Pulsar 135', note: 'Tenaga cukup buat tanjakan', dive: 0.6, top: 35, acc: 5.6, flick: 4.1, maxLean: 0.84, gears: 5, l: 2.0, tail: [0.98, -0.9], pitch: 1.14, calm: 0.7, tone: 0.8, body: 1, thin: 75, vol: 0.85 },
   cb: { name: 'Honda CB300R', note: 'Neo retro satu silinder', dive: 1.6, top: 38, acc: 6.6, flick: 4.7, maxLean: 0.9, gears: 6, l: 1.96, tail: [0.9, -0.76], pitch: 0.94, calm: 0, tone: 1.05, body: 5 },
@@ -36,8 +37,7 @@ export const BIKES = {
   r3: { name: 'Yamaha YZF-R3', note: 'Rebah paling dalam', dive: 1.6, top: 46, acc: 7.8, flick: 4.3, maxLean: 0.93, gears: 6, l: 2.05, tail: [0.9, -0.88], pitch: 1.02, calm: 0.15, tone: 1.05, body: 3.5 },
 };
 // headlamps: [half distance between two lamps or 0, height]; the depth is measured on the model
-const HEAD = { supra: [0.05, 0.97], vino: [0, 0.83], nmax: [0.11, 0.74], pulsar: [0, 0.87], cb: [0, 0.8], mt: [0, 0.86], naked: [0, 0.9], rxk: [0, 0.9], r15: [0.13, 0.735], r3: [0.14, 0.79] }, lens = {};
-if (!(await LOKAL).has('supra')) delete BIKES.supra; // its model may not be shared: only a copy that still has the file offers it (see fleet.js)
+const HEAD = { cub: [0, 0.93], ola: [0, 0.98], vino: [0, 0.83], nmax: [0.11, 0.74], pulsar: [0, 0.87], cb: [0, 0.8], mt: [0, 0.86], naked: [0, 0.9], rxk: [0, 0.9], r15: [0.13, 0.735], r3: [0.14, 0.79] }, lens = {};
 const KEY = 'jalan-gunung', store = { all() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, get(k, d) { return this.all()[k] ?? d; }, set(k, v) { try { localStorage.setItem(KEY, JSON.stringify({ ...this.all(), [k]: v })); } catch { /* private mode */ } } };
 const opt = { bike: store.get('bike', 'r3'), sky: store.get('sky', 'jalan'), cars: store.get('cars', 26), helm: store.get('helm', 'putih'), jaket: store.get('jaket', 'pelindung'), boks: store.get('boks', 'tanpa'), rebah: store.get('rebah', 'standar'), mute: store.get('mute', false), grafik: store.get('grafik', null) }; if (!BIKES[opt.bike]) opt.bike = 'r3'; const found = new Set(store.get('found', []));
 
@@ -58,7 +58,7 @@ if (!HELMETS[opt.helm]) opt.helm = 'putih'; const helmTint = { value: new THREE.
 const suitTint = { value: new THREE.Color() }, suitOn = { value: 0 }; // the race suit has its main colour painted in pure red, which the shader replaces
 function helmetMaterial(m, base = m.onBeforeCompile, u = { uHelm: helmTint, uSuit: suitTint, uOn: suitOn }) { m.onBeforeCompile = (s, r) => { base(s, r); Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSuit; uniform float uOn;').replace('#include <map_fragment>', '#include <map_fragment>\nif(uOn>.5&&vMapUv.x<.5&&vMapUv.y<.5){ float kr=diffuseColor.r, kw=max(diffuseColor.g,diffuseColor.b); diffuseColor.rgb=mix(diffuseColor.rgb,uSuit*clamp(kr*1.72,0.,1.6),smoothstep(.35,.75,(kr-kw)/max(kr,.02))*smoothstep(.02,.08,kr)); }'); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uHelm;').replace('vTint=vec3(1.);', 'vTint=uHelm;'); }; m.customProgramCacheKey = () => 'rider-helmet'; return m; }
 // Painted coats, part of the rider model: the race suit, and the two everyday looks shown until the real jacket has loaded.
-const jackets = {}; for (const [k, f] of [['pelindung', 'rl_supra'], ['biasa', 'rl_plain'], ['suit', 'rl_suit']]) { const t = (jackets[k] = new THREE.TextureLoader().load('assets/models/' + f + '.jpg')); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
+const jackets = {}; for (const [k, f] of [['pelindung', 'rl_cub'], ['biasa', 'rl_plain'], ['suit', 'rl_suit']]) { const t = (jackets[k] = new THREE.TextureLoader().load('assets/models/' + f + '.jpg')); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; }
 // The jackets are models of their own (jk_<shape>_<bike>.bin) with the same nine poses as the rider. While one is worn, the painted coat is left out of the rider.
 const WEAR = { pelindung: { shape: 'balap', roughness: 0.82, metalness: 0 }, biasa: { shape: 'balap', roughness: 0.95, metalness: 0 }, balap: { roughness: 0.5, metalness: 0 }, kulit: { shape: 'balap', grain: 1, roughness: 0.4, metalness: 0 }, coklat: { shape: 'balap', grain: 1, roughness: 0.46, metalness: 0 }, suit: { shape: 'balap' } }, wearMat = {}, wearMesh = {}; let coat = null;
 if ((!jackets[opt.jaket] && !WEAR[opt.jaket]) || opt.jaket === 'suit') opt.jaket = 'pelindung';
@@ -89,7 +89,7 @@ const wearLoad = (k, bike) => (wearMesh[k + bike] ||= (async () => {
 })().catch((e) => { delete wearMesh[k + bike]; throw e; }));
 async function dress() { fitBox(); // puts the chosen jacket on the current rider; the painted one stays visible until the model is there
   const now = () => (suitOn.value ? 'suit' : opt.jaket), k = now(), bike = opt.bike, r = cache[bike]?.[1]; if (!r) return; const full = (r.userData.full ||= r.geometry), off = () => { if (coat) riderRoot.remove(coat); coat = null; r.geometry = full; };
-  if (!WEAR[k]) return off(); let m; try { m = await wearLoad(k, bike); } catch { return off(); }
+  if (!WEAR[k]) return off(); let m; try { m = await wearLoad(k, BIKES[bike].pose || bike); } catch { return off(); }
   if (now() !== k || opt.bike !== bike) return; if (coat && coat !== m) riderRoot.remove(coat); riderRoot.add((coat = m)); r.geometry = r.userData.bare ||= bare(full);
 }
 function setJacket(k) { opt.jaket = k; store.set('jaket', k); outfit(); }
@@ -142,7 +142,7 @@ const trunk = makeBox(), bags = {}; if (!BOXES[opt.boks]) opt.boks = 'tanpa'; fu
   trunk.position.set(0, u.rack[0] + 0.025, u.rack[1]); legs(trunk, u.rack); paintBox(opt.boks); bikeRoot.add(trunk);
 }
 async function setBike(k) {
-  opt.bike = k; store.set('bike', k); if (!cache[k]) { const [b, r] = await Promise.all([loadModel('p_' + k), loadModel('rl_' + k, 'rl_supra')]); r.mat.userData.base = r.mat.onBeforeCompile; helmetMaterial(r.mat); r.mat.map = jackets[world.site?.st.kind === 'track' ? 'suit' : opt.jaket] || jackets.pelindung; cache[k] = [b, r].map((m) => { const o = new THREE.Mesh(m.L[0], m.mat); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; return o; }); findLamp(k, b.L[0]); mirrors(k, cache[k][0]); }
+  opt.bike = k; store.set('bike', k); if (!cache[k]) { const [b, r] = await Promise.all([loadModel('p_' + k), loadModel('rl_' + (BIKES[k].pose || k), 'rl_cub')]); r.mat.userData.base = r.mat.onBeforeCompile; helmetMaterial(r.mat); r.mat.map = jackets[world.site?.st.kind === 'track' ? 'suit' : opt.jaket] || jackets.pelindung; cache[k] = [b, r].map((m) => { const o = new THREE.Mesh(m.L[0], m.mat); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; return o; }); findLamp(k, b.L[0]); mirrors(k, cache[k][0]); }
   if (opt.bike !== k) return; bikeRoot.clear(); riderRoot.clear(); bikeRoot.add(cache[k][0]); riderRoot.add((rider = cache[k][1])); coat = null; await dress();
 }
 
@@ -273,7 +273,7 @@ async function launch(mode) {
 function practice(st, resume) { if (resume) { G.state = 'play'; show(null); } const n = race.list.length; race.begin(st, 'practice', 0, 0, BIKES[opt.bike], store.get(bestKey(st), null)); if (n) world.prewarm(P, camera.position); }
 // opponents: bikes and riders of the player's models with their own colours
 const FIELD = ['r3', 'r15', 'cb', 'mt', 'r15', 'r3', 'cb'], foes = [], bikeFiles = {};
-async function field(n) { const get = (k) => (bikeFiles[k] ||= Promise.all([loadModel('p_' + k), loadModel('rl_' + k, 'rl_supra')])); await Promise.all(FIELD.slice(0, n).map(async (k, i) => { if (foes[i]) return; const [b, r] = await get(k), bm = new THREE.Mesh(b.L[0], material(b.mat.map, b.mat.side === THREE.FrontSide)), m = r.mat.clone(), u = { uHelm: { value: new THREE.Color() }, uSuit: { value: new THREE.Color() }, uOn: { value: 1 } }; m.map = jackets.suit; helmetMaterial(m, r.mat.onBeforeCompile, u); const rm = new THREE.Mesh(r.L[0], m); for (const o of [bm, rm]) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; o.visible = false; scene.add(o); } findLamp(k, b.L[0]); mirrors(k, bm); foes[i] = { b: bm, r: rm, u, k }; try { const w = await wearLoad('suit', k), c = new THREE.Mesh(w.geometry, raceCoat(u.uSuit)); c.castShadow = c.receiveShadow = true; c.frustumCulled = false; c.matrixAutoUpdate = false; c.visible = false; scene.add(c); rm.geometry = bare(r.L[0]); foes[i].c = c; } catch {} })); }
+async function field(n) { const get = (k) => (bikeFiles[k] ||= Promise.all([loadModel('p_' + k), loadModel('rl_' + (BIKES[k].pose || k), 'rl_cub')])); await Promise.all(FIELD.slice(0, n).map(async (k, i) => { if (foes[i]) return; const [b, r] = await get(k), bm = new THREE.Mesh(b.L[0], material(b.mat.map, b.mat.side === THREE.FrontSide)), m = r.mat.clone(), u = { uHelm: { value: new THREE.Color() }, uSuit: { value: new THREE.Color() }, uOn: { value: 1 } }; m.map = jackets.suit; helmetMaterial(m, r.mat.onBeforeCompile, u); const rm = new THREE.Mesh(r.L[0], m); for (const o of [bm, rm]) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; o.visible = false; scene.add(o); } findLamp(k, b.L[0]); mirrors(k, bm); foes[i] = { b: bm, r: rm, u, k }; try { const w = await wearLoad('suit', BIKES[k].pose || k), c = new THREE.Mesh(w.geometry, raceCoat(u.uSuit)); c.castShadow = c.receiveShadow = true; c.frustumCulled = false; c.matrixAutoUpdate = false; c.visible = false; scene.add(c); rm.geometry = bare(r.L[0]); foes[i].c = c; } catch {} })); }
 function drawField(dt) {
   for (let i = 0; i < foes.length; i++) { const f = foes[i], o = race.list[i]; if (!f) continue; const on = !!o && camera.position.distanceTo(o.p) < 420; f.b.visible = f.r.visible = on; if (f.c) f.c.visible = on; if (!on) continue; f.b.material.spin.value = o.roll = ((o.roll || 0) + rolled(o.v, dt)) % 20000; if (f.name !== o.name) { f.name = o.name; f.u.uHelm.value.set(o.helm); f.u.uSuit.value.set(o.suit); } const y = groundAt(o.p.x, o.p.z), g = grade(o.s); E.set(-Math.atan(g), o.yaw + (o.dyaw || 0), o.lean - 0.09 * o.foot); Mx.compose(A.set(o.p.x, y, o.p.z), Q.setFromEuler(E), ONE); f.b.matrix.copy(Mx); f.r.matrix.copy(Mx); f.b.matrixWorldNeedsUpdate = f.r.matrixWorldNeedsUpdate = true; f.b.matrixWorld.copy(Mx); f.r.matrixWorld.copy(Mx); headlamp(f.k, Mx); const m = f.r.morphTargetInfluences, q = 1 - o.foot, s = clamp(o.steer, -1, 1); m[0] = Math.max(0, -s) * q; m[1] = Math.max(0, s) * q; m[2] = o.tuck * (1 - Math.abs(s) * 0.7) * q; m[3] = o.brk * Math.max(0, 1 - o.tuck) * q; m[4] = o.foot; if (f.c) { f.c.matrix.copy(Mx); f.c.matrixWorld.copy(Mx); f.c.matrixWorldNeedsUpdate = true; for (let j = 0; j < 9; j++) f.c.morphTargetInfluences[j] = m[j]; } E.set(-Math.atan(g), o.yaw, 0); fleet.shadow(new THREE.Matrix4().compose(A, Q.setFromEuler(E), ONE), 0.8 + Math.abs(o.lean) * 0.6, 2.1); }
 }

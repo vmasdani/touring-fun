@@ -25,8 +25,8 @@ Third-party models were scaled, merged into one texture atlas each and simplifie
 | Mikrolet | Angkutan Kota (Angkot DKI) | Cubic Studio 3D | https://sketchfab.com/3d-models/a406663c6a5c4645bce05e4711ff0dbc |
 | Pajero | Mitsubishi Pajero 4WD | rileylane | https://sketchfab.com/3d-models/bec38f586d9349ee9c1f295b6f5569cb |
 | Bus | Indonesia Ecolin Bus | Aditya Graphical | https://sketchfab.com/3d-models/08d4c1b35f82404e9f6b50e970baadb9 |
-| Cub (traffic) | Honda Super Cub C70 Custom | drcrazzie | https://sketchfab.com/3d-models/4d05b4cd14c04bfbaccfbca6e59fcc14 |
-| Electric scooter (traffic) | OLA Electric Scooter (Red Color) | neshallads | https://sketchfab.com/3d-models/9d9562bbef324044aec841b463d9570f |
+| Super Cub C70 (traffic and rider's bike) | Honda Super Cub C70 Custom | drcrazzie | https://sketchfab.com/3d-models/4d05b4cd14c04bfbaccfbca6e59fcc14 |
+| Ola S1 electric scooter (traffic and rider's bike) | OLA Electric Scooter (Red Color) | neshallads | https://sketchfab.com/3d-models/9d9562bbef324044aec841b463d9570f |
 | Box truck, older | LCT 3000 '95 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa |
 | Box truck, newer | LCT 3000 '07- Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/3be03b6a43aa41898c9ca806b8787052 |
 | Dump truck | Japanese Dump Truck | Pavel Gorbachev (paul_sawyer_11) | https://sketchfab.com/3d-models/bdd68dcc73be430dbffff61017c95fb8 |
@@ -37,22 +37,9 @@ Third-party models were scaled, merged into one texture atlas each and simplifie
 | Van | Shvan '92 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f |
 | Pickup | Conquer '89 Pickup - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/6c48c94be8974dc7a5932f697c0ba68f |
 
-The eleven vehicles from "Cub" down were converted with `tools/kendaraan.py`: turned and scaled, triangles reduced to two detail levels, the pictures packed into one, interiors and maker's badges left out, windows made dark, number plates replaced by drawn ones. The cub was modelled with the handlebar turned and standing on its centre stand: the front end was turned straight and the stand removed. The body of the scooter takes the traffic colours instead of its own red. The riders on the cub and the scooter are the Rocketbox riders of the other traffic motorcycles (see "People").
+The eleven vehicles from "Cub" down were converted with `tools/kendaraan.py`: turned and scaled, triangles reduced to two detail levels, the pictures packed into one, interiors and maker's badges left out, windows made dark, number plates replaced by drawn ones. The cub was modelled with the handlebar turned and standing on its centre stand: the front end was turned straight and the stand removed. In traffic the body of the scooter takes the traffic colours instead of its own red. The riders on the cub and the scooter are the Rocketbox riders of the other motorcycles (see "People"); the one on the cub is 5 % smaller to reach its low handlebar.
 
 The vehicle names and shapes are trademarks of their makers.
-
-## Not in the repository
-
-These models were used while the game was made, but they may not be shared. Their files are not in the repository and not on the website; the game draws a stand-in for each (`GANTI` in `src/fleet.js`): the cub and the scooter for the two Supra X, the cars and trucks from the table above for the rest. They are listed here because a private copy can still hold them.
-
-| In game | Original | Uploader | Why it is not shared |
-|---|---|---|---|
-| L300, box car, angkot, SUVs, sedan, MPVs, trucks | Full Pack Traffic Bussid Part 1, https://sketchfab.com/3d-models/d1f3739ef6fa4ebbb5c7d30a66305f60 | asian3dmodel | Labelled CC BY, but the page says the vehicles were exported from the game Bus Simulator Indonesia and names another maker. |
-| (same) | Pack Traffic BUSSID Part 2, https://sketchfab.com/3d-models/6a55c5170f6c4cafbdad2a042aeef4fd | asian3dmodel | The same: the page calls it a "rip off" from that game. |
-| Hino Dutro | Hino Dutro, https://sketchfab.com/3d-models/a58fddeea8e44d2baf99fda921a3bdb0 | ActsOfDoge | Taken from a mod of another game; Sketchfab Free Standard licence, which does not allow offering the model as a file. |
-| Supra X 125 (traffic and rider's bike) | Honda Supra x 125, https://sketchfab.com/3d-models/6d61abb3aa3a4161bda31ef783111015 | untitled.vvti (@iwak.rebus) | Labelled CC BY, but the page says it comes from "GTA SA Extreme Indonesia" and that the original creator is unknown. |
-
-The files `rl_supra.*`, `r_supra.*` and `jk_*_supra.bin` are not that motorcycle: they hold the rider and the jackets in the sitting pose made for it.
 
 ## Plants and props
 

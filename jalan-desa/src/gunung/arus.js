@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { RING, ROUND, surface, near, G0 } from './simpang.js';
 import { ST, LOOPS, streetE } from './kota.js';
-const KIND = ['m_supra', 'm_vino', 'm_nmax', 'm_pulsar', 'm_supra2', 'm_cub', 'm_ola', 'avanza', 'avanza', 'xenia', 'innova', 'fortuner', 'pajero', 'sedan', 'angkot', 'mikrolet', 'boxcar', 'l300'], COL = [0xffffff, 0xffffff, 0xc4c8cc, 0x1d2024, 0x6d1518, 0x4d5763], STEP = 2;
+const KIND = ['m_cub', 'm_vino', 'm_nmax', 'm_pulsar', 'm_ola', 'm_cub', 'm_ola', 'avanza', 'avanza', 'ace', 'carter', 'urban', 'pajero', 'kiri', 'conquer', 'mikrolet', 'mikrolet', 'truk_lct07', 'shvan'], COL = [0xffffff, 0xffffff, 0xc4c8cc, 0x1d2024, 0x6d1518, 0x4d5763], STEP = 2;
 // corner points [x, z, metres to the left of the centre line] to a line with round corners, moved to the left lane, with the height of the surface followed from the first point
 function track(N, r0 = 6.5) {
   const L = [], n = N.length; for (let i = 0; i < n; i++) { const a = N[(i + n - 1) % n], b = N[i], c = N[(i + 1) % n], u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]], lu = Math.hypot(...u), lv = Math.hypot(...v), th = Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1]) / lu / lv))); if (th < 0.05) { L.push(b); continue; } const k = Math.min(r0 * Math.tan(th / 2), lu * 0.48, lv * 0.48), p = [b[0] - (u[0] / lu) * k, b[1] - (u[1] / lu) * k], q = [b[0] + (v[0] / lv) * k, b[1] + (v[1] / lv) * k]; for (let j = 0; j <= 8; j++) { const t = j / 8, s = 1 - t; L.push([p[0] * s * s + 2 * b[0] * s * t + q[0] * t * t, p[1] * s * s + 2 * b[1] * s * t + q[1] * t * t, b[2]]); } }

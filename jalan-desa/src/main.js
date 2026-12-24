@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { World } from './world.js';
-import { Fleet, loadModel, TYPES, LOKAL } from './fleet.js';
+import { Fleet, loadModel, TYPES } from './fleet.js';
 import { Traffic } from './traffic.js';
 import { AudioSys } from './audio.js';
 import { SECTIONS, FINISH, SHOULDER, RIVER, secIndex, section, halfWidth, four, pos, head, elev, curv, grade, ground, smooth } from './road.js';
@@ -8,16 +8,15 @@ import { SECTIONS, FINISH, SHOULDER, RIVER, secIndex, section, halfWidth, four, 
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), KMH = 3.6;
 // acc in m/s², top in m/s, turn = lateral agility
 export const BIKES = {
-  supra: { name: 'Honda Supra X 125', note: 'Bebek sejuta umat. Lincah dan irit.', top: 29, acc: 4.6, turn: 1.08, cvt: false, gears: 4, l: 1.92, tail: [0.74, -0.86], lamp: [0.86, 0.75] },
+  cub: { name: 'Honda Super Cub C70', note: 'Bebek klasik. Santai dan irit.', top: 25, acc: 3.9, turn: 1.1, cvt: false, gears: 3, l: 1.87, tail: [0.62, -0.88], lamp: [0.93, 0.72] },
   vino: { name: 'Yamaha Vino', note: 'Skuter retro. Pelan tapi paling gesit.', top: 25, acc: 4.2, turn: 1.2, cvt: true, l: 1.68, tail: [0.53, -0.79], lamp: [0.83, 0.62] },
   nmax: { name: 'Yamaha NMax 155', note: 'Matic besar, stabil di tanjakan.', top: 33, acc: 5.2, turn: 0.98, cvt: true, l: 1.95, tail: [0.75, -0.86], lamp: [0.8, 0.78] },
   pulsar: { name: 'Bajaj Pulsar 135', note: 'Motor laki buat jarak jauh.', top: 35, acc: 5.6, turn: 0.95, cvt: false, gears: 5, l: 2.0, tail: [0.98, -0.9], lamp: [0.95, 0.75] },
   r3: { name: 'Yamaha YZF-R3', note: 'Kencang sekali. Jangan nyungsep.', top: 45, acc: 7.6, turn: 0.88, cvt: false, gears: 6, l: 2.05, tail: [0.9, -0.88], lamp: [0.85, 0.85] },
 };
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('jalan-desa'))?.[k] ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('jalan-desa', JSON.stringify({ ...JSON.parse(localStorage.getItem('jalan-desa') || '{}'), [k]: v })); } catch { /* private mode */ } } };
-if (!(await LOKAL).has('supra')) delete BIKES.supra; // its model may not be shared: only a copy that still has the file offers it (see fleet.js)
-const opt = { bike: store.get('bike', BIKES.supra ? 'supra' : 'vino'), sky: store.get('sky', 'mendung'), dens: store.get('dens', 1), mode: store.get('mode', 'waktu'), mute: store.get('mute', false) };
-if (!BIKES[opt.bike]) opt.bike = BIKES.supra ? 'supra' : 'vino';
+const opt = { bike: store.get('bike', 'cub'), sky: store.get('sky', 'mendung'), dens: store.get('dens', 1), mode: store.get('mode', 'waktu'), mute: store.get('mute', false) };
+if (!BIKES[opt.bike]) opt.bike = 'cub';
 
 const canvas = $('c'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -31,7 +30,7 @@ const G = { state: 'load', time: 0, clock: 0, points: 0, combo: 0, comboT: 0, se
 const bikeRoot = new THREE.Group(), riderRoot = new THREE.Group(); scene.add(bikeRoot, riderRoot); const cache = {};
 const spot = new THREE.SpotLight(0xffe2b0, 0, 70, 0.5, 0.65, 1.6); scene.add(spot, spot.target);
 async function setBike(k) {
-  opt.bike = k; store.set('bike', k); if (!cache[k]) { const [b, r] = await Promise.all([loadModel('p_' + k), loadModel('r_' + k, 'r_supra')]); cache[k] = [b, r].map((m) => { const o = new THREE.Mesh(m.L[0], m.mat); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; return o; }); }
+  opt.bike = k; store.set('bike', k); if (!cache[k]) { const [b, r] = await Promise.all([loadModel('p_' + k), loadModel('r_' + k, 'r_cub')]); cache[k] = [b, r].map((m) => { const o = new THREE.Mesh(m.L[0], m.mat); o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; return o; }); }
   if (opt.bike !== k) return; bikeRoot.clear(); riderRoot.clear(); bikeRoot.add(cache[k][0]); riderRoot.add(cache[k][1]); P.l = BIKES[k].l;
 }
 
