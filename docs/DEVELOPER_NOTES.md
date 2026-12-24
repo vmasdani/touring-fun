@@ -1,6 +1,6 @@
 # Developer notes
 
-How five parts of Touring Fun work, what they save, and which older games they borrow from. Written for someone who opens this code for the first time.
+How six parts of Touring Fun work, what they save, and which older games they borrow from. Written for someone who opens this code for the first time.
 
 - [1. A generated city, and country roads bent through hand-placed points](#1-a-generated-city-and-country-roads-bent-through-hand-placed-points)
 - [2. Tunnels between areas, after Half-Life 2](#2-tunnels-between-areas-after-half-life-2)
@@ -9,6 +9,7 @@ How five parts of Touring Fun work, what they save, and which older games they b
 - [5. Shop names, logos and shop insides from one table](#5-shop-names-logos-and-shop-insides-from-one-table)
 - [6. The tools folder](#6-the-tools-folder)
 - [7. Making the pictures again](#7-making-the-pictures-again)
+- [8. Online mode](#8-online-mode)
 
 Before you read:
 
@@ -388,3 +389,27 @@ Two things are **not** made again by this command:
 
 - **The game pictures** in `docs/gambar/shots/`. They were taken with a free camera in the running game. To replace one, save a new picture under the same name.
 - **The data in the pages.** It is a copy. When the street map, the lamps, the time table or the shop table change, the pages need new data. The two pictures of the shop sheet in `shots/` (`toko_lembar*.png`) are cut from the canvases of `shopSheet()`. A comment at the top of each page says where its data came from.
+
+## 8. Online mode
+
+The server is in `server/`; its README has the messages, the frame layout and the limits. The game never waits for it.
+
+- `net.js` holds the connection and all rules, and draws nothing. `why()` gives the reason why online cannot be chosen, or an empty text. `main.js` shows it (`mpUI()`), calls `ride()` in every picture of a ride and `rest()` in menus, and shows the toast that `end()` asks for as soon as the ride is on the screen again.
+- `teman.js` draws the other riders with the models and the pose code of the race opponents (`rival()`, `wear()` and `drawRider()` in `main.js`). It shows them 250 ms in the past, on a curve between two known positions, and carries on for at most 0.5 s when frames are missing. It draws the 8 nearest within 400 m. A look sent by another player is only used when its words are known.
+
+Choosing Online in a menu does not start the session. It starts when the ride goes on, so that time spent in menus does not count.
+
+What the page sends, because the free plan counts incoming messages:
+
+| Situation | Messages |
+|---|---|
+| Offline | `ping` every 100 s |
+| Riding | 5 frames a second |
+| Standing, or in photo mode | 1 frame every 2 s |
+| Map, menu or hidden tab | 1 last frame, then none; offline after 60 s |
+
+After a lost connection the page tries again after 5 s, 20 s, 60 s and then every 5 minutes, but not while its tab is hidden. A page that never reached a server gives up after 4 attempts, because the site may have none.
+
+The last byte of a frame is the sender's clock. Frames that arrive in bursts are put back at the times they were sent, so the ghosts do not jerk.
+
+To try it, run the server locally and open the game twice with `?mp=ws://localhost:8787/touring-fun-mp/ws`. `__g.net` and `__g.teman` hold the state. The online time used today is `mp` in the stored settings (`localStorage`, key `jalan-gunung`).

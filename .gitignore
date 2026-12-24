@@ -14,3 +14,7 @@ Thumbs.db
 # test output
 /tools/__pycache__/
 __pycache__/
+# multiplayer server: installed packages and local state
+/server/node_modules/
+/server/.wrangler/
+/server/.cloudflare/

@@ -1,0 +1,125 @@
+// Online mode, the network side: one WebSocket to the server in server/ (its README has the message format), the rules of online mode and the other riders' positions.
+// The socket is there for every player, also offline, for the player count; it then sends nothing but a ping every 100 s. Without a server the game simply stays offline.
+// Knows nothing about drawing: main.js calls ride() while riding and rest() otherwise, reads why(), count(), left() and riders, and gets change() and end(reason) back.
+const VERSION = '1', SEND = 195, STILL = 2000, AWAY = 60000, PING = 100000, DAY = 30 * 60000, WAITS = [5000, 20000, 60000, 300000], GIVEUP = 4, TICK = 8; // ms; DAY: online time per player per UTC day; GIVEUP: attempts of a page that never reached a server (there may be none on this site)
+const LOCAL = /^(localhost|.*\.localhost|.*\.local|127\..*|10\..*|192\.168\..*|169\.254\..*|172\.(1[6-9]|2\d|3[01])\..*|0\.0\.0\.0|\[.*\]|)$/, today = () => new Date().toISOString().slice(0, 10), wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// why online mode cannot be chosen, and why it ended
+const WHY = { lokal: 'Online tidak tersedia di versi lokal', tunggu: 'Menghubungkan…', putus: 'Server online tidak terjangkau', kuota: 'Kuota server hari ini habis', jatah: 'Jatah online hari ini habis', ver: 'Muat ulang halaman untuk versi terbaru' };
+const END = { time: 'Waktu sesi online habis', jatah: WHY.jatah, quota: WHY.kuota, idle: 'Terlalu lama tidak bergerak', rate: 'Server mengakhiri sesi online', lost: 'Koneksi ke server terputus', away: 'Lebih dari 1 menit tidak berkendara' };
+// ?mp=<ws url> wins; a local copy of the game has no server; otherwise the server is on the host of the page
+function address() {
+  const own = new URLSearchParams(location.search).get('mp'); if (!own && (location.protocol === 'file:' || LOCAL.test(location.hostname))) return null;
+  try { const u = new URL(own || `wss://${location.host}/touring-fun-mp/ws`); u.searchParams.set('v', VERSION); return u.href; } catch { return 'invalid:'; }
+}
+
+// the time of the picture being drawn: steadier than the time at which the code runs
+export const frameTime = () => document.timeline?.currentTime ?? performance.now();
+
+export class Net {
+  // on: { change() when anything shown to the player may have changed, end(text) when online mode stopped by itself or could not start }
+  constructor(store, on) {
+    this.store = store; this.on = on; this.url = address(); this.ws = null; this.link = this.url ? 'tunggu' : 'lokal'; // lokal, tunggu (first attempt), buka, putus
+    this.n = null; // last count from the server
+    this.want = false; // the player chose online; the session itself starts with the next ride() and ends the wish again
+    this.mode = 'off'; // off, ask (waiting for the server), on
+    this.riders = new Map(); // id -> { id, look, S: snapshots, ... }, see frame(); teman.js keeps its own values here too
+    this.old = false; this.shut = ''; this.tries = 0; this.due = 0; this.sent = 0; this.pend = 0; this.resting = this.still = true;
+    this.buf = new DataView(new ArrayBuffer(20)); this.log = { frames: 0, opens: [] }; // log: for tests
+    addEventListener('visibilitychange', () => { if (document.hidden) this.rest(); else this.connect(); }); addEventListener('pagehide', () => this.save());
+    addEventListener('pageshow', (e) => { if (e.persisted) this.connect(); });
+  }
+
+  // ---------- connection ----------
+  connect() {
+    clearTimeout(this.timer); if (!this.url || this.ws || document.hidden || (!this.ever && this.tries >= GIVEUP)) return; // a hidden page connects when it is shown again
+    const rest = this.due - Date.now(); if (rest > 0) { this.timer = setTimeout(() => this.connect(), rest); return; }
+    let ws; this.log.opens.push(Date.now()); try { ws = this.ws = new WebSocket(this.url); } catch { return this.lost(null); } ws.binaryType = 'arraybuffer';
+    this.slow = setTimeout(() => this.lost(ws), 15000);
+    ws.onopen = () => { clearTimeout(this.slow); this.link = 'buka'; this.ever = true; this.since = Date.now(); this.alive = true; this.pinger = setInterval(() => { if (!this.alive) return this.lost(ws); this.alive = false; this.send('ping'); this.on.change(); }, PING); this.on.change(); };
+    ws.onmessage = (e) => { if (ws !== this.ws) return; this.alive = true; if (typeof e.data !== 'string') return this.frame(new DataView(e.data)); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') this.message(m); };
+    ws.onclose = () => this.lost(ws);
+  }
+
+  lost(ws) { // the connection is gone, or was never made: offline, and another try later
+    if (ws !== this.ws && ws) return; this.ws = null; clearTimeout(this.slow); clearInterval(this.pinger); if (ws) { ws.onclose = ws.onmessage = ws.onopen = null; try { ws.close(); } catch { /* already closed */ } }
+    if (this.link === 'buka' && Date.now() - this.since > 60000) this.tries = 0; // only a connection that lasted starts the waits from the beginning
+    this.link = 'putus'; this.n = null; this.due = Date.now() + WAITS[Math.min(this.tries++, WAITS.length - 1)]; this.stop('lost'); this.on.change(); this.connect();
+  }
+
+  send(m) { if (this.ws?.readyState === 1) this.ws.send(m); }
+
+  message(m) {
+    if (m.t === 'n') { this.n = { n: m.n | 0, on: m.on | 0, max: m.max | 0 }; this.shut = m.open === false ? today() : ''; }
+    else if (m.t === 'ok') {
+      if (this.mode !== 'ask') return; this.mode = 'on'; clearTimeout(this.slow); const now = performance.now(); this.ends = now + (+m.ms > 0 ? +m.ms : DAY); this.last = this.rode = now; this.riders.clear(); if (Array.isArray(m.all)) for (const q of m.all) if (Array.isArray(q)) this.add(q[0], q[1]);
+      this.sent = 0; this.q = null; this.rodeOut = now; this.resting = false; this.ticker = setInterval(() => this.tick(), 1000);
+    }
+    else if (m.t === 'no' || m.t === 'end') { if (m.why === 'quota') this.shut = today(); if (m.why === 'ver') this.old = true; this.stop(m.t === 'end' ? m.why : null, m.t === 'no' ? (m.why === 'full' ? this.full() : this.why() || WHY.putus) : ''); }
+    else if (this.mode !== 'on') return; else if (m.t === 'in') this.add(m.id, m.look); else if (m.t === 'out') this.riders.delete(m.id);
+    this.on.change();
+  }
+
+  add(id, look) { if (!(id > 0 && id < 256)) return; const r = this.riders.get(id); look = look && typeof look === 'object' ? look : {}; if (r) r.look = look; else this.riders.set(id, { id, look, S: [] }); }
+
+  // ---------- rules ----------
+  full() { return `Online penuh (${this.n?.on ?? 0}/${this.n?.max ?? 0})`; }
+
+  // the reason why online cannot be chosen now, or ''
+  why() {
+    if (!this.url) return WHY.lokal; if (this.old) return WHY.ver; if (this.link !== 'buka') return WHY[this.link]; if (this.mode === 'on') return '';
+    if (this.shut === today()) return WHY.kuota; if (this.dayLeft() <= 0) return WHY.jatah; return this.mode === 'off' && this.n && this.n.on >= this.n.max ? this.full() : '';
+  }
+
+  count() { return this.n ? `${this.n.n} pemain sedang main, ${this.n.on} online` : ''; }
+
+  dayLeft() { const u = this.store.get('mp', null); return DAY - (u?.d === today() ? +u.ms || 0 : 0) - this.pend; }
+
+  left() { return this.mode === 'on' ? Math.max(0, Math.min(this.dayLeft(), this.ends - performance.now())) : 0; }
+
+  save() { if (!this.pend) return; const u = this.store.get('mp', null), d = today(), ms = (u?.d === d ? +u.ms || 0 : 0) + this.pend; this.pend = 0; this.store.set('mp', { d, ms: Math.round(ms) }); }
+
+  // the player's choice in a menu; the session starts when the ride goes on, so time spent in menus does not count
+  choose(online) { if (online) this.want = this.mode !== 'off' || !this.why(); else { this.want = false; if (this.mode !== 'off') { this.send('{"t":"off"}'); this.stop(null, ''); } } this.on.change(); }
+
+  // once a second while online
+  tick() {
+    const now = performance.now(); this.pend += Math.min(now - this.last, AWAY + 5000); this.last = now; if (this.pend > 5000) this.save();
+    const end = this.dayLeft() <= 0 ? 'jatah' : now > this.ends + 1500 ? 'time' : now - this.rode > AWAY ? 'away' : ''; // the server ends its session itself; this is for a server that does not answer
+    if (end) { this.send('{"t":"off"}'); this.save(); this.stop(end); } this.on.change();
+  }
+
+  // back to offline. why: a key of END, or text: the reason why going online failed
+  stop(why, text) {
+    clearInterval(this.ticker); const was = this.mode; this.mode = 'off'; if (was === 'off') return; if (was === 'ask') clearTimeout(this.slow); if (was === 'on') this.save();
+    this.want = false; this.riders.clear(); text = why ? END[why] || END.rate : text; if (text) this.on.end(was === 'on', text);
+  }
+
+  // ---------- position frames ----------
+  // called in every picture of a ride while online is wanted. q: { x, y, z, yaw, lean, v, flags }, look(): what the rider looks like now
+  ride(q, look) {
+    if (this.mode === 'off') { const w = this.why(); if (w) { this.want = false; this.on.end(false, w); return this.on.change(); } this.mode = 'ask'; this.look = JSON.stringify(look()); this.send(`{"t":"on","look":${this.look}}`); const ws = this.ws; this.slow = setTimeout(() => this.lost(ws), 10000); return this.on.change(); }
+    if (this.mode !== 'on') return; const now = performance.now(), still = Math.abs(q.v) < 0.3; this.rode = now; if (now - this.sent < (still && this.still && !this.resting ? STILL : SEND)) return;
+    const l = JSON.stringify(look()); if (l !== this.look) { this.look = l; this.send(`{"t":"on","look":${l}}`); }
+    if (this.ws.bufferedAmount > 400) { if (now - this.rodeOut > 10000) this.lost(this.ws); return; } this.rodeOut = now; // a line that carries nothing any more counts as lost after 10 s
+    this.still = still; this.resting = false; this.sent = now; this.q = q; this.pack(q, q.v);
+  }
+
+  // not riding: one last frame that says the bike stands still, then none
+  rest() { if (this.mode !== 'on' || this.resting) return; this.resting = this.still = true; if (this.q) this.pack(this.q, 0); }
+
+  pack(q, v) {
+    const b = this.buf, i16 = (at, x) => b.setInt16(at, Math.max(-32767, Math.min(32767, Math.round(x))), true); b.setFloat32(0, q.x, true); b.setFloat32(4, q.y, true); b.setFloat32(8, q.z, true); i16(12, wrapPi(q.yaw) * 10000); i16(14, q.lean * 10000); i16(16, v * 100); b.setUint8(18, q.flags); b.setUint8(19, Math.round(frameTime() / TICK) & 255);
+    this.log.frames++; this.send(b.buffer);
+  }
+
+  // a frame of another rider. Its last byte is the sender's clock in steps of 8 ms (TICK), so that uneven delivery does not make the bike jerk: snapshots carry the sender's time
+  // (r.clock), and r.off is the smallest delay seen lately between that clock and ours.
+  frame(b) {
+    if (b.byteLength !== 21 || this.mode !== 'on') return; const r = this.riders.get(b.getUint8(0)); if (!r) return; const x = b.getFloat32(1, true), y = b.getFloat32(5, true), z = b.getFloat32(9, true); if (!(Math.abs(x) < 1e5 && Math.abs(y) < 1e4 && Math.abs(z) < 1e5)) return;
+    const now = performance.now(), tick = b.getUint8(20), gap = now - (r.at ?? -1e9), t0 = ((tick - r.tick) & 255) * TICK, t1 = t0 + 256 * TICK * Math.round((gap - t0) / (256 * TICK)), dt = t1 < 0 ? t0 : t1; /* the byte comes round every 2 s: the time of arrival tells how often */ r.at = now; r.tick = tick;
+    if (gap > 5000) { r.clock = now; r.off = 0; r.S.length = 0; } else { r.clock += dt; const d = now - r.clock; r.late = d - r.off > 600 ? (r.late || 0) + 1 : 0; r.off = d < r.off || r.late > 4 ? d : r.off + (d - r.off) * 0.02; } // five late ones in a row: the line has become slower, or a turn of the byte was missed
+    const s = { t: r.clock, x, y, z, yaw: b.getInt16(13, true) / 10000, lean: b.getInt16(15, true) / 10000, v: b.getInt16(17, true) / 100, flags: b.getUint8(19) }, p = r.S[r.S.length - 1];
+    if (p && Math.hypot(x - p.x, z - p.z) > 12 + Math.max(Math.abs(p.v), Math.abs(s.v)) * dt * 0.003) r.S.length = 0; // moved to another place: do not slide across the map
+    r.S.push(s); if (r.S.length > 12) r.S.shift();
+  }
+}
