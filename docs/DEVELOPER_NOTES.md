@@ -368,6 +368,8 @@ Nothing in `tools/` is needed to play. All commands run from the main folder of 
 | `kota_utama.json` | Data, not a script: the saved main road, places, ramps and plots. Input of `kota_buat.py` and reference of `kota_cek.py`. | |
 | `kota_periksa.js` | Runs inside the game and counts things that stand in a street. | `python tools/shot.py --port 8102 --js @tools/kota_periksa.js` |
 | `make_pulau.py` | Makes the coastline of the world map (`pulau.js`) from OpenStreetMap. Downloads the data (18 MB) if the raw file is missing. | `python -I tools/make_pulau.py --raw downloads/peta/coast.json --out .work/peta/jalan-desa/src/gunung/pulau.js` |
+| `kendaraan.py` | Converts a downloaded glTF vehicle (a folder in `downloads/kendaraan/`) to the two files the game loads: a `.glb` with two detail levels and one picture. The models and their settings are listed at the top of the script. Traffic motorcycles get the rider of an existing one. Needs `numpy`, `scipy` and `Pillow`. | `python tools/kendaraan.py m_cub kiri` |
+| `kendaraan.html` | Page that shows converted vehicles as the game draws them: near level from two sides, far level with a traffic colour, from above. Needs a running server. | `http://localhost:8080/tools/kendaraan.html?m=m_cub,kiri` |
 | `catatan.py` | Renders the pictures of these notes. | `python tools/catatan.py` |
 | `runtest.ps1` | Test run of the **original** game in headless Firefox with `?test`. Out of date, see below. | `powershell -ExecutionPolicy Bypass -File tools/runtest.ps1 -Seconds 40` |
 | `testserve.ps1` | Server for `runtest.ps1`: serves the game for a limited time and writes what the page posts to `/log` into a file. | `powershell -ExecutionPolicy Bypass -File tools/testserve.ps1 -Seconds 90` |

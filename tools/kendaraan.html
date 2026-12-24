@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Dev-only: shows converted vehicles as the game draws them. /tools/kendaraan.html?m=truk_lct95,avanza
+     Per model one row: near level from the front, near level from behind, far level with a traffic tint, from above. -->
+<meta charset="utf-8"><base href="/jalan-desa/"><title>kendaraan</title>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>html,body{margin:0;background:#8fa3b3;overflow:hidden}canvas{display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; import { loadModel } from './src/fleet.js';
+const q = new URLSearchParams(location.search), names = (q.get('m') || 'avanza').split(','), W = innerWidth, H = innerHeight, r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.setSize(W, H); r.toneMapping = THREE.ACESFilmicToneMapping; r.setScissorTest(true);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fa3b3); scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+scene.add(new THREE.HemisphereLight(0xdfeaff, 0x5a5346, 1.1)); const sun = new THREE.DirectionalLight(0xfff2dd, 2.4); sun.position.set(4, 9, 6); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x55595c, roughness: 1 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const rows = []; try {
+  for (const n of names) {
+    const m = await loadModel(n, n.replace(/_s$/, '')), g = new THREE.Group(), tint = new THREE.Color(q.get('tint') || '#7a1a1e'), one = (geo) => { const i = new THREE.InstancedMesh(geo.clone(), m.mat, 1); i.geometry.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array([tint.r, tint.g, tint.b]), 3)); i.geometry.setAttribute('aSpin', new THREE.InstancedBufferAttribute(new Float32Array([0.4]), 1)); i.setMatrixAt(0, new THREE.Matrix4()); i.frustumCulled = false; return i; };
+    const near = new THREE.Mesh(m.L[0], m.mat), far = one(m.L[m.L.length - 1]); g.add(near, far); g.visible = false; scene.add(g); rows.push({ g, near, far, s: m.size });
+  }
+  const cols = 4, cw = W / cols, ch = H / rows.length, cam = new THREE.PerspectiveCamera(28, cw / ch, 0.1, 500), views = [[1, 0.42, 1, 0], [-1, 0.5, -1, 0], [1, 0.42, 1, 1], [0.001, 1, 0.25, 0]];
+  rows.forEach((o, y) => { rows.forEach((p) => (p.g.visible = p === o)); views.forEach((v, x) => { o.near.visible = !v[3]; o.far.visible = !!v[3]; const d = Math.max(o.s.l, o.s.h * 1.6) * (x === 3 ? 2.6 : 1.75), k = Math.hypot(v[0], v[1], v[2]); cam.position.set(v[0] * d / k, o.s.h * 0.5 + v[1] * d / k, v[2] * d / k); cam.lookAt(0, o.s.h * 0.45, 0); r.setViewport(x * cw, H - (y + 1) * ch, cw, ch); r.setScissor(x * cw, H - (y + 1) * ch, cw, ch); r.render(scene, cam); }); });
+  window.__done = rows.map((o) => o.s);
+} catch (e) { window.__done = 'ERR ' + (e && e.message || e); }
+</script>

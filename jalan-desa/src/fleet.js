@@ -6,15 +6,19 @@ export const TYPES = {
   l300: { tail: [0.56, 0.65], lamp: [0.66, 0.78] }, boxcar: { tail: [0.6, 0.65], lamp: [0.66, 0.78] }, angkot: { tail: [0.8, 1.0], lamp: [0.58, 0.88] }, trooper: { tail: [0.86, 0.95], lamp: [0.68, 0.85] }, xenia: { tail: [0.7, 1.0], lamp: [0.68, 0.8] }, sedan: { tail: [0.68, 0.9], lamp: [0.7, 0.68] },
   fortuner: { tail: [0.68, 1.18], lamp: [0.72, 0.95] }, innova: { tail: [0.62, 1.12], lamp: [0.7, 0.85] }, truk1: { tail: [0.66, 0.88], lamp: [0.8, 0.8] }, truk2: { tail: [0.72, 0.78], lamp: [0.8, 0.8] }, truk3: { tail: [0.66, 0.9], lamp: [0.8, 0.8] }, truk4: { tail: [0.7, 0.87], lamp: [0.8, 0.8] }, truk5: { tail: [0.7, 0.87], lamp: [0.8, 0.8] },
   avanza: { tail: [0.5, 0.92], lamp: [0.65, 0.78], tint: 1 }, mikrolet: { tail: [0.76, 1.08], lamp: [0.6, 0.78] }, pajero: { tail: [0.8, 1.0], lamp: [0.68, 0.9] }, dutro: { tail: [0.82, 0.65], lamp: [0.8, 0.75] }, bus: { tail: [1.08, 1.35], lamp: [0.95, 0.75] },
+  // spare: only loaded where it stands in for a model that is missing (GANTI). Made by tools/kendaraan.py.
+  kiri: { tail: [0.59, 0.87], lamp: [0.57, 0.67], tint: 1, spare: 1 }, urban: { tail: [0.59, 0.98], lamp: [0.52, 0.78], tint: 1, spare: 1 }, ace: { tail: [0.58, 0.84], lamp: [0.52, 0.7], tint: 1, spare: 1 }, carter: { tail: [0.54, 0.77], lamp: [0.67, 0.62], tint: 1, spare: 1 }, shvan: { tail: [0.7, 0.8], lamp: [0.62, 0.84], tint: 1, spare: 1 }, conquer: { tail: [0.71, 0.77], lamp: [0.59, 0.79], tint: 1, spare: 1 },
+  truk_lct95: { tail: [0.75, 0.59], lamp: [0.88, 0.82], spare: 1 }, truk_lct07: { tail: [0.76, 0.61], lamp: [0.77, 0.91], spare: 1 }, truk_dump: { tail: [0.95, 1.0], lamp: [0.95, 0.8], spare: 1 },
+  m_cub: { moto: 1, tail: [0, 0.62], lamp: [0, 0.93] }, m_ola: { moto: 1, tail: [0, 0.72], lamp: [0, 0.98] },
   m_supra: { moto: 1, tail: [0, 0.74], lamp: [0, 0.86] }, m_supra2: { moto: 1, tail: [0, 0.74], lamp: [0, 0.86] }, m_nmax: { moto: 1, tail: [0, 0.75], lamp: [0, 0.8] }, m_vino: { moto: 1, tail: [0, 0.54], lamp: [0, 0.83] }, m_pulsar: { moto: 1, tail: [0, 0.95], lamp: [0, 0.95] },
   o1: { still: 1 }, o2: { still: 1 }, o3: { still: 1 }, o4: { still: 1 }, bensin: { still: 1 },
   w_warung: { still: 1, big: 1 }, w_kayu: { still: 1, big: 1 }, w_toko: { still: 1, big: 1 }, w_padang: { still: 1, big: 1 }, w_bakso: { still: 1, big: 1 }, w_lele: { still: 1, big: 1 },
 };
 const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), DIR = 'assets/models/', MAX = 40;
 // Models that may not be shared (see CREDITS.md, "Not in the repository") are missing from the repository and from the website. There each of them is drawn as its stand-in from GANTI.
-// A copy on the own computer that still has the files names them in assets/models/lokal.json (a list of names; 'supra' is the rider's Supra X). Only asked for on localhost, so the website makes no failed request.
-export const GANTI = { l300: 'pajero', boxcar: 'avanza', angkot: 'mikrolet', trooper: 'pajero', xenia: 'avanza', sedan: 'avanza', fortuner: 'pajero', innova: 'avanza', truk1: 'bus', truk2: 'bus', truk3: 'bus', truk4: 'mikrolet', truk5: 'bus', dutro: 'mikrolet', m_supra: 'm_vino', m_supra2: 'm_pulsar' };
-export const LOKAL = (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? fetch(DIR + 'lokal.json').then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([])).then((l) => new Set(l));
+// A copy on the own computer that still has the files names them in assets/models/lokal.json (a list of names; 'supra' is the rider's Supra X). Only asked for on localhost, so the website makes no failed request. With ?publik in the address the list is ignored, to see on the own computer what the website shows.
+export const GANTI = { l300: 'shvan', boxcar: 'truk_lct07', angkot: 'mikrolet', trooper: 'conquer', xenia: 'ace', sedan: 'kiri', fortuner: 'urban', innova: 'carter', truk1: 'truk_lct95', truk2: 'truk_dump', truk3: 'truk_lct07', truk4: 'truk_lct95', truk5: 'truk_dump', dutro: 'truk_lct07', m_supra: 'm_cub', m_supra2: 'm_ola' };
+export const LOKAL = (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]publik\b/.test(location.search) ? fetch(DIR + 'lokal.json').then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([])).then((l) => new Set(l));
 // Wheels: _wheel holds the axle (y, z) of every vertex that turns, 0 for the rest. The way rolled comes per instance (aSpin) or per material (m.spin), in metres; y is also the radius.
 // At speed the shown rotation is held back, otherwise the spokes seem to stand still or turn backwards at 60 pictures a second.
 export const rolled = (v, dt) => 5.5 * Math.tanh(v / 5.5) * dt;
@@ -35,7 +39,8 @@ export class Fleet {
   constructor(scene) { this.scene = scene; this.T = {}; this.lod = 42; }
   async load(tick) {
     const lokal = await LOKAL, sub = (n) => { const b = n.replace(/_s$/, ''); return GANTI[b] && !lokal.has(b) ? GANTI[b] + (n.endsWith('_s') ? '_s' : '') : null; }; // the stand-in of a model that is not here
-    await Promise.all(Object.keys(TYPES).filter((n) => !sub(n)).map(async (n) => {
+    const need = new Set(Object.keys(GANTI).filter((k) => !lokal.has(k)).map((k) => GANTI[k])), skip = (n) => TYPES[n].spare && !need.has(n); for (const n of Object.keys(TYPES)) if (skip(n)) tick();
+    await Promise.all(Object.keys(TYPES).filter((n) => !sub(n) && !skip(n)).map(async (n) => {
       const m = await loadModel(n, TYPES[n].tex), t = (this.T[n] = { ...TYPES[n], ...m.size, name: n, meshes: [] });
       m.L.slice(0, 2).forEach((g) => { g.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3)); g.setAttribute('aSpin', new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1)); const q = new THREE.InstancedMesh(g, m.mat, MAX); q.castShadow = true; q.receiveShadow = false; q.frustumCulled = false; q.count = 0; this.scene.add(q); t.meshes.push(q); }); if (!t.still) t.tiny = this.small(m, t); if (t.moto && !n.endsWith('_s')) this.bare(m, t); tick();
     }));
@@ -52,7 +57,7 @@ export class Fleet {
   }
   // a parked motorcycle has nobody on it: the same model without the rider, whose parts lie in their own tiles of the picture (and the helmet above everything)
   bare(m, t) {
-    const seat = { m_vino: (u, v) => (u > 0.667 && v > 0.334 && v < 0.667) || (u < 0.333 && v > 0.667), m_nmax: (u, v) => u < 0.5 && v > 0.5 }[t.name] || ((u, v) => u < 0.664 && v > 0.668), b = (this.T['parkir_' + t.name] = { ...t, meshes: [] }), L = m.L.slice(0, 2).map((g) => {
+    const row = (u, v) => v > 0.668, seat = { m_vino: (u, v) => (u > 0.667 && v > 0.334 && v < 0.667) || (u < 0.333 && v > 0.667), m_nmax: (u, v) => u < 0.5 && v > 0.5, m_cub: row, m_ola: row }[t.name] || ((u, v) => u < 0.664 && v > 0.668), b = (this.T['parkir_' + t.name] = { ...t, meshes: [] }), L = m.L.slice(0, 2).map((g) => {
       const h = new THREE.BufferGeometry(), I = g.index.array, u = g.attributes.uv, p = g.attributes.position, O = []; for (const k in g.attributes) if (k[0] !== 'a') h.setAttribute(k, g.attributes[k]);
       for (let i = 0; i < I.length; i += 3) { const a = I[i], c = I[i + 1], d = I[i + 2]; if (seat((u.getX(a) + u.getX(c) + u.getX(d)) / 3, (u.getY(a) + u.getY(c) + u.getY(d)) / 3) || Math.min(p.getY(a), p.getY(c), p.getY(d)) > 1.3) continue; O.push(a, c, d); } h.setIndex(O);
       h.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3)); h.setAttribute('aSpin', new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1)); const q = new THREE.InstancedMesh(h, m.mat, MAX); q.castShadow = true; q.frustumCulled = false; q.count = 0; this.scene.add(q); b.meshes.push(q); return h; }); b.tiny = this.small({ L, mat: m.mat }, b);

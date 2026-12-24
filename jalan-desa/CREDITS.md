@@ -25,12 +25,25 @@ Third-party models were scaled, merged into one texture atlas each and simplifie
 | Mikrolet | Angkutan Kota (Angkot DKI) | Cubic Studio 3D | https://sketchfab.com/3d-models/a406663c6a5c4645bce05e4711ff0dbc |
 | Pajero | Mitsubishi Pajero 4WD | rileylane | https://sketchfab.com/3d-models/bec38f586d9349ee9c1f295b6f5569cb |
 | Bus | Indonesia Ecolin Bus | Aditya Graphical | https://sketchfab.com/3d-models/08d4c1b35f82404e9f6b50e970baadb9 |
+| Cub (traffic) | Honda Super Cub C70 Custom | drcrazzie | https://sketchfab.com/3d-models/4d05b4cd14c04bfbaccfbca6e59fcc14 |
+| Electric scooter (traffic) | OLA Electric Scooter (Red Color) | neshallads | https://sketchfab.com/3d-models/9d9562bbef324044aec841b463d9570f |
+| Box truck, older | LCT 3000 '95 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa |
+| Box truck, newer | LCT 3000 '07- Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/3be03b6a43aa41898c9ca806b8787052 |
+| Dump truck | Japanese Dump Truck | Pavel Gorbachev (paul_sawyer_11) | https://sketchfab.com/3d-models/bdd68dcc73be430dbffff61017c95fb8 |
+| Sedan | Kiri '10 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6 |
+| Large sedan | Carter '98 - Low Poly Model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/3af773617c7f481da2ba5d307412ce35 |
+| Hatchback | Ace '11 - Low Poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd |
+| Small SUV | Urban '10 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d |
+| Van | Shvan '92 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f |
+| Pickup | Conquer '89 Pickup - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/6c48c94be8974dc7a5932f697c0ba68f |
+
+The eleven vehicles from "Cub" down were converted with `tools/kendaraan.py`: turned and scaled, triangles reduced to two detail levels, the pictures packed into one, interiors and maker's badges left out, windows made dark, number plates replaced by drawn ones. The cub was modelled with the handlebar turned and standing on its centre stand: the front end was turned straight and the stand removed. The body of the scooter takes the traffic colours instead of its own red. The riders on the cub and the scooter are the Rocketbox riders of the other traffic motorcycles (see "People").
 
 The vehicle names and shapes are trademarks of their makers.
 
 ## Not in the repository
 
-These models were used while the game was made, but they may not be shared. Their files are not in the repository and not on the website; the game draws a stand-in for each (`GANTI` in `src/fleet.js`). They are listed here because a private copy can still hold them.
+These models were used while the game was made, but they may not be shared. Their files are not in the repository and not on the website; the game draws a stand-in for each (`GANTI` in `src/fleet.js`): the cub and the scooter for the two Supra X, the cars and trucks from the table above for the rest. They are listed here because a private copy can still hold them.
 
 | In game | Original | Uploader | Why it is not shared |
 |---|---|---|---|

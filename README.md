@@ -34,6 +34,6 @@ Some vehicle models used during development may not be shared, so their files ar
 - The Hino Dutro truck: it comes from a mod of another game, and its Sketchfab Free Standard licence does not allow offering the model as a file.
 - The Supra X 125: its page says that it comes from a mod of another game and that the maker is unknown.
 
-The game runs without them. Each missing vehicle is drawn as a stand-in (`GANTI` in `jalan-desa/src/fleet.js`), and the Supra X is not offered as a bike. A copy that still has the files lists them in `jalan-desa/assets/models/lokal.json`, which is only read on localhost.
+The game runs without them. Each missing vehicle is drawn as a freely licensed stand-in (`GANTI` in `jalan-desa/src/fleet.js`; a cub, an electric scooter, cars and trucks converted with `tools/kendaraan.py`), and the Supra X is not offered as a bike. A copy that still has the files lists them in `jalan-desa/assets/models/lokal.json`, which is only read on localhost.
 
 Still to do: freely licensed trucks, a sedan and a cub motorcycle, so that the traffic is as varied as it was.

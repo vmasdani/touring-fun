@@ -26,7 +26,7 @@ class Rias {
   folkAt(o) { if (this.free(o.x, o.z, 0.3)) this.man({ ...o, yaw: this.r() * 6 }, 0, this.pick(['idle', 'text', 'breathe'])); }
   man(o, turn = 0, clip = 'idle', dy = 0) { this.site.stand.push([o.x, o.z, o.yaw + turn, clip, dy]); }
   sit(o, turn = 0, h = 0.45) { this.man(o, turn, 'sit', h - 0.45); }
-  bike(o, turn = 0) { this.site.items.push({ type: this.pick(['m_supra', 'm_vino', 'm_nmax', 'm_pulsar']), p: V3(o.x, o.y, o.z), m: new THREE.Matrix4().makeRotationY(o.yaw + turn).setPosition(o.x, o.y, o.z), parked: true }); this.site.solid(o.x, o.z, 0.5); this.bare(o.x, o.z, 1.2); }
+  bike(o, turn = 0) { this.site.items.push({ type: this.pick(['m_supra', 'm_vino', 'm_nmax', 'm_pulsar', 'm_cub', 'm_ola']), p: V3(o.x, o.y, o.z), m: new THREE.Matrix4().makeRotationY(o.yaw + turn).setPosition(o.x, o.y, o.z), parked: true }); this.site.solid(o.x, o.z, 0.5); this.bare(o.x, o.z, 1.2); }
   flush(far = 700) { for (const o of this.P.build()) this.site.add(o, far); if (this.G.p.length) this.site.add(stoneMesh(this.G.build()), far); this.P = new Props(); this.G = new Geo(); }
   // table with two benches or plastic chairs, a few guests, a pot or an umbrella
   table(o, shade) { if (!this.free(o.x, o.z, 1.6)) return; const chair = this.r() < 0.5, col = this.pick(KURSI); this.put('meja', o, 0, 1, null, 0.9); for (const k of [-1, 1]) { const b = this.turn(o, 0, k * 0.78); if (!chair) this.put('bangku', b); for (const a of [-0.45, 0.45]) { const q = this.turn(b, a, 0); if (chair) this.put('kursi', q, k > 0 ? Math.PI : 0, 1, col); if (this.r() < 0.6) this.sit(q, k > 0 ? Math.PI : 0); } } if (shade) { this.P.at(V3(o.x, o.y, o.z), 0); umbrella(this.P, 0.95, 0.1, this.pick(TERANG)); } }

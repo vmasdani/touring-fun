@@ -64,7 +64,7 @@ function towers({ world, B, solid, r, tree, trunk, glow }) {
   for (const [a, b] of [[790, 4186], [850, 4186], [560, 4182], [640, 4182]]) glow(a, G + 5, b, 1);
 }
 // ---------- shop rows with a parking court ---------- houses at z = SHOPZ facing the boulevard, a lane at z = 4238 with a gate at each end, cars nose-in on both sides
-const BAY = 2.7, CARS = ['avanza', 'xenia', 'innova', 'fortuner', 'sedan', 'pajero', 'avanza', 'sedan', 'fortuner'], MOTOS = ['m_supra', 'm_vino', 'm_nmax', 'm_pulsar', 'm_nmax', 'm_vino'], TINT = [0xffffff, 0xffffff, 0xb9bec4, 0x23262b, 0x8d1a1c, 0x3b4a5c];
+const BAY = 2.7, CARS = ['avanza', 'xenia', 'innova', 'fortuner', 'sedan', 'pajero', 'avanza', 'sedan', 'fortuner'], MOTOS = ['m_supra', 'm_vino', 'm_nmax', 'm_pulsar', 'm_nmax', 'm_vino', 'm_ola', 'm_cub'], TINT = [0xffffff, 0xffffff, 0xb9bec4, 0x23262b, 0x8d1a1c, 0x3b4a5c];
 function parkir({ world, r, park }, q) { // about 85 % of the bays taken, some by three motorcycles; none where a tree stands
   for (const [z, yaw, p0, p1] of q.rows) for (let k = 0, m = Math.floor((p1 - p0) / BAY + 0.01); k < m; k++) { const x = p0 + (k + 0.5) * BAY, u = r(); let free = true; for (const L of world.trunks.values()) for (const t of L) if (Math.abs(t[0] - x) < 1.5 && Math.abs(t[1] - z) < 2.8 && t[2] < 0.42) free = false; if (!free) continue;
     if (u < 0.2) { for (let j = 0; j < 3; j++) park(pick(r, MOTOS), x + (j - 1) * 0.85, z + (yaw ? -0.6 : 0.6), yaw + 0.1 * (r() - 0.5), pick(r, TINT)); } else if (u < 0.86) park(pick(r, CARS), x + (r() - 0.5) * 0.2, z + (r() - 0.5) * 0.3, yaw + (r() < 0.12 ? Math.PI : 0), pick(r, TINT)); }

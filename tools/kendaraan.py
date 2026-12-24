@@ -1,0 +1,313 @@
+# Turns a downloaded glTF vehicle (a folder with scene.gltf, as Sketchfab packs it) into the two files the game loads:
+#   jalan-desa/assets/models/<name>.glb   two detail levels (nodes L0 and L1), no textures inside
+#   jalan-desa/assets/models/<name>.jpg   one picture for all parts
+# The vertex data is what fleet.js expects: uv, colour (alpha 0 = paint that takes the traffic tint), uv1 = roughness and metalness,
+# _WHEEL = height and z of the axle for every vertex that turns (0 for the rest). The model faces +z, stands on y = 0, x is centred.
+#
+#   python tools/kendaraan.py [name ...]          converts the named models, or all; they are listed in MODELS below
+#   python tools/kendaraan.py --info <folder>     lists the parts and materials of downloads/kendaraan/<folder>
+# To look at the result as the game draws it: tools/kendaraan.html?m=<name>,<name> on the development server.
+#
+# Before adding a model: read its page, not only the licence label. Models taken from other games are not ours to share.
+import argparse, json, os, re, struct, sys
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SRC = os.path.join(ROOT, 'downloads', 'kendaraan'); OUT = os.path.join(ROOT, 'jalan-desa', 'assets', 'models')
+CT = {5126: np.float32, 5123: np.uint16, 5125: np.uint32, 5121: np.uint8, 5120: np.int8, 5122: np.int16}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
+
+# One entry per vehicle. Patterns are regular expressions on "path of the part/name of its material".
+#   front   where the nose points in the file: '+x', '-x', '+z' or '-z'
+#   length  metres, nose to tail; 0 keeps the size of the file
+#   drop    parts to leave out (interior, maker's badges)
+#   glass   window panes: drawn dark and shiny, because the game has no see-through vehicles
+#   paint   parts that take the traffic tint; `paint_if` can narrow it down by place (x, y, z in metres, after turning)
+#   wheel   parts that turn; 'auto' finds tyres by their shape. Pieces that sit round an axle (rims, hubs, discs) turn along
+#   plate   number plates of the file: left out, a plate in the Indonesian style is put in their place
+ZH = dict(front='+x', drop=r'(?i)interior|steering|badges|_inner|enginebay|trunk_cover', glass=r'(?i)windshield|glass_(driver|pass|rear|body)|(body|rear)_glass', paint=r'(?i)/[^/]*body(mat)?$', wheel=r'(?i)whe+l+stock', plate=r'(?i)numberplate|np_stock', lamp=r'(?i)lights|blinkers|reverse')  # the cars of Daniel Zhabotinsky share one layout
+MODELS = {
+    'truk_lct95': dict(ZH, dir='lct95', length=5.9, paint_if=lambda p: p[:, 2] > 1.3),  # only the cab takes the tint, the box stays pale
+    'truk_lct07': dict(ZH, dir='lct07', length=5.8, paint_if=lambda p: p[:, 2] > 1.3),
+    'kiri': dict(ZH, dir='kiri10', length=4.4), 'urban': dict(ZH, dir='urban10', length=4.3), 'ace': dict(ZH, dir='ace11', length=3.9), 'carter': dict(ZH, dir='carter98', length=4.8),
+    'shvan': dict(ZH, dir='shvan92', length=4.6), 'conquer': dict(ZH, dir='conquer89', length=4.9),
+    'truk_dump': dict(dir='dump', front='+z', length=7.4, wheel='auto', glass=r'/Glass$'),
+    # motorcycles carry a rider taken from a traffic motorcycle of the game (rider), moved by rider_at and scaled by rider_k; its tiles of that picture go to the bottom row
+    'm_cub': dict(dir='cub', moto=1, front='+z', length=1.87, straight=1, cut=[(-1, 1, -1, 0.21, -0.26, -0.09)], level=1, rider_k=0.95, rider_at=(0, 0.03, 0), wheel='auto', spokes=1, rider='m_supra', keep={(0, 2): (0, 2), (1, 2): (1, 2), (2, 2): (2, 2)}, grid=3, size=1536, near=12000, far=2600),  # m_supra is not in the repository (see CREDITS.md); only its rider is taken
+    'm_ola': dict(dir='ola', moto=1, front='+z', length=1.86, wheel=r'/wheels/', paint=r'/main_color/',  rider='m_vino', keep={(0, 2): (0, 2), (1, 2): (1, 2), (2, 1): (2, 2)}, grid=3, size=1536, near=12000, far=2600),
+}
+
+def quat(q):
+    x, y, z, w = q; return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+
+def read(d):
+    """All triangles of the file (scene.gltf, or scene.glb with everything inside) in world space, one entry per primitive, and its materials."""
+    if os.path.exists(os.path.join(d, 'scene.gltf')): j = json.load(open(os.path.join(d, 'scene.gltf'), encoding='utf-8')); B = [open(os.path.join(d, b['uri']), 'rb').read() for b in j['buffers']]
+    else:
+        raw = open(os.path.join(d, 'scene.glb'), 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; j = json.loads(raw[20:20 + n]); B = [raw[20 + n + 8:]]; os.makedirs(os.path.join(d, 'gambar'), exist_ok=True)
+        for i, im in enumerate(j.get('images', [])):  # pictures inside the file are written next to it once
+            v = j['bufferViews'][im['bufferView']]; im['uri'] = f"gambar/{i}.{'png' if 'png' in im.get('mimeType', '') else 'jpg'}"; f = os.path.join(d, im['uri'])
+            if not os.path.exists(f): open(f, 'wb').write(B[0][v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']])
+    def acc(i):
+        a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; n = NC[a['type']]; dt = np.dtype(CT[a['componentType']]); st = v.get('byteStride') or dt.itemsize * n; off = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        raw = np.frombuffer(B[v['buffer']], np.uint8, st * (a['count'] - 1) + dt.itemsize * n, off)
+        out = np.lib.stride_tricks.as_strided(raw, (a['count'], dt.itemsize * n), (st, 1)).copy().view(dt).reshape(a['count'], n).astype(np.float64 if dt.kind == 'f' else np.int64)
+        return out / np.iinfo(dt).max if a.get('normalized') else out
+    def mat(n):
+        if 'matrix' in n: return np.array(n['matrix'], float).reshape(4, 4).T
+        M = np.eye(4); M[:3, :3] = quat(n.get('rotation', [0, 0, 0, 1])) * np.array(n.get('scale', [1, 1, 1])); M[:3, 3] = n.get('translation', [0, 0, 0]); return M
+    out = []
+    def walk(i, M, path):
+        n = j['nodes'][i]; M = M @ mat(n); path = path + [n.get('name', '')]
+        if 'mesh' in n:
+            for p in j['meshes'][n['mesh']]['primitives']:
+                if p.get('mode', 4) != 4: continue
+                A = p['attributes']; V = acc(A['POSITION']) @ M[:3, :3].T + M[:3, 3]; F = acc(p['indices']).reshape(-1, 3) if 'indices' in p else np.arange(len(V)).reshape(-1, 3)
+                N = acc(A['NORMAL']) @ np.linalg.inv(M[:3, :3]) if 'NORMAL' in A else np.zeros_like(V)
+                if np.linalg.det(M[:3, :3]) < 0: F = F[:, ::-1]
+                out.append(dict(V=V, N=N, UV=acc(A['TEXCOORD_0'])[:, :2] if 'TEXCOORD_0' in A else np.zeros((len(V), 2)), F=F, mat=p.get('material'), name='/'.join(x for x in path if x)))
+        for c in n.get('children', []): walk(c, M, path)
+    for r in j['scenes'][j.get('scene', 0)]['nodes']: walk(r, np.eye(4), [])
+    mats = []
+    for m in j.get('materials', []):
+        p = m.get('pbrMetallicRoughness', {}); t = p.get('baseColorTexture'); im = None
+        if t is not None and j['textures'][t['index']].get('source') is not None: im = os.path.join(d, j['images'][j['textures'][t['index']]['source']]['uri'])
+        t = p.get('metallicRoughnessTexture'); mr = os.path.join(d, j['images'][j['textures'][t['index']]['source']]['uri']) if t is not None and j['textures'][t['index']].get('source') is not None else None
+        mats.append(dict(name=m.get('name', ''), color=p.get('baseColorFactor', [1, 1, 1, 1]), image=im, rough=p.get('roughnessFactor', 1), metal=p.get('metallicFactor', 1), blend=m.get('alphaMode', 'OPAQUE') == 'BLEND', mr=mr))
+    return out, mats
+
+def turn(P, front):
+    """Nose to +z, keeping y up."""
+    R = {'+z': np.eye(3), '-z': np.diag([-1., 1, -1]), '+x': np.array([[0., 0, -1], [0, 1, 0], [1, 0, 0]]), '-x': np.array([[0., 0, 1], [0, 1, 0], [-1, 0, 0]])}[front]
+    for p in P: p['V'] = p['V'] @ R.T; p['N'] = p['N'] @ R.T
+
+class Atlas:
+    """One picture for the whole vehicle: a tile per picture of the file, small patches of plain colour for parts without a picture, and a number plate."""
+    def __init__(self, files, size=1024, keep=None, grid=0):
+        # keep = (picture, {tile there: tile here}) with grid > 0: these tiles of another vehicle's picture are copied (the rider of a motorcycle); everything else goes into the free tiles
+        self.cols = {}; self.box = {}
+        if grid:
+            t = size // grid; self.im = Image.new('RGB', (size, size), (255, 255, 255)); src, tiles = keep; src = src.resize((size, size), Image.LANCZOS); free = [(x, y) for y in range(grid) for x in range(grid) if (x, y) not in tiles.values()]
+            for (x, y), (X, Y) in tiles.items(): self.im.paste(src.crop((x * t, y * t, x * t + t, y * t + t)), (X * t, Y * t))
+            sw = free.pop(); place = [(f, free.pop(0), t) for f in files]; self.sw = (sw[0] * t, sw[1] * t); place = {f: [x * t, y * t, t] for f, (x, y), t in place}
+        else:
+            tiles = [(None, 256)] + [(f, 256 if re.search(r'tire|tyre|plate|wheel', os.path.basename(f), re.I) else 512) for f in files]; tiles.sort(key=lambda t: -t[1]); x = y = row = 0; place = {}
+            for f, s in tiles:
+                if x + s > size: x = 0; y += row; row = 0
+                place[f] = [x, y, s]; x += s; row = max(row, s)
+            self.im = Image.new('RGB', (size, 1 << int(np.ceil(np.log2(y + row)))), (255, 255, 255)); self.sw = tuple(place.pop(None)[:2])
+        for f, (x, y, s) in place.items():
+            t = Image.open(f).convert('RGBA'); t = Image.alpha_composite(Image.new('RGBA', t.size, (255, 255, 255, 255)), t).convert('RGB').resize((s - 4, s - 4), Image.LANCZOS)
+            self.im.paste(t.resize((s, s), Image.NEAREST), (x, y)); self.im.paste(t, (x + 2, y + 2)); self.box[f] = (x + 2, y + 2, s - 4)  # two pixels of the edge repeated around the tile, so that neighbours do not bleed in
+        self.W, self.H = self.im.size
+    def uv(self, f, uv):
+        x, y, s = self.box[f]; return np.column_stack([(x + np.clip(uv[:, 0], 0, 1) * s) / self.W, (y + np.clip(uv[:, 1], 0, 1) * s) / self.H])
+    def colour(self, c):
+        """Place of a patch of plain colour (linear r, g, b); the first 48 colours get a patch each."""
+        k = tuple(int(round(255 * (v ** (1 / 2.2)))) for v in np.clip(c[:3], 0, 1)); i = self.cols.setdefault(k, len(self.cols)); x, y = self.sw[0] + (i % 8) * 32, self.sw[1] + (i // 8 % 6) * 32
+        self.im.paste(k, (x, y, x + 32, y + 32)); return ((x + 16) / self.W, (y + 16) / self.H)
+    def plate(self, text):
+        """Draws a plate (white with black letters, as issued since 2022) and returns the picture places of its corners: left bottom, right bottom, right top, left top."""
+        from PIL import ImageDraw, ImageFont
+        w, h = 248, 60; x, y = self.sw[0] + 4, self.sw[1] + 194; d = ImageDraw.Draw(self.im); d.rectangle((x, y, x + w, y + h), fill=(238, 238, 234), outline=(20, 20, 20), width=3)
+        try: f = ImageFont.truetype('arialbd.ttf', 38)
+        except OSError: f = ImageFont.load_default()
+        b = d.textbbox((0, 0), text, font=f); d.text((x + (w - b[2] + b[0]) / 2 - b[0], y + (h - b[3] + b[1]) / 2 - b[1]), text, fill=(15, 15, 15), font=f)
+        return [((x + a) / self.W, (y + c) / self.H) for a, c in ((0, h), (w, h), (w, 0), (0, 0))]
+
+def pieces(V, F):
+    """Number of the connected piece for every corner; corners at the same place count as one."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    _, pv = np.unique(np.round(V / 0.0015).astype(np.int64), axis=0, return_inverse=True); pv = pv.ravel(); n = int(pv.max()) + 1; f = pv[F]
+    return connected_components(coo_matrix((np.ones(len(f) * 3), (np.r_[f[:, 0], f[:, 1], f[:, 2]], np.r_[f[:, 1], f[:, 2], f[:, 0]])), shape=(n, n)), directed=False)[1][pv]
+
+def wheels(V, F, G, seed, moto, spokes=False):
+    """Axle (y, z) per corner, 0 where nothing turns. Wheels are the parts marked in `seed` (from the part names; a part that holds both wheels is cut in two), or else pieces
+    that are as high as long, stand on the ground and sit at the side. Every other piece that lies inside a wheel and is centred on its axle (rim, hub, brake disc) turns with it."""
+    lab = pieces(V, F); n = int(lab.max()) + 1; lo = np.full((n, 3), 1e9); hi = np.full((n, 3), -1e9); np.minimum.at(lo, lab, V); np.maximum.at(hi, lab, V); d = hi - lo; c = (lo + hi) / 2; half = np.abs(V[:, 0]).max(); tyres = []; WH = np.zeros((len(V), 2))
+    if seed is not None and seed.any():
+        for g in np.unique(G[seed]):
+            m = seed & (G == g); a, b = V[m].min(0), V[m].max(0)
+            for part in ([m & (V[:, 2] < (a[2] + b[2]) / 2), m & (V[:, 2] >= (a[2] + b[2]) / 2)] if b[2] - a[2] > 1.5 * (b[1] - a[1]) else [m]):
+                if part.any(): a2, b2 = V[part].min(0), V[part].max(0); tyres.append(((a2[1] + b2[1]) / 2, (a2[2] + b2[2]) / 2, (b2[1] - a2[1]) / 2, a2[0], b2[0])); WH[part] = tyres[-1][:2]
+    else:
+        for k in range(n):
+            if d[k, 1] > (0.3 if not moto else 0.25) and abs(d[k, 1] - d[k, 2]) < 0.08 * d[k, 1] and lo[k, 1] < 0.06 and d[k, 0] < 0.8 * d[k, 1] and (moto or abs(c[k, 0]) > 0.3 * half): tyres.append((c[k, 1], c[k, 2], d[k, 1] / 2, lo[k, 0], hi[k, 0]))
+    cen = np.zeros((n, 3)); np.add.at(cen, lab, V); cen /= np.bincount(lab, minlength=n)[:, None]
+    for y, z, r, x0, x1 in tyres:
+        w = max(x1 - x0, 0.06); inside = (d[:, 1] < 2.02 * r) & (d[:, 2] < 2.02 * r) & (np.hypot(c[:, 1] - y, c[:, 2] - z) < 0.06 * r) & (np.hypot(cen[:, 1] - y, cen[:, 2] - z) < 0.12 * r) & (lo[:, 0] > x0 - 0.8 * w) & (hi[:, 0] < x1 + 0.8 * w) & (np.abs(d[:, 1] - d[:, 2]) < 0.15 * np.maximum(d[:, 1], 1e-6) + 0.01)
+        if spokes: inside |= (np.maximum(np.hypot(lo[:, 1] - y, lo[:, 2] - z), np.hypot(hi[:, 1] - y, hi[:, 2] - z)) < 0.93 * r) & (np.maximum(np.hypot(lo[:, 1] - y, hi[:, 2] - z), np.hypot(hi[:, 1] - y, lo[:, 2] - z)) < 0.93 * r) & (lo[:, 0] > x0 - 0.025) & (hi[:, 0] < x1 + 0.025)  # single spokes: anything inside the rim and no wider than the tyre
+        WH[inside[lab]] = (y, z)
+    return WH, tyres
+
+SEAT = {'m_vino': lambda u, v: ((u > 0.667) & (v > 0.334) & (v < 0.667)) | ((u < 0.333) & (v > 0.667))}  # where the rider lies in the picture of a traffic motorcycle, as in fleet.js
+
+def game(name):
+    """Reads a vehicle file of the game: its levels as arrays."""
+    raw = open(os.path.join(OUT, name + '.glb'), 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; j = json.loads(raw[20:20 + n]); B = raw[20 + n + 8:]
+    def acc(i): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; k = NC[a['type']]; return np.frombuffer(B, CT[a['componentType']], a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k).astype(np.float64 if a['componentType'] == 5126 else np.int64)
+    return [dict(V=acc(A['POSITION']), N=acc(A['NORMAL']), UV=acc(A['TEXCOORD_0']), C=acc(A['COLOR_0']), RM=acc(A['TEXCOORD_1']), WH=acc(A['_WHEEL']), F=acc(m['primitives'][0]['indices']).reshape(-1, 3)) for m in j['meshes'] for A in [m['primitives'][0]['attributes']]]
+
+def rider(name, tiles, k=1, at=(0, 0, 0)):
+    """The rider of a traffic motorcycle of the game, per level, moved to tiles of the new picture."""
+    out = []
+    for L in game(name):
+        uv = L['UV'][L['F']].mean(1); r = SEAT.get(name.replace('_s', ''), lambda u, v: (u < 0.664) & (v > 0.668))(uv[:, 0], uv[:, 1]) | (L['V'][L['F']][:, :, 1].min(1) > 1.3); f = L['F'][r]; use, f = np.unique(f, return_inverse=True); f = f.reshape(-1, 3); UV = L['UV'][use].copy(); t = np.floor(L['UV'][L['F'][r]].mean(1) * 3).astype(int); vt = np.zeros((len(use), 2), int); vt[f.ravel()] = np.repeat(t, 3, axis=0)
+        for a, b in tiles.items(): m = (vt[:, 0] == a[0]) & (vt[:, 1] == a[1]); UV[m] += (np.array(b) - np.array(a)) / 3
+        out.append(dict(V=L['V'][use] * k + np.array(at), N=L['N'][use], UV=UV, C=L['C'][use], RM=L['RM'][use], WH=np.zeros((len(use), 2)), F=f))
+    return out
+
+def join(A, B): return {k: (np.vstack([A[k], B[k] + len(A['V'])]) if k == 'F' else np.vstack([A[k], B[k]])) for k in A}
+
+def straighten(P):
+    """For a motorcycle that was modelled with the handlebar turned: finds the steering axis from the front tyre and turns the front end back, so that the front wheel can roll.
+    A piece belongs to the front end if it (or it and its twin on the other side) is only symmetric after turning back, or if it sits in front of the axis and is symmetric neither way (basket, cables)."""
+    V = np.vstack([p['V'] for p in P]); F = np.vstack([p['F'] + o for p, o in zip(P, np.cumsum([0] + [len(p['V']) for p in P[:-1]]))]); y0 = V[:, 1].min(); lab = pieces(V, F); n = int(lab.max()) + 1; cnt = np.bincount(lab, minlength=n)
+    k0 = max((cnt[k], k) for k in range(n) if V[lab == k][:, 1].min() < y0 + 0.05 and V[lab == k][:, 2].mean() > V[:, 2].mean())[1]; T = V[lab == k0]; C = T.mean(0); a = np.linalg.eigh(np.cov((T - C).T))[1][:, 0]; a *= np.sign(a[0])  # the axle is the thin direction of the tyre
+    th = np.arctan2(np.hypot(a[1], a[2]), a[0]); rho = np.arctan2(-a[1], -a[2])
+    if abs(rho) > np.pi / 2: rho -= np.sign(rho) * np.pi; th = -th
+    if abs(th) < np.radians(1.5): return 0.0
+    u = np.array([0, np.cos(rho), -np.sin(rho)]); f = np.array([0, np.sin(rho), np.cos(rho)]); beta = C[0] / np.sin(th); o = C - beta * np.cos(th) * f - beta * np.sin(th) * np.array([1, 0, 0]); c, sn = np.cos(-th), np.sin(-th)
+    rot = lambda X, o=o: o + (X - o) * c + np.cross(u, X - o) * sn + np.outer((X - o) @ u, u) * (1 - c); V1 = rot(V); cen = lambda X: (lambda m: (np.add.at(m, lab, X), m / cnt[:, None])[1])(np.zeros((n, 3))); c0, c1 = cen(V), cen(V1)
+    def sym(X, ce):
+        lo = np.full(n, 1e9); hi = np.full(n, -1e9); np.minimum.at(lo, lab, X[:, 0]); np.maximum.at(hi, lab, X[:, 0]); ok = (np.abs(ce[:, 0]) < 0.006) & (np.abs(lo + hi) < 0.012)
+        for k in np.nonzero(~ok)[0]: m = (cnt == cnt[k]) & (np.abs(ce[:, 0] + ce[k, 0]) < 0.008) & (np.abs(ce[:, 1] - ce[k, 1]) < 0.008) & (np.abs(ce[:, 2] - ce[k, 2]) < 0.008); m[k] = False; ok[k] = m.any()
+        return ok
+    s0, s1 = sym(V, c0), sym(V1, c1); front = (s1 & ~s0) | (~s1 & ~s0 & ((c0 - o) @ f > 0.03)) | (s1 & s0 & (np.linalg.norm(np.cross(c0 - o, u), axis=1) < 0.05) & ((c0 - o) @ u > -0.3)); i = 0
+    for p in P: m = front[lab[i:i + len(p['V'])]]; p['V'][m] = rot(p['V'][m]); p['N'][m] = rot(p['N'][m], np.zeros(3)); i += len(p['V'])
+    return float(np.degrees(th))
+
+def tidy(P, cut, level):
+    """cut: boxes (x0, x1, y0, y1, z0, z1) in the units of the file, after turning; every piece that lies wholly inside one is left out (a stand that is down).
+    level: tips the vehicle so that both tyres touch the ground (a motorcycle modelled on its centre stand has the rear wheel in the air)."""
+    V = np.vstack([p['V'] for p in P]); off = np.cumsum([0] + [len(p['V']) for p in P]); F = np.vstack([p['F'] + o for p, o in zip(P, off)]); lab = pieces(V, F); n = int(lab.max()) + 1; lo = np.full((n, 3), 1e9); hi = np.full((n, 3), -1e9); np.minimum.at(lo, lab, V); np.maximum.at(hi, lab, V); gone = np.zeros(n, bool)
+    for x0, x1, y0, y1, z0, z1 in cut or []: gone |= (lo[:, 0] >= x0) & (hi[:, 0] <= x1) & (lo[:, 1] >= y0) & (hi[:, 1] <= y1) & (lo[:, 2] >= z0) & (hi[:, 2] <= z1)
+    for p, o in zip(P, off): p['F'] = p['F'][~gone[lab[o + p['F'][:, 0]]]]
+    if not level: return 0.0
+    d = hi - lo; t = sorted(((d[k, 1], k) for k in range(n) if not gone[k] and abs(d[k, 1] - d[k, 2]) < 0.08 * d[k, 1] and d[k, 0] < 0.5 * d[k, 1]), reverse=True)[:2]; (f, r) = sorted((k for _, k in t), key=lambda k: -lo[k, 2]); zf, zr = (lo[f, 2] + hi[f, 2]) / 2, (lo[r, 2] + hi[r, 2]) / 2; a = -np.arctan2(lo[r, 1] - lo[f, 1], zf - zr); c, sn = np.cos(a), np.sin(a); yf = lo[f, 1]
+    for p in P: y, z = p['V'][:, 1] - yf, p['V'][:, 2] - zf; p['V'][:, 1], p['V'][:, 2] = yf + y * c - z * sn, zf + y * sn + z * c; y, z = p['N'][:, 1].copy(), p['N'][:, 2].copy(); p['N'][:, 1], p['N'][:, 2] = y * c - z * sn, y * sn + z * c
+    for p in P: p['V'][:, 1] -= yf  # the ground is where the tyres stand, also if something still hangs lower
+    return float(np.degrees(a))
+
+def build(cfg, name):
+    P, mats = read(os.path.join(SRC, cfg['dir'])); rx = lambda k: cfg.get(k) if cfg.get(k) and cfg.get(k) != 'auto' else r'^$'; full = lambda p: p['name'] + '/' + (mats[p['mat']]['name'] if p['mat'] is not None else '')
+    P = [p for p in P if not re.search(rx('drop'), full(p))]; turn(P, cfg.get('front', '+z')); bent = straighten(P) if cfg.get('straight') else 0; tip = tidy(P, cfg.get('cut'), cfg.get('level')) if cfg.get('cut') or cfg.get('level') else 0; allv = np.vstack([p['V'][np.unique(p['F'])] for p in P if len(p['F'])]); lo, hi = allv.min(0), allv.max(0); lo[1] = 0 if cfg.get('level') else lo[1]; k = cfg['length'] / (hi[2] - lo[2]) if cfg.get('length') else 1; off = np.array([0 if cfg.get('straight') else (lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+    for p in P: p['V'] = (p['V'] - off) * k
+    plates = [p for p in P if re.search(rx('plate'), full(p))]; P = [p for p in P if not re.search(rx('plate'), full(p))]; files = sorted({mats[p['mat']]['image'] for p in P if p['mat'] is not None and mats[p['mat']]['image'] and not re.search(rx('glass'), full(p))}); 
+    if cfg.get('rider'): cfg = {**cfg, 'keep': (Image.open(os.path.join(OUT, cfg['rider'] + '.jpg')).convert('RGB'), cfg['keep'])}
+    A = Atlas(files, cfg.get('size', 1024), cfg.get('keep'), cfg.get('grid', 0))
+    V, N, UV, C, RM, G, F, seed = [], [], [], [], [], [], [], []; n = 0; none = dict(name='', color=[1, 1, 1, 1], image=None, rough=0.8, metal=0, blend=False, mr=None); mrpic = {}
+    for gi, p in enumerate(P):
+        v = p['V']; m = mats[p['mat']] if p['mat'] is not None else none; nm = full(p); glass = bool(re.search(rx('glass'), nm)); paint = bool(re.search(rx('paint'), nm)) and not glass; c = np.ones((len(v), 4)); rm = np.tile([float(np.clip(m['rough'], 0.08, 1)), float(m['metal'])], (len(v), 1))
+        if m['mr']:  # roughness (green) and metalness (blue) from the picture of the file, read at every corner
+            if m['mr'] not in mrpic: mrpic[m['mr']] = np.asarray(Image.open(m['mr']).convert('RGB').resize((256, 256)), float) / 255
+            t = mrpic[m['mr']]; q = np.clip((p['UV'] % 1 * 256).astype(int), 0, 255); rm = np.column_stack([np.clip(t[q[:, 1], q[:, 0], 1] * m['rough'], 0.25, 1), t[q[:, 1], q[:, 0], 2] * m['metal'] * 0.6])
+        if glass: uv = np.tile(A.colour((0.012, 0.016, 0.02)), (len(v), 1)); rm[:] = (0.06, 0.0)
+        elif paint:
+            uv = np.tile(A.colour((1, 1, 1)), (len(v), 1)); t = cfg['paint_if'](v) if cfg.get('paint_if') else np.ones(len(v), bool); c[t, 3] = 0; c[~t, :3] = cfg.get('pale', (0.82, 0.83, 0.84)); rm[:] = (0.28, 0.5); rm[~t] = (0.45, 0.2)
+        elif not m['image']: uv = np.tile(A.colour(m['color']), (len(v), 1))
+        else: uv = A.uv(m['image'], p['UV'] % 1 if (p['UV'].min() < -0.01 or p['UV'].max() > 1.01) else p['UV']); c[:, :3] = m['color'][:3]
+        if re.search(r'(?i)tire|tyre', m['name']): rm[:] = (0.95, 0.0)
+        if re.search(rx('lamp'), nm): rm[:] = (0.15, 0.0)
+        V.append(v); N.append(p['N']); UV.append(uv); C.append(c); RM.append(rm); G.append(np.full(len(v), gi)); F.append(p['F'] + n); seed.append(np.full(len(v), bool(re.search(rx('wheel'), nm)))); n += len(v)
+    for i, p in enumerate(plates):  # one plate per place in the file, facing out
+        a, b = p['V'].min(0), p['V'].max(0); cx, cy, cz = (a + b) / 2; s = 1 if cz > 0 else -1; w, h = 0.215 * cfg.get('plate_k', 1), 0.07 * cfg.get('plate_k', 1); z = (b[2] if s > 0 else a[2]) + 0.004 * s
+        if i == 0: rnd = np.random.default_rng(sum(map(ord, name))); puv = A.plate(f"{rnd.choice(list('BDFAEHLN'))} {rnd.integers(1000, 9999)} {''.join(rnd.choice(list('ABCDEFGHJKLMNPRSTUVWYZ'), 3))}")
+        V.append(np.array([[-w * s + cx, cy - h, z], [w * s + cx, cy - h, z], [w * s + cx, cy + h, z], [-w * s + cx, cy + h, z]])); N.append(np.tile([0, 0, s], (4, 1))); UV.append(np.array(puv)); C.append(np.ones((4, 4))); RM.append(np.tile([0.5, 0.0], (4, 1))); G.append(np.full(4, len(P) + i)); F.append(np.array([[0, 1, 2], [0, 2, 3]]) + n); seed.append(np.zeros(4, bool)); n += 4
+    V, N, UV, C, RM, G, F, seed = (np.vstack(a) if a[0].ndim > 1 else np.concatenate(a) for a in (V, N, UV, C, RM, G, F, seed)); N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); V[:, 1] -= 0 if cfg.get('level') else V[np.unique(F)][:, 1].min()
+    WH, tyres = wheels(V, F, G, None if cfg.get('wheel') == 'auto' else seed, bool(cfg.get('moto')), bool(cfg.get('spokes'))); size = dict(w=round(float(np.ptp(V[:, 0])), 2), h=round(float(V[:, 1].max()), 2), l=round(float(np.ptp(V[:, 2])), 2))
+    lamps = {k: [round(float(np.abs(np.vstack([p['V'] for p in q])[:, 0]).mean()), 2), round(float(np.vstack([p['V'] for p in q])[:, 1].mean() - lo[1] * 0), 2)] for k, pat in (('tail', r'(?i)brakelight|taillight'), ('lamp', r'(?i)headlight')) for q in [[p for p in P if re.search(pat, full(p))]] if q}
+    raw = dict(V=V, N=N, UV=UV, C=C, RM=RM, WH=WH, F=F)
+    if not cfg.get('rider'): L0 = thin(raw, cfg.get('near', 12000)); return {name: [L0, thin(L0, cfg.get('far', 3200))]}, A.im, size, tyres, lamps
+    out = {}; bike = {}
+    for suf in ('', '_s'):  # riding, and standing with a foot down
+        R = rider(cfg['rider'] + suf, cfg['keep'][1], cfg.get('rider_k', 1), cfg.get('rider_at', (0, 0, 0))); n0, n1 = cfg.get('near', 12000) - len(R[0]['F']), cfg.get('far', 2600) - len(R[1]['F'])
+        if n0 not in bike: bike[n0] = thin(raw, n0)
+        if (n0, n1) not in bike: bike[n0, n1] = thin(bike[n0], n1)
+        out[name + suf] = [join(bike[n0], R[0]), join(bike[n0, n1], R[1])]
+    size['h'] = round(float(out[name][0]['V'][:, 1].max()), 2); size['w'] = round(float(np.ptp(out[name][0]['V'][:, 0])), 2); size['front'] = 0; return out, A.im, size, tyres, lamps
+
+
+def thin(L, want):
+    """Fewer triangles by joining the two ends of an edge, cheapest edge first (quadric error, the corner stays on one of the two ends).
+    Corners at the same place count as one, so seams of the picture and hard edges do not tear open; every triangle corner keeps its own picture place, colour and wheel data."""
+    import heapq
+    V, F = L['V'], L['F']; _, pv = np.unique(np.round(V / 0.0015).astype(np.int64), axis=0, return_inverse=True); pv = pv.ravel(); n = int(pv.max()) + 1; pos = np.zeros((n, 3)); pos[pv] = V
+    tp = pv[F]; ok = (tp[:, 0] != tp[:, 1]) & (tp[:, 1] != tp[:, 2]) & (tp[:, 0] != tp[:, 2]); tp = tp[ok]; ta = F[ok].copy(); T = len(tp)
+    if T <= want: return L
+    e1, e2 = pos[tp[:, 1]] - pos[tp[:, 0]], pos[tp[:, 2]] - pos[tp[:, 0]]; nr = np.cross(e1, e2); ar = np.linalg.norm(nr, axis=1); nr /= np.maximum(ar, 1e-12)[:, None]; pl = np.column_stack([nr, -(nr * pos[tp[:, 0]]).sum(1)]); K = pl[:, :, None] * pl[:, None, :] * (ar * 0.5 + 1e-7)[:, None, None]
+    Q = np.zeros((n, 4, 4));
+    for i in range(3): np.add.at(Q, tp[:, i], K)
+    E = np.vstack([tp[:, [0, 1]], tp[:, [1, 2]], tp[:, [2, 0]]]); Et = np.tile(np.arange(T), 3); Es = np.sort(E, axis=1); u, inv, cnt = np.unique(Es, axis=0, return_inverse=True, return_counts=True); inv = inv.ravel()
+    for k in np.nonzero(cnt[inv] == 1)[0]:  # open edges: a wall through the edge keeps the outline of panes and plates
+        a, b = E[k]; d = pos[b] - pos[a]; w = np.cross(d, nr[Et[k]]); l = np.linalg.norm(w)
+        if l < 1e-12: continue
+        w /= l; q = np.append(w, -w @ pos[a]); q = np.outer(q, q) * (d @ d) * 8; Q[a] += q; Q[b] += q
+    wheel = np.zeros(n, bool); wheel[pv[L['WH'][:, 0] > 0]] = True; tp = tp.tolist(); ta = ta.tolist(); vt = [set() for _ in range(n)]
+    for t, tri in enumerate(tp):
+        for x in tri: vt[x].add(t)
+    alive = [True] * T; stamp = [0] * n; P = pos.tolist(); heap = []
+    def push(a, b):
+        if wheel[a] != wheel[b]: return
+        q = Q[a] + Q[b]; best = None
+        for keep, rem in ((a, b), (b, a)):
+            x, y, z = P[keep]; c = q[0, 0] * x * x + q[1, 1] * y * y + q[2, 2] * z * z + q[3, 3] + 2 * (q[0, 1] * x * y + q[0, 2] * x * z + q[1, 2] * y * z + q[0, 3] * x + q[1, 3] * y + q[2, 3] * z)
+            if best is None or c < best[0]: best = (c, keep, rem)
+        heapq.heappush(heap, (best[0], best[1], best[2], stamp[best[1]], stamp[best[2]]))
+    for a, b in u.tolist(): push(a, b)
+    def nrm(a, b, c): ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]; vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]; return (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx)
+    left = T
+    while left > want and heap:
+        c, keep, rem, sk, sr = heapq.heappop(heap)
+        if stamp[keep] != sk or stamp[rem] != sr: continue
+        bad = False
+        for t in vt[rem]:
+            tri = tp[t]
+            if keep in tri: continue
+            n0 = nrm(P[tri[0]], P[tri[1]], P[tri[2]]); m = [keep if x == rem else x for x in tri]; n1 = nrm(P[m[0]], P[m[1]], P[m[2]]); d = n0[0] * n1[0] + n0[1] * n1[1] + n0[2] * n1[2]
+            if d < 0.15 * ((n0[0] ** 2 + n0[1] ** 2 + n0[2] ** 2) * (n1[0] ** 2 + n1[1] ** 2 + n1[2] ** 2)) ** 0.5: bad = True; break  # the triangle would turn over or shrink to a line
+        if bad: continue
+        amap = {}
+        for t in list(vt[rem]):
+            tri = tp[t]
+            if keep in tri: amap[ta[t][tri.index(rem)]] = ta[t][tri.index(keep)]; alive[t] = False; left -= 1; [vt[x].discard(t) for x in tri]
+        for t in vt[rem]: i = tp[t].index(rem); tp[t][i] = keep; ta[t][i] = amap.get(ta[t][i], ta[t][i]); vt[keep].add(t)
+        vt[rem] = set(); Q[keep] += Q[rem]; stamp[keep] += 1; stamp[rem] += 1; near = set()
+        for t in vt[keep]: near.update(tp[t])
+        near.discard(keep)
+        for x in near: push(keep, x)
+    tp = np.array([t for t, k in zip(tp, alive) if k]); ta = np.array([t for t, k in zip(ta, alive) if k]); pair, f = np.unique(np.column_stack([tp.ravel(), ta.ravel()]), axis=0, return_inverse=True); f = f.reshape(-1, 3); Vn = pos[pair[:, 0]]; at = pair[:, 1]
+    fn = np.cross(Vn[f[:, 1]] - Vn[f[:, 0]], Vn[f[:, 2]] - Vn[f[:, 0]]); N = np.zeros_like(Vn)
+    for i in range(3): np.add.at(N, f[:, i], fn)
+    N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12) * 0.6 + L['N'][at] * 0.4; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    return dict(V=Vn, N=N, UV=L['UV'][at], C=L['C'][at], RM=L['RM'][at], WH=L['WH'][at], F=f)
+
+def save(name, levels, im, size):
+    chunks, views, accs, nodes, meshes = [], [], [], [], []; pos = 0
+    def add(a, kind, target=None, mm=False):
+        nonlocal pos; b = a.tobytes(); pad = (-len(b)) % 4; chunks.append(b + b'\0' * pad); v = dict(buffer=0, byteOffset=pos, byteLength=len(b))
+        if target: v['target'] = target
+        views.append(v); pos += len(b) + pad; ac = dict(bufferView=len(views) - 1, componentType={'float32': 5126, 'uint32': 5125, 'uint16': 5123}[a.dtype.name], count=len(a) if a.ndim > 1 else a.size, type=kind)
+        if mm: ac['min'] = a.min(0).tolist(); ac['max'] = a.max(0).tolist()
+        accs.append(ac); return len(accs) - 1
+    for i, L in enumerate(levels):
+        f32 = lambda a: np.ascontiguousarray(a, np.float32); idx = L['F'].astype(np.uint16 if len(L['V']) < 65536 else np.uint32).ravel()
+        A = dict(POSITION=add(f32(L['V']), 'VEC3', 34962, True), NORMAL=add(f32(L['N']), 'VEC3', 34962), TEXCOORD_0=add(f32(L['UV']), 'VEC2', 34962), COLOR_0=add(f32(L['C']), 'VEC4', 34962), TEXCOORD_1=add(f32(L['RM']), 'VEC2', 34962), _WHEEL=add(f32(L['WH']), 'VEC2', 34962))
+        meshes.append(dict(primitives=[dict(attributes=A, indices=add(idx, 'SCALAR', 34963), material=0)])); nodes.append(dict(name=f'L{i}', mesh=i))
+    j = dict(asset=dict(version='2.0', generator='touring-fun tools/kendaraan.py'), scene=0, scenes=[dict(nodes=list(range(len(nodes))), extras=size)], nodes=nodes, meshes=meshes, materials=[dict(pbrMetallicRoughness=dict(metallicFactor=1, roughnessFactor=1))], accessors=accs, bufferViews=views, buffers=[dict(byteLength=pos)])
+    js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * ((-len(js)) % 4); bn = b''.join(chunks)
+    with open(os.path.join(OUT, name + '.glb'), 'wb') as f: f.write(struct.pack('<4sII', b'glTF', 2, 12 + 8 + len(js) + 8 + len(bn)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(bn), b'BIN\0') + bn)
+    if im: im.save(os.path.join(OUT, name + '.jpg'), quality=86, optimize=True)
+
+def info(d):
+    P, M = read(d); allv = np.vstack([p['V'] for p in P]); print('box', allv.min(0).round(3), allv.max(0).round(3), 'triangles', sum(len(p['F']) for p in P))
+    for i, m in enumerate(M): print(' material', i, m['name'], [round(c, 2) for c in m['color']], os.path.basename(m['image'] or '-'), 'rough', round(m['rough'], 2), 'metal', round(m['metal'], 2), 'blend' if m['blend'] else '')
+    for p in P: a, b = p['V'].min(0), p['V'].max(0); print(f"  {p['name'][-64:]:64s} mat {p['mat']} tris {len(p['F']):6d} from {a.round(2)} to {b.round(2)}")
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('names', nargs='*'); ap.add_argument('--info', help='folder in downloads/kendaraan: list its parts and materials'); a = ap.parse_args()
+    if a.info: info(os.path.join(SRC, a.info)); sys.exit()
+    for name in a.names or MODELS:
+        files, im, size, tyres, lamps = build(MODELS[name], name)
+        for n, levels in files.items(): save(n, levels, im if n == name else None, {**size, 'w': round(float(np.ptp(levels[0]['V'][:, 0])), 2)} if n != name else size)
+        levels = files[name]; w = levels[0]['WH']
+        print(f"{name}: {size} {lamps}  near {len(levels[0]['F'])}, far {len(levels[1]['F'])} triangles, picture {im.size}, tyres (axle y, z, radius) {[tuple(round(float(v), 2) for v in t[:3]) for t in tyres]}, turning corners {int((w[:, 0] > 0).sum())}, tinted corners {int((levels[0]['C'][:, 3] < 0.5).sum())}, {os.path.getsize(os.path.join(OUT, name + '.glb')) // 1024} + {os.path.getsize(os.path.join(OUT, name + '.jpg')) // 1024} kB")
