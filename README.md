@@ -12,7 +12,7 @@ It has no build step, but it needs a web server. The page loads three.js and a f
 
     powershell -ExecutionPolicy Bypass -File serve.ps1 -Port 8080
 
-Then open http://localhost:8080/. Keyboard and gamepad both work. On a phone two sticks appear under the thumbs (left leans, right is throttle up and brake down), with small buttons for the horn and the turn signals; the game asks for landscape and offers a full-screen button.
+Then open http://localhost:8080/. Keyboard and gamepad both work. On a phone two sticks appear under the thumbs (left leans, right is throttle up and brake down), with small buttons for the horn and the turn signals; the game asks for landscape and offers a full-screen button. The game starts in beginner mode (Pemula): the bike follows the road, holds the line the rider steered to, keeps away from the edges and slows down before bends and street ends (`jalan-desa/src/gunung/bantu.js`). Profesional turns this off: in the start menu, with B on the keyboard or R3 on a gamepad.
 
 - `index.html`: Touring Fun (code in `jalan-desa/src/gunung`)
 - `jalan-desa/index.html`: the first small game
