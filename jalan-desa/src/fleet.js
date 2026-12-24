@@ -13,7 +13,7 @@ export const TYPES = {
 const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), DIR = 'assets/models/', MAX = 40;
 // Models that may not be shared (see CREDITS.md, "Not in the repository") are missing from the repository and from the website. There each of them is drawn as its stand-in from GANTI.
 // A copy on the own computer that still has the files names them in assets/models/lokal.json (a list of names; 'supra' is the rider's Supra X). Only asked for on localhost, so the website makes no failed request.
-export const GANTI = { l300: 'mikrolet', boxcar: 'mikrolet', angkot: 'mikrolet', trooper: 'pajero', xenia: 'avanza', sedan: 'avanza', fortuner: 'pajero', innova: 'avanza', truk1: 'bus', truk2: 'bus', truk3: 'bus', truk4: 'mikrolet', truk5: 'bus', dutro: 'mikrolet', m_supra: 'm_vino', m_supra2: 'm_pulsar' };
+export const GANTI = { l300: 'pajero', boxcar: 'avanza', angkot: 'mikrolet', trooper: 'pajero', xenia: 'avanza', sedan: 'avanza', fortuner: 'pajero', innova: 'avanza', truk1: 'bus', truk2: 'bus', truk3: 'bus', truk4: 'mikrolet', truk5: 'bus', dutro: 'mikrolet', m_supra: 'm_vino', m_supra2: 'm_pulsar' };
 export const LOKAL = (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? fetch(DIR + 'lokal.json').then((r) => (r.ok ? r.json() : [])).catch(() => []) : Promise.resolve([])).then((l) => new Set(l));
 // Wheels: _wheel holds the axle (y, z) of every vertex that turns, 0 for the rest. The way rolled comes per instance (aSpin) or per material (m.spin), in metres; y is also the radius.
 // At speed the shown rotation is held back, otherwise the spokes seem to stand still or turn backwards at 60 pictures a second.
