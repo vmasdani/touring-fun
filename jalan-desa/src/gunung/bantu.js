@@ -1,4 +1,4 @@
-// Riding help of the beginner mode ("Pemula"): the bike follows the road it is on, keeps the line the rider chose, stays away from the edges and slows down before bends.
+// Auto steer (the riding help, option `steer`): the bike follows the road it is on, keeps the line the rider chose, stays away from the edges and slows down before bends.
 // The rider's own steering always counts. At walking pace, across a road, inside a city junction and away from any road there is no help.
 import * as THREE from 'three';
 import { locate, head, halfW, pos, MED, MED_W, SH, FAR, CITY0, siteAt, spurAt, linkInfo, paved } from './terrain.js';
