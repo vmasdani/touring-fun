@@ -1,0 +1,387 @@
+# Developer notes
+
+How five parts of Touring Fun work, what they save, and which older games they borrow from. Written for someone who opens this code for the first time.
+
+- [1. A generated city, and country roads bent through hand-placed points](#1-a-generated-city-and-country-roads-bent-through-hand-placed-points)
+- [2. Tunnels between areas, after Half-Life 2](#2-tunnels-between-areas-after-half-life-2)
+- [3. Street lamps that only light near the rider](#3-street-lamps-that-only-light-near-the-rider)
+- [4. A time table like the old GTA games](#4-a-time-table-like-the-old-gta-games)
+- [5. Shop names, logos and shop insides from one table](#5-shop-names-logos-and-shop-insides-from-one-table)
+- [6. The tools folder](#6-the-tools-folder)
+- [7. Making the pictures again](#7-making-the-pictures-again)
+
+Before you read:
+
+- The game lives in `index.html` and `jalan-desa/src/gunung/*.js`, with some shared modules in `jalan-desa/src/*.js`. File names without a folder below are in `gunung/`.
+- Coordinates are in metres. `+z` is north and `+x` is **west**, so maps are drawn mirrored.
+- Names in the code are often Indonesian: *kota* city, *waktu* time, *langit* sky, *lampu* lamp, *tapak* footprint, *kolam* pool, *hujan* rain.
+- Measurements were taken on 24 December 2026 on the development laptop (Windows 11, integrated AMD Radeon) in headless Brave, picture quality `sedang` (medium). Other programs were running, so read them as rough sizes, not as benchmarks.
+- `window.__g` in the browser console is the debug object of the running game.
+
+## 1. A generated city, and country roads bent through hand-placed points
+
+![Street map and the same city in 3D](img/kota_peta.jpg)
+*Left: diagram drawn from the real map data. Right: real picture from the game, seen from straight above.*
+
+### What the player sees
+
+Jakarta and PIK: about 79 km of side streets around the main road, with towers, shop rows, houses, parks, lamps, parked vehicles and walkers. The city is the same on every start.
+
+### How the city is made
+
+There are two separate steps.
+
+**Step 1, once, on the developer's machine.** `tools/kota_buat.py` writes the map as data to `kota_data.js`.
+
+1. It reads the main road, the interchange ramps and the landmark plots from `tools/kota_utama.json`.
+2. `skeleton()` adds the avenues and larger streets that were placed by hand, with their real names. `RESERVED` and `COURTS` keep land free for landmarks and parking.
+3. `subdivide()` cuts every block that is still too large with a new street, again and again, until the blocks have about the wanted size (`target()`: small in the old town, large near the towers). It tries 90 random cuts for each block and keeps the best one. Cuts through a reserved plot, sharp corners and junctions that are too close are refused.
+4. Every block gets a kind: towers, shop rows, houses, park, old town and so on.
+5. `loops()` finds closed tours for the city traffic.
+
+All random choices come from one seed. The game uses 1946, the default. Running the script again gives exactly the same file, byte for byte (checked; it takes about 20 seconds).
+
+**Step 2, at every start of the game.** Nothing about the streets is random any more.
+
+- `kota.js` reads the data and answers questions such as "how far is this point from the nearest street?" (`streetE`, `streetsNear`, `blockAt`).
+- `fillBlocks()` in `blok.js` fills the blocks. It uses a fixed seed too, `rng(2024)`, and asks `kota.js` before it puts anything down.
+- `city.js` draws the buildings, `simpang.js` and `simpul.js` the flyovers and underpasses, `pik.js` the special places of PIK, `arus.js` the traffic on the tours.
+
+| Part of the city | Made by hand | Made by the generator |
+|---|---|---|
+| Main road (`ROUTE` in `terrain.js`), flyovers, landmarks | yes | |
+| Named avenues and larger streets, about 29 km | yes, in `skeleton()` | |
+| Other streets and alleys, about 50 km | | yes |
+| Kinds of blocks, traffic tours | | yes |
+| Buildings, trees, lamps, parked vehicles | | yes, at load, fixed seed |
+
+![Three seeds](img/kota_benih.png)
+*Diagram: the output of the generator for three seeds. Only the first one is in the game.*
+
+### How the country roads are made
+
+This is where "random" is **not** the right word. The countryside is written by hand, and code adds the detail.
+
+![Dieng as a map and in 3D](img/desa_peta.jpg)
+*Left: diagram drawn from the real data of the region Dieng. Right: real picture from the game, seen from straight above.*
+
+- The hill road of the main map goes through 74 hand-written points (`ROUTE`). Each region has its own list, `route` in `sites.js`; Dieng has 32 points for 8.7 km.
+- `terrain.js` joins the points with straight legs and arcs, adds small bends of up to about 6 m on the straights (`centreline()`, and `winding()` for the regions) and smooths the result.
+- The land is a formula per region (`land(e, n)` in `sites.js`): hand-placed hills and craters plus `noise()` from `jalan-desa/src/road.js`. `prepare()` then cuts the road into it on a grid of 800 by 800 points, 3 m apart.
+- Towns, places, landmarks, lakes, rice, tea and forest areas are given by hand. `spur()` searches for a good spot for each side road near a point that was given by hand.
+- Trees, rocks, houses and undergrowth are scattered by `world.js`, `site.js`, `sebar.js` and `rias.js` with fixed seeds, on the first visit to a region.
+
+There is no seed to change that would give you a new country road. To make a new one, write a new `route`.
+
+`tools/make_pulau.py` does not make roads or land: it only prepares the coastline of the world map in the menu.
+
+![City and countryside from the air](img/miring.jpg)
+*Real pictures from a free camera, with fog almost off and draw distances lifted.*
+
+### Why it is done this way
+
+- Drawing 50 km of streets by hand would take very long. Making them at every start would cost loading time, and a bad street could appear without anybody seeing it.
+- With a data file, the map can be **checked** before it ships. `tools/kota_cek.py` tests 18 rules, for example: no dead ends, no corner sharper than 45 degrees, no street through a landmark. `tools/kota_periksa.js` then looks in the running game for things that stand in a street. On this version it found none among 11,367 buildings, 2,773 parked vehicles and 480 people.
+- The file is small: 92 kB.
+
+### Limits
+
+- A new seed is not automatically a good city. Seed 7 passes every check of the network, seed 2026 fails one (two streets only 12.1 m apart). Always run the checker.
+- The checker compares the main road, and the roads of the other regions, with a saved reference. Against `tools/kota_utama.json` the current game passes all 18 rules. An older reference (for example `.work/jakarta/utama.json`) fails the last rule with `['other regions']`, because region roads were reshaped after it was saved. After an intended road change, save a fresh reference with `tools/kota_dump.py`.
+- `kota_periksa.js` lists 22 points of one traffic tour as `offStreet`, at the loop ramp of Semanggi. This has not been looked into.
+- The docstring of `kota_buat.py` shows `--seed 1945` as an example. The city in the game is 1946.
+
+### Inspiration
+
+Cutting land into blocks with streets and then filling the blocks is a common way to generate cities, and many open-world games fill their blocks from sets of building parts. This generator does not follow one particular game.
+
+## 2. Tunnels between areas, after Half-Life 2
+
+![Diagram of a crossing](img/terowongan.png)
+*Diagram: the road, the screen and the memory during a crossing.*
+
+### The idea in Half-Life 2
+
+In the Source engine every level is a separate map. The level change is a `trigger_changelevel`, together with an `info_landmark` that exists in both maps. The player leaves one map near the landmark and appears at the same spot next to it in the other one. The two pieces look the same, so after a short "LOADING" it feels like one place. Designers often put this in a corridor or a tunnel, where little can be seen. Each map holds only what the player can see from inside it: fly out with `noclip` and there is nothing behind the walls.
+
+### How it works here
+
+The areas are the main map, six regions (Subang, Dieng, Jogja, Bromo, Bali, Lombok) and three circuits. They all have a place in one coordinate system. The regions and circuits lie beyond `FAR` (x > 4000), in cells of 3 by 3 km, and `siteAt()` tells which cell a point is in. No road joins them.
+
+- `SPURS` in `terrain.js` holds the side roads. Each runs 96 m (`TUN`) from the main road to a tunnel of 34 m (`TLEN`). `spurAt()` finds the side road at a point, and `spurTo()` finds the matching one in the other area.
+- `action()` in `main.js` is the trigger. Once the rider is more than 3 m inside the tunnel and heading in, it calls `cross()`.
+- `cross()` fades a tunnel overlay in over the picture (`#lorong` in `index.html`, 0.25 s; the bike still rolls, about 3 m), builds the other area, puts the rider 9 m inside the matching tunnel facing **out**, at the same speed (held between 5 and 17 m/s), and fades the overlay out again.
+- While the other area is built the page cannot draw: the whole build is one long frame. So the last picture of the ride simply stays on screen, with the rider in the tunnel, and the overlay lays five rows of bright lamps over it that fly outward from the vanishing point, plus the word "Memuat…". The lamps are plain CSS animations of `transform` and `opacity`. The browser runs those on its compositor thread, so they keep moving although the page's own script is busy. It looks as if the bike rides on through the tunnel.
+- `World.enter()` in `world.js` keeps at most **two** regions. Going back to one of them only shows it again. A third one pushes out the one that was used longest ago (`Site.dispose()`).
+
+The tunnel is only 34 m long. Its far end is a flat wall with a picture on it: the same tunnel going on for 300 m, drawn in perspective for an eye 3 m up and 28 m away (`tunnelFar()` in `site.js`, one canvas texture shared by all tunnels). The rider never gets near it, because the crossing starts 3 m inside, so the trick is not seen from close up. The loading lamps of `#lorong` fly out of the same vanishing point.
+
+Two variations: between some islands there is a harbour instead of a tunnel, with a short "Menyeberang ke ..." screen for the ferry; and a side road to a circuit ends in the pits, where you leave again with `E`.
+
+![A crossing in the game](img/terowongan_foto.jpg)
+*Real pictures from the game: the main map to Subang.*
+
+### Behind the scenery
+
+![The edge of a region](img/ujung.jpg)
+*Real pictures from a free camera outside the region Dieng.*
+
+A region is a square of 2.4 km and then stops. The player never sees the edge, for these reasons:
+
+- The rider is stopped 12 m before the edge of the land (`step()` in `main.js`).
+- The camera draws nothing beyond 2600 m, and the fog has swallowed the land before that.
+- The mountains on the horizon are a painted cylinder with a radius of 1500 m that moves along with the camera (`addMountains()` in `jalan-desa/src/world.js`).
+
+Inside an area the same idea goes on at a smaller scale:
+
+- `Kolam` (`kolam.js`) sorts the copies of a shape into squares of land and draws only the squares that are near and in view, plus those close to the camera that may throw a shadow into the picture. At Sudirman that was 4,801 of 56,759 copies, and the whole picture took about 400 draw calls.
+- Far land tiles use a coarser grid, and most objects have a distance beyond which they are hidden (`userData.far`).
+
+### What it saves
+
+Measured while riding in at 12 m/s:
+
+| Crossing | Longest frozen frame | From trigger until the new area shows |
+|---|---|---|
+| Main map to Subang, first visit | 3.8 s | 4.2 s |
+| Subang to Dieng, first visit | 5.2 s | 5.5 s |
+| Dieng to Jogja, first visit | 5.7 s | 6.0 s |
+| Jogja to Dieng, still in memory | 0.45 s | 0.75 s |
+| Dieng to Subang, thrown away before | 2.4 s | 3.1 s |
+
+Without this trick all of it would be added to the first loading screen, and all six regions would have to stay in memory.
+
+The table was measured before the tunnel overlay existed, when the screen went black instead. The overlay does not change the build, so the times should hold; a recording of the main map to Subang with the overlay showed it for 6.4 s in headless Brave, with a new screen picture about every 0.1 s throughout.
+
+### Limits
+
+- The bike does **not** really keep riding while the other area is built. All the work happens in one long frame; the picture under the moving lamps is frozen, so the walls, the road and the speedometer stand still and steering does nothing for those seconds. Ferries and circuits still use a plain dark screen.
+- The overlay's vanishing point is fixed at 37 % of the screen height, which was matched by eye to the normal ride camera. The saddle view and other window shapes were not checked.
+- Nothing is prepared in advance. The build starts when the trigger fires.
+- The main map is never thrown away, so "two areas in memory" really means the main map plus two regions. The pale strip on the horizon of the left picture above is its sea.
+- `dispose()` frees the scenery but not the ground arrays that `prepare()` made (`HT`, `NI`, `DM`), about 7.7 MB for every region visited. This makes the second visit faster, but the memory is never given back.
+- The rider comes out at a fixed spot in the left lane, not at the same offset as with an `info_landmark`.
+- A rework that builds the next area in small pieces while the rider really rides through a longer tunnel was started and is paused (unfinished copy in `.work\darat`). This chapter describes the version that can be played today.
+
+## 3. Street lamps that only light near the rider
+
+![Lamps from above](img/lampu_diagram.png)
+*Diagram, drawn from the real lamp positions and the formula of the first version: four lights, one lamp each. Today there are five, and each serves a group of lamps (see below). The principle is the same.*
+
+### What the player sees
+
+At night every street lamp seems to light the road, as far as you can see. There are 2,392 of them on the main map.
+
+### How it works
+
+Only **five** real lamp lights exist, `pju` in `main.js` (*pju* is the Indonesian short form for public street lighting). A light does not belong to one lamp but to a **group** of lamps that stand close together:
+
+- `gugus()` sorts all lamps into groups once: a lamp joins a group whose middle is nearer than 13 m (and at about the same height), up to 6 lamps. On a country road every lamp is a group of its own. Around Gedung Sate, where lamps stand 5 to 10 m apart, a group has 2 to 5 lamps. The main map has 2,538 lamps in 2,335 groups.
+- The light of a group hangs in its middle, a little higher for a wide group, and is `n ** 0.4` times as strong as one lamp (1.6 times at most).
+
+For every picture:
+
+1. The draw loop collects the groups with a lamp that is on, and measures how far each is from a point 22 m in front of the rider (in the direction of view), in the list `dekat`.
+2. `streetLight()` sorts them and gives the five real lights to the nearest five.
+3. The strength of each fades with distance: `clamp((end - d) / 14, 0, 1)`, where `end` is the distance of the **sixth** group (95 m at most). A group has therefore faded to nothing at the moment when it loses its real light to another one.
+
+The first version had four lights, one lamp each. In a dense street all four then sat within 10 m of the rider, and a bright patch travelled along with the bike while the rest of the street stayed dark. With groups the five lights reach about 50 m there.
+
+The other lamps are paint:
+
+- **Glow.** `fleet.lampAt()` (`jalan-desa/src/fleet.js`) puts a glowing sprite on the head of every lamp near the rider. The lamps of vehicles use the same pool of 400 sprites.
+- **Disc.** `Tapak` (`tapak.js`) lays a soft warm disc on the road below each lamp up to 300 m away, 512 at most, all in **one** draw call. In the pictures below there are 106.
+- A disc fades out as the real light of its group fades in. In a group of several lamps the discs keep a part of their strength, because one light stands in for all of them.
+- **From the hills** the lamps are replaced by `CityLights` (`lampu.js`): the whole city is one cloud of 17,011 points. It fades in between 380 and 900 m of distance, and between 40 and 105 m of camera height, so no points float around when you ride in the streets.
+
+`pijar()` in `waktu.js` gives every lamp its own moment, so at dusk they come on one after another.
+
+![Lamps in the game](img/lampu_foto.jpg)
+*Real pictures from the game: everything on, then without discs, then without real lights, and the city from the hills.*
+
+### Why only five
+
+The usual reason is that each real light costs time on every pixel it reaches. That is true here, but a second reason turned out to be much stronger. In three.js the **number** of lights is written into the shaders, so when it changes, every material must be compiled again. For a test, more real lights were placed at the next lamps of Sudirman:
+
+| Real lamp lights | Time per picture | First picture after the change |
+|---|---|---|
+| 4 (the game then) | about 20 ms | |
+| 12 | about 20 ms | 11 s frozen |
+| 20 | about 21 ms | 16 s frozen |
+| 36 | about 27 ms | 30 s frozen |
+
+This leads to two rules in the code:
+
+- The five lights are **always** in the scene, by day too, with a strength of 0. Dusk then needs no new shaders. `warmLamps()` also draws the discs, the city lights and the rain once behind the loading screen.
+- `awan.js` changes the light code of three.js so that a light that does not reach a pixel is skipped there. That keeps the five cheap by day.
+
+**Never add or remove a light, or switch `visible` on one, while the game runs.** Set its `intensity` to 0 instead.
+
+### Limits
+
+- Discs light only the road. A wall, a tree or a vehicle beside a distant lamp stays dark until the lamp gets a real light.
+- A disc is flat, so it does not follow kerbs or steps. `foot()` tilts it with the slope outside the city.
+- The real lamp lights throw no shadows.
+- When more than 400 glow sprites are needed, the last ones are left out.
+- A group is lit from its middle, so the ground right under each of its lamps gets less real light than from a lamp of its own. The discs make up for a part of that.
+- The fifth light was compared with four in the countryside by day and at night: the frame times of the two overlapped (17 to 37 ms on both, a busy laptop), so no cost could be measured.
+
+### Inspiration
+
+Older open-world games had the same problem with much less power. A common answer was to draw lamp light as a glow sprite and a bright patch on the ground, with only a few real lights near the player.
+
+## 4. A time table like the old GTA games
+
+![The table as a chart](img/waktu_tabel.png)
+*Diagram, drawn from the values that the running game uses.*
+
+### The idea in GTA
+
+GTA III, Vice City and San Andreas have a clock on which one game minute lasts one real second, so a day takes 24 real minutes. The file `timecyc.dat` holds a table for every kind of weather with one row for each key hour: colours of the sky, strength of the light, fog and so on. For every picture the game blends the two rows around the present hour, and it blends the old weather into the new one.
+
+### How it works here
+
+`waktu.js` does the same.
+
+- **Three tables.** `CERAH` (clear) has 16 key hours. `MENDUNG` (cloudy) has 11. `DERAS` (rain) is computed from the cloudy one: darker, with thicker air.
+- **One row** holds the mix of sky pictures, strength and colour of the sun or moon, fog density and colour, exposure, and factors for vehicle lamps, darkness, street lamps, lit windows, far mountains, cloud shadows and light through leaves.
+- **The key hours are not evenly spaced.** They crowd around 5 to 7 in the morning and 17 to 19 in the evening, where the light changes fast. From 9:00 to 15:30 three rows are enough.
+- **For every picture**, `sasaran()` blends the two rows around the hour in a straight line (`dariTabel()`), then blends clear, cloudy and rain by two numbers from 0 to 1, `awan` and `hujan`. `terap()` hands the result to the lights, the fog and the shaders. No value is switched, so nothing jumps.
+
+Some numbers:
+
+| What | Value |
+|---|---|
+| Whole day (`SEHARI`) | 24 real minutes |
+| Night, about 20:00 to 4:00 (`MALAM`) | runs 1.6 times faster: about 6 of the 24 minutes |
+| One game minute | about 1.1 s by day, 0.7 s at night |
+| Sun | rises in the east at 5:45, 59 degrees high at noon, sets in the west at 18:00 |
+| Change from moon to sun and back | 5:39 and 18:21, at moments when the light has a strength of 0 |
+| Street lamps, clear evening | the first after 17:30, all on by 18:21 |
+| Street lamps, clear morning | begin to go out after 5:06, all off by 6:18 |
+
+There is only one directional light. At night it plays the moon.
+
+**Rain** follows the numbers in `HUJAN`, all in game hours. The chance of clouds is highest in the early afternoon (0.22 per game hour at 13:00). Clouds gather for 0.7 hours, and 30 % of them bring no rain. A shower lasts 0.4 to 1.4 hours. The road is wet after 0.35 hours of heavy rain and needs 2.2 hours to dry (`basah`). On 45 % of the mornings there is mist in the hills.
+
+**The sky** is in `langit.js`. It has seven layers made from only four pictures: three photographs and one painted night. A sunrise, for example, is the sunset photograph mirrored. The shader adds the layers up with the weights from the table, so any sky can fade into any other without loading anything. The light that the sky throws on the world is mixed in the same way from seven prepared maps, and only when the result would differ by more than half a percent.
+
+![A day and four kinds of weather](img/waktu_foto.jpg)
+*Real pictures from the game: twelve hours of one day, and 16:00 in four kinds of weather.*
+
+### What it saves
+
+- One small table drives everything. To make the evening redder, change one row.
+- Sky and light need no loading during the ride, and no new shaders.
+- The running clock costs next to nothing: in an earlier comparison of five places, the number of draw calls stayed within 4 of the version with fixed skies.
+
+### Trying it out
+
+In the browser console:
+
+```js
+__g.waktu.set(17.5);        // 17:30
+__g.waktu.speed = 60;       // 60 times faster; 0.0001 = almost standing still
+__g.waktu.rain(1, true);    // full rain right now
+__g.waktu.rain(0, true);    // dry again right now
+```
+
+### Limits
+
+- The path of the sun is the same every day, as in December. There are no seasons and no phases of the moon.
+- The clock stands still during a race, so that all laps have the same light and grip.
+- A fixed sky chosen in the menu is one single row (`tetap()`). It does not use the tables.
+- Clouds, rain and mist use `Math.random()`. For pictures or tests, set them yourself as shown above.
+- Between two rows the blend is a straight line. If a change looks too sudden, add a row.
+
+## 5. Shop names, logos and shop insides from one table
+
+![One kind of shop, three shops](img/toko_nama.png)
+*Left: the table entry of one kind. Right: real pictures, cut from the sheet the game draws.*
+
+### What the player sees
+
+Rows of shop houses (*ruko*) line the streets of Jakarta and of the towns. Every shop on a ground floor has a name board with a logo, and things inside that fit: motorcycles in a workshop, washing machines in a laundry, pots on the counter of a soto stall. The same kind of shop comes back under other names and colours: Bengkel Motor Sukses, Bengkel Motor Lucky, Bengkel Motor Wijaya.
+
+### How it works
+
+`ruko.js` holds the table `S` with 48 kinds: 43 kinds of shop and 5 closed shutters. One kind is one line:
+
+- the first part of the name (`BENGKEL MOTOR`) and a **pool** of 3 to 5 second parts (`JAYA|WIJAYA|SUKSES|LUCKY|MANDIRI`); 172 second parts in all
+- one or more small lines and one or more logos, used in turn
+- the colours of the board, and the kind of front: glass, open stall, workshop, door and window, or shutter
+- a list of the things inside, each with a place, a size and a colour.
+
+`shopSheet()` draws every kind **three** times, so there are 144 shop fronts (129 shops with a name, 15 shutters). For one shop it:
+
+1. takes the next name of the pool. The pools are shuffled once with a fixed seed (`rng(481)`), so every start of the game gives the same names.
+2. keeps the colours of the kind for the first shop and takes one of 14 pairs by chance for the second and third. The second is also mirrored.
+3. draws wall and front, then the things inside, then the board with logo, name and small line.
+
+The logos and the things inside are the same sort of drawing: `GB` holds 68 of them (40 logos, 28 used only inside), each a short text of SVG path parts in a box of 40 x 40. `pic()` draws one with `Path2D` at any place and size and in any two colours. That is why the motorcycle on a board and the two motorcycles in the workshop need no picture file.
+
+Everything lands on one canvas of 3072 x 2304 pixels (256 x 192 for a shop of 5 m x 4.4 m). A second canvas of the same size holds the light at night: the board at 70 %, and the inside as a copy of the picture with a warm or a cool tint. Drawing both took 40 to 110 ms in headless Brave, once, while the game loads.
+
+**Where a shop goes.** The city does not store shops. A ground floor is one box in a pool (`city.js`), and the shader function `shopAt()` works out for every shop front which part of the sheet to show:
+
+    k = (n * step + a) mod 144        n: number of the shop along the wall, a: number of the building
+    step = 5 + 2 * (a mod 7)          5, 7, 9 ... 17
+
+A shop lies at `variant * 48 + kind` on the sheet. Because 144 is a multiple of 48, the **kind** of every shop front stays the same when the number of variants changes; only the names do. The steps are odd, so the same kind comes back after 16 shops in one building at the earliest.
+
+Name boards on posts and walls (`Details.board()` in `ruko.js`, placed by `blok.js`) show the top strip of a part of the same sheet.
+
+![The shops in the street](img/toko_foto.jpg)
+*Real pictures from the game.*
+
+### What it saves
+
+- **No picture files.** 144 shop fronts and their night light are 26 kB of source text in `ruko.js`, the rest of that file included.
+- A new kind of shop is one line in the table, a new name one word in a pool.
+- Before this there were 48 fixed shops, each with one name. Three names for a kind cost no extra work per kind.
+
+### Limits
+
+- The names are the same on every start. Only three names of a pool are in the world at once; which three depends on the seed.
+- A shop front is a flat picture. Nothing stands behind the glass.
+- The shader picks the shop, so the rest of the game does not know which shop is where. Nothing can be parked in front of a workshop on purpose.
+- Two buildings side by side can show the same shop.
+- A board on a post can get the part of a shutter and is then empty.
+- The two canvases are three times as large as those of the 48 shops before: about 28 MB each on the graphics card, more with the smaller copies the card keeps for distance.
+- The names are made from common words and first names. One of them can still be the name of a real shop somewhere.
+
+### Inspiration
+
+City games have long filled their streets with invented shop names, and many games make names by joining a first part and a second part from lists. This is that idea, with a logo and a shop inside added to each name.
+
+## 6. The tools folder
+
+Nothing in `tools/` is needed to play. All commands run from the main folder of the project. The Python tools that open a browser use the installed Brave and need `pip install playwright`.
+
+| File | What it is for | Example |
+|---|---|---|
+| `devserve.py` | Web server for development, without caching. Takes missing files from a second folder, so a working copy can hold only the code. | `python tools/devserve.py --port 8101 --root .work/grafik --fallback .` |
+| `shot.py` | Opens the game in headless Brave, goes to a place, runs JavaScript, prints the frame time and errors, saves a picture. Needs a running server. | `python tools/shot.py --port 8101 --place pasir --weather cerah --out bromo.png` |
+| `kota_buat.py` | Generates the street map (chapter 1). Needs `shapely`; `--png` also draws a map. **Write to a working copy first.** | `python tools/kota_buat.py --out .work/jakarta/kota_data.js --png map.png` |
+| `kota_cek.py` | Checks a generated map and prints PASS or FAIL for each rule. Without `--utama` the last rule always fails. | `python tools/kota_cek.py --data jalan-desa/src/gunung/kota_data.js --utama tools/kota_utama.json` |
+| `kota_dump.py` | Reads the main road from a running copy of the game and saves it. | `python tools/kota_dump.py --port 8102 --out .work/jakarta/utama.json` |
+| `kota_utama.json` | Data, not a script: the saved main road, places, ramps and plots. Input of `kota_buat.py` and reference of `kota_cek.py`. | |
+| `kota_periksa.js` | Runs inside the game and counts things that stand in a street. | `python tools/shot.py --port 8102 --js @tools/kota_periksa.js` |
+| `make_pulau.py` | Makes the coastline of the world map (`pulau.js`) from OpenStreetMap. Downloads the data (18 MB) if the raw file is missing. | `python -I tools/make_pulau.py --raw downloads/peta/coast.json --out .work/peta/jalan-desa/src/gunung/pulau.js` |
+| `catatan.py` | Renders the pictures of these notes. | `python tools/catatan.py` |
+| `runtest.ps1` | Test run of the **original** game in headless Firefox with `?test`. Out of date, see below. | `powershell -ExecutionPolicy Bypass -File tools/runtest.ps1 -Seconds 40` |
+| `testserve.ps1` | Server for `runtest.ps1`: serves the game for a limited time and writes what the page posts to `/log` into a file. | `powershell -ExecutionPolicy Bypass -File tools/testserve.ps1 -Seconds 90` |
+
+`runtest.ps1` opens the start page with `?test`. That test mode belongs to the original game, which is now `lama.html`; the present `index.html` does not have it. The script would need the new address, and Firefox, before it is of use again.
+
+## 7. Making the pictures again
+
+    python tools/catatan.py                  # all of them
+    python tools/catatan.py waktu_tabel      # only one
+
+Every picture in `docs/img/` has a page with the same name in `docs/gambar/`. The size and the file type stand in the head of the page. No server is needed.
+
+Two things are **not** made again by this command:
+
+- **The game pictures** in `docs/gambar/shots/`. They were taken with a free camera in the running game. To replace one, save a new picture under the same name.
+- **The data in the pages.** It is a copy. When the street map, the lamps, the time table or the shop table change, the pages need new data. The two pictures of the shop sheet in `shots/` (`toko_lembar*.png`) are cut from the canvases of `shopSheet()`. A comment at the top of each page says where its data came from.

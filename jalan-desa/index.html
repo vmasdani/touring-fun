@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Nyelip! Jalan Desa</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+:root{--ink:#10150f;--panel:rgba(16,20,18,.78);--kuning:#f4b41a;--hijau:#0f5d3b;--line:rgba(255,255,255,.16);--dim:#b7c0b6}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#000;color:#fff;font:500 18px/1.25 "Barlow Condensed","Arial Narrow",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}button:focus-visible{outline:3px solid var(--kuning);outline-offset:2px}
+.screen{position:fixed;inset:0;display:none}.screen.on{display:flex}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;padding:max(14px,env(safe-area-inset-top)) 18px 18px}.playing #hud{opacity:1}
+.top{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:start}.box{background:var(--panel);border-radius:6px;padding:7px 14px 8px;min-width:104px}.box small,.bar small{display:block;font-size:15px;color:var(--dim)}.box b{font-size:36px;line-height:.95;font-weight:700;font-variant-numeric:tabular-nums}.low{color:#ff6a4d}#combo{color:var(--kuning);font-size:26px;font-weight:700;margin-left:8px}
+.bar{max-width:620px;width:100%;margin:0 auto;padding-top:4px;text-shadow:0 1px 3px rgba(0,0,0,.65)}.bar div.r{display:flex;justify-content:space-between;font-weight:600;font-size:20px}.track{position:relative;height:9px;background:rgba(16,20,18,.6);border-radius:5px;margin-top:6px}#fill{position:absolute;inset:0 auto 0 0;background:var(--kuning);border-radius:5px}#cps i{position:absolute;top:-3px;width:3px;height:15px;background:#fff;margin-left:-1px}#me{position:absolute;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#fff;border:4px solid #b51f1f}
+#dial{position:absolute;right:18px;bottom:18px;width:168px;height:168px}#toast{position:absolute;left:50%;top:21%;transform:translateX(-50%);text-align:center;opacity:0;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 18px rgba(0,0,0,.35)}#toast.on{opacity:1;animation:pop .22s ease-out}#tA{font-weight:800;font-size:58px;line-height:1;color:var(--kuning)}#toast.bad #tA{color:#ff6a4d}#toast.place #tA{color:#fff}#tB{font-size:25px;font-weight:600}@keyframes pop{from{transform:translateX(-50%) scale(.7)}}
+#bp{pointer-events:auto;position:absolute;right:18px;top:96px;background:var(--panel);border-radius:6px;padding:7px 14px;font-weight:600}
+.pad{display:none;pointer-events:auto;position:absolute}.touch .pad{display:block}#stick{left:26px;bottom:30px;width:138px;height:138px;border-radius:50%;background:rgba(16,20,18,.45);border:2px solid var(--line);touch-action:none}#knob{position:absolute;inset:29%;border-radius:50%;background:rgba(255,255,255,.82)}#rem,#klakson{width:92px;height:92px;border-radius:50%;font-weight:700;font-size:21px;text-align:center;touch-action:none}#rem{right:28px;bottom:30px;background:rgba(181,31,31,.88)}#klakson{right:134px;bottom:30px;background:rgba(244,180,26,.92);color:var(--ink)}.touch #dial{width:116px;height:116px;bottom:136px}
+#menu{align-items:stretch}#menu .side{width:min(440px,100%);background:rgba(14,19,16,.84);padding:24px 28px 18px;display:flex;flex-direction:column;gap:13px;overflow:auto;scrollbar-width:none;touch-action:pan-y}h1{font-size:64px;line-height:.82;font-weight:800;letter-spacing:-.01em}h1 em{display:block;font-style:normal;font-size:27px;line-height:1.1;white-space:nowrap;font-weight:600;color:var(--kuning);letter-spacing:0;margin-top:6px}h2{font-size:58px;line-height:.95;font-weight:800}
+#bikes{display:grid;gap:2px}#bikes button{display:grid;grid-template-columns:1fr auto;padding:5px 12px;border-radius:5px;border-left:4px solid transparent}#bikes button:hover{background:rgba(255,255,255,.07)}#bikes [aria-pressed=true]{background:rgba(244,180,26,.15);border-color:var(--kuning)}#bikes b{font-size:22px;font-weight:600}#bikes span{grid-row:2;color:var(--dim);font-size:16px}#bikes i{font-style:normal;color:var(--dim);font-size:17px;align-self:center}
+.opt{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:4px 8px}.opt>span{color:var(--dim)}.seg{display:flex;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden}.seg button{flex:1;padding:8px 4px;text-align:center;font-weight:600}.seg button:hover{background:rgba(255,255,255,.08)}.seg [aria-pressed=true]{background:#e9ece6;color:var(--ink)}
+.go{background:var(--kuning);color:var(--ink);font-weight:800;font-size:30px;padding:12px 20px;border-radius:6px;text-align:center}.go:hover{background:#ffc53a}.sec{border:2px solid var(--line);border-radius:6px;padding:9px 18px;font-weight:600;text-align:center}.sec:hover{border-color:#fff}.keys{font-size:16px;line-height:1.45;color:var(--dim)}.keys b{color:#fff;font-weight:600}.touch .keys{display:none}
+#pause,#end,#load{align-items:center;justify-content:center;background:rgba(12,17,14,.5)}.card{width:min(430px,92vw);background:rgba(14,19,16,.93);border-radius:8px;padding:28px;display:grid;gap:14px}.card p{color:var(--dim);font-size:20px}dl{display:grid;grid-template-columns:1fr auto;gap:5px 16px;font-size:21px}dt{color:var(--dim)}dd{font-weight:700;font-variant-numeric:tabular-nums;text-align:right}dl .big{font-size:42px;line-height:1;color:var(--kuning)}
+#load{background:#1b2620}#load .track{height:8px;background:rgba(255,255,255,.14)}#bar{position:absolute;inset:0 auto 0 0;width:0;background:var(--kuning);border-radius:5px;transition:width .2s}
+@media(max-height:620px),(max-width:620px){h1{font-size:52px}h1 em{font-size:25px}#bikes span{display:none}#menu .side{gap:11px;padding:16px 18px}.keys{display:none}.box b{font-size:26px}.box{min-width:78px;padding:5px 10px}.top{gap:10px}#tA{font-size:42px}.bar div.r{font-size:16px}#bp{top:76px}}
+@media(max-width:620px){#menu{align-items:flex-end}#menu .side{max-height:72vh}}
+@media(prefers-reduced-motion:reduce){#toast.on{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="top"><div class="box"><small>Waktu</small><b id="time">0:00</b></div>
+    <div class="bar"><div class="r"><span id="place"></span><span id="left"></span></div><div class="track"><div id="fill"></div><div id="cps"></div><div id="me"></div></div></div>
+    <div class="box"><small>Poin</small><b id="pts">0</b><span id="combo"></span></div></div>
+  <button id="bp">Jeda</button><div id="toast"><div id="tA"></div><div id="tB"></div></div><canvas id="dial" width="320" height="320"></canvas>
+  <div id="stick" class="pad"><div id="knob"></div></div><button id="rem" class="pad">REM</button><button id="klakson" class="pad">KLAKSON</button>
+</div>
+<section id="menu" class="screen"><div class="side">
+  <h1>NYELIP!<em>Jalan Desa Sukamaju&ndash;Tirtasari</em></h1>
+  <div id="bikes" role="group" aria-label="Pilih motor"></div>
+  <div class="opt"><span>Cuaca</span><div class="seg" id="sky"><button value="mendung">Mendung</button><button value="cerah">Cerah</button><button value="senja">Senja</button></div>
+    <span>Lalu lintas</span><div class="seg" id="dens"><button value="0.55">Sepi</button><button value="1">Ramai</button><button value="1.55">Macet</button></div>
+    <span>Mode</span><div class="seg" id="mode"><button value="waktu">Kejar waktu</button><button value="santai">Santai</button></div></div>
+  <button class="go" id="go">Gas!</button>
+  <div class="keys"><b>W / &uarr;</b> gas &nbsp; <b>S / &darr;</b> rem &nbsp; <b>A D / &larr; &rarr;</b> belok &nbsp; <b>Spasi</b> klakson<br><b>C</b> kamera &nbsp; <b>R</b> kembali ke jalan &nbsp; <b>P</b> jeda &nbsp; <b>M</b> suara<br>Rekor: <b id="mBest">0</b></div>
+</div></section>
+<section id="pause" class="screen"><div class="card"><h2>Ngopi dulu</h2><button class="go" id="resume">Lanjut</button><button class="sec" id="mute"></button><button class="sec toMenu">Ke menu</button></div></section>
+<section id="end" class="screen"><div class="card"><div><h2 id="eTitle"></h2><p id="eSub"></p></div><dl><dt>Poin</dt><dd class="big" id="ePts"></dd><dt>Rekor</dt><dd id="eBest"></dd><dt>Lama jalan</dt><dd id="eTime"></dd><dt>Nyelip mepet</dt><dd id="eNear"></dd><dt>Kendaraan dilewati</dt><dd id="ePass"></dd><dt>Nyungsep</dt><dd id="eCrash"></dd></dl><button class="go" id="again">Main lagi</button><button class="sec toMenu">Ke menu</button></div></section>
+<section id="load" class="screen on"><div class="card" style="background:none"><h1>NYELIP!<em>Jalan Desa</em></h1><div class="track"><div id="bar"></div></div><p id="lMsg">Memanaskan mesin</p></div></section>
+<script type="module" src="src/main.js"></script>
+</body></html>

@@ -1,0 +1,5 @@
+Model: Truck
+Author: Poly by Google
+License: CC BY (Creative Commons Attribution, see source page)
+Source: https://poly.pizza/m/41Rsh7ds1om
+

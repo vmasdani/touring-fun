@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Touring Fun</title>
+<style>
+  :root { --ui: rgba(10, 14, 20, 0.62); --acc: #ffcc33; --txt: #f4f1ea; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: "Segoe UI", system-ui, sans-serif; color: var(--txt); user-select: none; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #hud.hidden { display: none; }
+  #speedo { position: absolute; right: 28px; bottom: 26px; text-align: right; text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  #kmh { font-size: 64px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  #speedo .unit { font-size: 14px; opacity: .85; letter-spacing: 2px; }
+  #gear { font-size: 18px; font-weight: 700; color: var(--acc); margin-top: 2px; min-height: 22px; }
+  #bikeName { font-size: 13px; opacity: .8; }
+  #topright { position: absolute; right: 24px; top: 18px; text-align: right; text-shadow: 0 2px 5px rgba(0,0,0,.6); }
+  #clock { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #weather { font-size: 13px; opacity: .85; }
+  #minimap { position: absolute; left: 22px; bottom: 22px; width: 200px; height: 200px; border-radius: 50%; box-shadow: 0 4px 18px rgba(0,0,0,.5); }
+  #roadName { position: absolute; left: 236px; bottom: 30px; font-size: 14px; opacity: .9; text-shadow: 0 2px 5px rgba(0,0,0,.7); }
+  #prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); background: var(--ui); padding: 10px 18px; border-radius: 8px; font-size: 16px; display: none; }
+  #prompt b { color: var(--acc); }
+  #station { position: absolute; top: 26px; left: 50%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity .35s; }
+  #station.show { opacity: 1; }
+  #station .name { font-size: 30px; font-weight: 800; color: var(--acc); text-shadow: 0 0 2px #000, 0 2px 8px rgba(0,0,0,.8); letter-spacing: 1px; }
+  #station .sub { font-size: 13px; opacity: .85; text-shadow: 0 1px 4px #000; }
+  #banner { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); text-align: center; opacity: 0; transition: opacity 1s; }
+  #banner.show { opacity: 1; }
+  #banner .small { font-size: 16px; letter-spacing: 3px; text-transform: uppercase; opacity: .9; text-shadow: 0 2px 6px #000; }
+  #banner .big { font-size: 44px; font-weight: 800; font-style: italic; text-shadow: 0 3px 12px rgba(0,0,0,.8); }
+  #toast { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); background: var(--ui); padding: 6px 14px; border-radius: 6px; font-size: 14px; opacity: 0; transition: opacity .3s; }
+  #toast.show { opacity: 1; }
+  #spotify { position: fixed; right: 18px; bottom: 140px; display: none; z-index: 5; }
+  #yt-wrap { position: fixed; left: -400px; top: 0; width: 200px; height: 200px; overflow: hidden; opacity: 0.01; pointer-events: none; }
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 10; }
+  .overlay.show { display: flex; }
+  #start { background: radial-gradient(ellipse at center, rgba(20,30,40,.55), rgba(0,0,0,.85)); flex-direction: column; text-align: center; }
+  #start h1 { font-size: 72px; margin: 0; font-style: italic; letter-spacing: 2px; text-shadow: 0 4px 20px rgba(0,0,0,.6); }
+  #start h1 span { color: var(--acc); }
+  #start p { opacity: .85; }
+  #loadbar { width: 320px; height: 6px; background: rgba(255,255,255,.15); border-radius: 3px; overflow: hidden; margin: 18px auto; }
+  #loadbar div { height: 100%; width: 0; background: var(--acc); transition: width .2s; }
+  #pressKey { font-size: 22px; font-weight: 700; animation: pulse 1.4s infinite; display: none; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  #rest { background: rgba(0,0,0,.72); flex-direction: column; text-align: center; }
+  #rest h2 { font-size: 46px; font-style: italic; margin: 0 0 8px; }
+  #rest .items { font-size: 18px; opacity: .9; }
+  #rest .hint { margin-top: 26px; opacity: .7; font-size: 14px; }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .6s; z-index: 9; }
+  #fade.on { opacity: 1; }
+  #menu { background: rgba(5,8,12,.78); }
+  .panel { width: min(920px, 94vw); height: min(620px, 90vh); background: rgba(18,22,30,.96); border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  .tabs { display: flex; gap: 2px; background: #0d1016; }
+  .tabs button { flex: 1; padding: 14px; background: none; border: 0; color: var(--txt); font-size: 15px; cursor: pointer; opacity: .65; }
+  .tabs button.on { opacity: 1; border-bottom: 3px solid var(--acc); }
+  .tabbody { flex: 1; overflow: auto; padding: 18px 22px; }
+  .tab { display: none; } .tab.on { display: block; }
+  .row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .row label { width: 210px; opacity: .85; }
+  input[type=text] { background: #0b0e13; border: 1px solid #2a313c; color: var(--txt); padding: 8px 10px; border-radius: 6px; font-size: 14px; }
+  select, button.btn { background: #252c38; color: var(--txt); border: 1px solid #36404e; padding: 8px 14px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+  button.btn:hover { background: #2f3846; }
+  button.big { font-size: 18px; padding: 12px 26px; background: var(--acc); color: #111; border: 0; font-weight: 700; }
+  .st { display: grid; grid-template-columns: 30px 180px 1fr 70px; gap: 8px; align-items: center; margin: 6px 0; }
+  .st .tag { font-size: 11px; opacity: .7; }
+  .hintx { font-size: 13px; opacity: .7; line-height: 1.5; }
+  table.keys { border-collapse: collapse; width: 100%; font-size: 14px; }
+  table.keys td { padding: 6px 8px; border-bottom: 1px solid #262d38; }
+  table.keys td:first-child { opacity: .85; }
+  #bigmap { width: 100%; height: 420px; background: #0b2a3a; border-radius: 8px; cursor: crosshair; display: block; }
+  .places { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .places button { font-size: 12px; padding: 5px 9px; }
+  #photo { position: fixed; right: 16px; top: 16px; width: 270px; background: var(--ui); border-radius: 10px; padding: 12px 14px; display: none; z-index: 8; font-size: 13px; }
+  #photo.show { display: block; }
+  #photo .row label { width: 70px; }
+  #photo input[type=range] { flex: 1; }
+  #photo h3 { margin: 0 0 6px; font-size: 15px; color: var(--acc); }
+  #fps { position: absolute; left: 8px; top: 6px; font-size: 12px; opacity: .6; display: none; }
+</style>
+<script>
+  // ?test: forward errors to the dev test server
+  if (location.search.includes('test')) {
+    const send = (t, m) => fetch('/log', { method: 'POST', body: JSON.stringify({ t, m, at: performance.now() | 0 }) }).catch(() => {});
+    window.__log = send;
+    window.addEventListener('error', (e) => send('error', e.message + ' @' + e.filename + ':' + e.lineno));
+    window.addEventListener('unhandledrejection', (e) => send('reject', String(e.reason && (e.reason.stack || e.reason))));
+    const ce = console.error; console.error = (...a) => { send('console.error', a.map((x) => (x && x.stack) || String(x)).join(' ')); ce(...a); };
+    const cw = console.warn; console.warn = (...a) => { send('console.warn', a.map(String).join(' ')); cw(...a); };
+  }
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="fps"></div>
+  <div id="topright"><div id="clock">07:00</div><div id="weather">Cerah</div></div>
+  <div id="speedo"><div id="kmh">0</div><div class="unit">KM/H</div><div id="gear"></div><div id="bikeName"></div></div>
+  <canvas id="minimap" width="200" height="200"></canvas>
+  <div id="roadName"></div>
+  <div id="prompt"></div>
+  <div id="station"><div class="name"></div><div class="sub"></div></div>
+  <div id="banner"><div class="small">Selamat datang di</div><div class="big"></div></div>
+  <div id="toast"></div>
+</div>
+
+<div id="spotify"></div>
+<div id="yt-wrap"><div id="yt-player"></div></div>
+
+<div id="start" class="overlay show">
+  <h1>Touring <span>Fun</span></h1>
+  <p>Jawa · Bali · Lombok, by motorbike</p>
+  <div id="loadbar"><div></div></div>
+  <div id="loadmsg" class="hintx">Loading...</div>
+  <div id="pressKey">Press any key to ride</div>
+  <p class="hintx" style="margin-top:28px">W/S throttle/brake · A/D steer · Esc menu · [ ] radio · P photo mode<br>Gamepad: RT/LT · left stick · LB/RB radio · Start menu</p>
+</div>
+
+<div id="rest" class="overlay">
+  <h2 id="restTitle">Ngopi dulu...</h2>
+  <div class="items" id="restItems"></div>
+  <div class="hint">Press E / (A) to ride on</div>
+</div>
+<div id="fade"></div>
+
+<div id="menu" class="overlay">
+  <div class="panel">
+    <div class="tabs">
+      <button data-tab="resume">Resume</button>
+      <button data-tab="map" class="on">Map</button>
+      <button data-tab="radio">Radio</button>
+      <button data-tab="settings">Settings</button>
+      <button data-tab="controls">Controls</button>
+    </div>
+    <div class="tabbody">
+      <div class="tab on" data-tab="map">
+        <canvas id="bigmap" width="1760" height="840"></canvas>
+        <div class="hintx">Click the map near a road to travel there (fast travel). Or pick a place:</div>
+        <div class="places" id="places"></div>
+      </div>
+      <div class="tab" data-tab="radio">
+        <div class="hintx">Paste a <b>YouTube</b> playlist / video link or a <b>Spotify</b> playlist / album / track link for each station. Switch with <b>[ ]</b> or <b>LB/RB</b>, <b>\</b> = radio off.
+          Spotify plays full tracks only when you are logged into Spotify in this browser (otherwise 30-second previews), and you must press ▶ in its small player.</div>
+        <div id="stations"></div>
+        <div class="row"><label>Radio volume</label><input type="range" id="radioVol" min="0" max="100" value="70"></div>
+        <div class="row"><button class="btn" id="saveStations">Save stations</button><span id="saveMsg" class="hintx"></span></div>
+      </div>
+      <div class="tab" data-tab="settings">
+        <div class="row"><label>Weather</label><select id="setWeather"><option value="auto">Auto (changes slowly)</option><option value="sunny">Sunny</option><option value="foggy">Foggy</option><option value="rain">Rain</option></select></div>
+        <div class="row"><label>Time of day</label><input type="range" id="setTime" min="0" max="24" step="0.25" value="7" style="flex:1"><span id="setTimeLbl"></span></div>
+        <div class="row"><label>Day length</label><select id="setDay"><option value="0">Time frozen</option><option value="48">48 min</option><option value="24" selected>24 min</option><option value="12">12 min</option><option value="4">4 min</option></select></div>
+        <div class="row"><label>Traffic density</label><input type="range" id="setTraffic" min="0" max="2" step="0.05" value="1" style="flex:1"><span id="setTrafficLbl" style="width:90px"></span></div>
+        <div class="row"><label>Graphics</label><select id="setGfx"><option value="high">Realistic (bloom, full resolution)</option><option value="fast">Fast (for weak laptops)</option></select></div>
+        <div class="row"><label>Shadows</label><select id="setShadows"><option value="1">On</option><option value="0">Off</option></select></div>
+        <div class="row"><label>Draw distance</label><select id="setDraw"><option value="1100">Near (faster)</option><option value="1750" selected>Normal</option></select></div>
+        <div class="row"><label>Engine / SFX volume</label><input type="range" id="setSfx" min="0" max="100" value="60" style="flex:1"></div>
+        <div class="row"><label>Show FPS</label><select id="setFps"><option value="0">No</option><option value="1">Yes</option></select></div>
+      </div>
+      <div class="tab" data-tab="controls">
+        <table class="keys">
+          <tr><td>Throttle / brake</td><td>W / S (or ↑ ↓, Space brake)</td><td>RT / LT</td></tr>
+          <tr><td>Steer</td><td>A / D (← →)</td><td>Left stick</td></tr>
+          <tr><td>Camera orbit / zoom</td><td>Mouse drag / wheel, C reset</td><td>Right stick, R3 reset</td></tr>
+          <tr><td>Stop at warung / minimarket / ferry</td><td>E</td><td>A</td></tr>
+          <tr><td>Switch bike (Bebek → Matic → Sport)</td><td>Q</td><td>Y</td></tr>
+          <tr><td>Radio prev / next / off</td><td>[ / ] / \</td><td>LB / RB</td></tr>
+          <tr><td>Weather</td><td>F</td><td>D-pad up</td></tr>
+          <tr><td>Time skip (+1 h)</td><td>T</td><td>D-pad down</td></tr>
+          <tr><td>Map / fast travel</td><td>M</td><td>D-pad left</td></tr>
+          <tr><td>Photo mode</td><td>P (move WASD, R/F up/down, Shift fast, K shot)</td><td>Back/View</td></tr>
+          <tr><td>Hide HUD</td><td>U</td><td></td></tr>
+          <tr><td>Horn (tin tin!)</td><td>H</td><td>L3</td></tr>
+          <tr><td>Menu</td><td>Esc</td><td>Start</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="photo">
+  <h3>Photo mode</h3>
+  <div class="row"><label>FOV</label><input type="range" id="phFov" min="15" max="100" value="50"></div>
+  <div class="row"><label>Filter</label><select id="phFilter"><option value="0">None</option><option value="1">Warm</option><option value="2">Film grain</option><option value="3">B&amp;W</option></select></div>
+  <div class="row"><label>Pose</label><select id="phPose"><option value="ride">Riding</option><option value="stand">Standing</option><option value="lean">Leaning on bike</option><option value="peace">Peace sign ✌</option></select></div>
+  <div class="row"><label>Time</label><input type="range" id="phTime" min="0" max="24" step="0.1" value="7"></div>
+  <div class="row"><button class="btn" id="phShot">📷 Screenshot (K)</button><button class="btn" id="phExit">Exit (P)</button></div>
+  <div class="hintx">WASD move · R/F up/down · drag to look · Shift faster</div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

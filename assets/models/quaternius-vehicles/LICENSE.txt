@@ -1,0 +1,5 @@
+Model: Car, Car, SUV, Pickup Truck, Truck
+Author: Quaternius
+License: CC0 1.0
+Source: https://poly.pizza/m/Cz6yDaUcM9 , unqqkULtRU , xsMtZhBkxL , qn4grQgHm8 , cXw6oiFtZ8
+

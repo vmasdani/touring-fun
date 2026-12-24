@@ -1,0 +1,5 @@
+Model: Motorcycle
+Author: jeremy
+License: CC BY (Creative Commons Attribution, see source page)
+Source: https://poly.pizza/m/0lBe-ApqJs4
+

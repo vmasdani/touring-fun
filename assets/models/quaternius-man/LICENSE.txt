@@ -1,0 +1,5 @@
+Model: Man
+Author: Quaternius
+License: CC0 1.0
+Source: https://poly.pizza/m/HMnuH5geEG
+

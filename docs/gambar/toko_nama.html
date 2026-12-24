@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="ukuran" content="1600x930">
+<title>One kind of shop, three shops</title>
+<!-- Data: copied from the table S in jalan-desa/src/gunung/ruko.js on 24 December 2026 (kind 3, BENGKEL MOTOR). The pictures on the right are cut from the sheet that shopSheet() draws: shots/toko_lembar.png, made with the game's own code. -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#191919;font:16px/1.4 "Segoe UI",system-ui,sans-serif;padding:28px 32px}h1{font-size:25px;line-height:1.25;margin:0 0 4px;font-weight:650}p.s{margin:0 0 18px;color:#555;font-size:16px}figure{margin:0}figcaption{font-size:15px;color:#444;margin-top:7px}img,svg,canvas{display:block}b{font-weight:650}.row{display:flex;gap:20px}
+.wrap{display:flex;gap:28px;align-items:flex-start}.kiri{width:500px;flex:none}.kanan{flex:1}
+.kotak{border:1px solid #cfcfc8;border-radius:6px;padding:9px 12px;margin-bottom:9px;background:#f6f5f0}.kotak h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#666;margin:0 0 5px;font-weight:650}
+.chip{display:inline-block;border-radius:4px;padding:1px 9px;margin:0 5px 4px 0;background:#fff;border:1px solid #bbb;font-weight:650;font-size:15px}.chip.on{background:#f2b900;border-color:#b98d00}.chip.off{color:#888}
+.kecil{font-size:14px;color:#555;margin:2px 0 0}code{font:13.5px/1.45 Consolas,monospace;background:#ecebe4;border-radius:3px;padding:1px 4px}.rumus{background:#eaf0f7;border-color:#b9c8da}
+.lajur{display:grid;grid-template-columns:70px 1fr;gap:0 10px;align-items:center}.lajur div{font-size:14px;color:#444;height:115px;display:flex;flex-direction:column;justify-content:center;border-top:1px solid #ddd}.lajur div b{font-size:16px;color:#191919}
+</style>
+</head>
+<body>
+<h1>One kind of shop, three shops</h1>
+<p class="s">Left: what the table says about one kind. Right: six of the 48 kinds as the game draws them, three shops each. No picture file is involved.</p>
+<div class="wrap"><div class="kiri">
+<div class="kotak"><h2>Kind 3 of 48</h2><span class="chip">BENGKEL MOTOR</span><p class="kecil">motorcycle workshop; front: workshop with a pale back wall</p></div>
+<div class="kotak"><h2>Name pool, shuffled with a fixed seed: the first three are used</h2><span class="chip on">SUKSES</span><span class="chip on">LUCKY</span><span class="chip on">WIJAYA</span><span class="chip off">JAYA</span><span class="chip off">MANDIRI</span></div>
+<div class="kotak"><h2>Small line, in turn</h2><span class="chip">servis, ganti oli</span><span class="chip">tune up, tambal ban</span></div>
+<div class="kotak"><h2>Logo, in turn (40 drawings, each a few SVG paths)</h2><span class="chip">motor</span><span class="chip">gear</span></div>
+<div class="kotak"><h2>Board colours</h2><p class="kecil" style="color:#191919;font-size:15px">First shop: the colours of the kind (yellow, black). Second and third: one of 14 pairs, by chance. The second shop is also mirrored.</p></div>
+<div class="kotak"><h2>Inside: a list of things with place and size</h2><code>G 16 68 84 38</code> shelf of goods<br><code>R 108 70 70 30 r</code> red tool board<br><code>motor2 12 110 80 c22222</code> red motorcycle<br><code>motor2 96 112 78 1f6fb5</code> blue motorcycle<br><code>tyre2 190 66 40</code> and two more tyres</div>
+<div class="kotak rumus"><h2>Where a shop goes</h2><code>slot = variant &times; 48 + kind</code> &nbsp; place on the sheet of 144<br><code>k = (n &times; step + a) mod 144</code> &nbsp; slot of a shop front<p class="kecil">n: number of the shop along the wall; a: number of the building; step: 5, 7, 9 ... 17, by building. Worked out on the graphics card for every shop front; the list of buildings knows no shops.</p></div>
+</div><div class="kanan"><div class="lajur"><div style="border-top:0"><b>first</b>own colours</div><img src="shots/toko_lembar.png" width="920" height="345" alt="" style="grid-row:span 3"><div><b>second</b>mirrored</div><div><b>third</b></div></div>
+<figure style="margin-top:14px;margin-left:80px"><img src="shots/toko_lembar_malam.png" width="920" height="345" alt=""><figcaption>The second canvas: the light the same shops give at night. Boards and insides glow, walls and shutters stay black.</figcaption></figure></div></div>
+</body>
+</html>

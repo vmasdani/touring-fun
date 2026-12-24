@@ -1,0 +1,135 @@
+// Time of day and rain, in the way of the old GTA games: a clock, and one table per kind of weather with a row of values for every key hour. Each picture blends the two
+// rows around the present hour, and blends clear, cloudy and rainy by two numbers that move slowly. Nothing switches, so nothing jumps.
+// A fixed sky from the menu is one single row that does not move; changing the choice blends from the present values to the new ones.
+import * as THREE from 'three';
+import { WEATHER, shared } from '../world.js';
+import { vegU } from '../veg.js';
+import { uCl, CLOUDS, aces } from '../awan.js';
+import { CITY0, siteAt } from './terrain.js';
+import { night } from './city.js';
+import { GRADE } from './pasca.js';
+import { Langit, LAPIS, NL } from './langit.js';
+const NAMA = Object.keys(LAPIS), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mul = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// ---------- all numbers of the clock and the rain ----------
+export const SEHARI = 24, MALAM = 1.6; // real minutes for a whole day; how much faster the clock runs in the dark (20:00 to 4:00)
+const LAJU = (16 + 8 / MALAM) / SEHARI / 60; // game hours for one real second by day
+export const HUJAN = {
+  peluang: [[0, 0.03], [5, 0.02], [10, 0.03], [13, 0.22], [17, 0.2], [19, 0.08], [22, 0.03], [24, 0.03]], // chance per game hour that clouds gather, by the hour
+  tanpa: 0.3, // share of the clouds that bring no rain
+  kumpul: 0.7, mulai: 0.35, lama: [0.4, 1.4], reda: 0.5, cerah: 1, // game hours: clouds gather, rain grows, rain lasts, rain thins out, sky clears
+  deras: [0.6, 1], basah: 0.35, kering: 2.2, // strength of a shower; game hours until the road is wet, and until it is dry again
+  kabut: 0.45, // share of the mornings with mist in the hills
+};
+// ---------- the tables ---------- lapis: layers of the sky; sun, sc: strength and colour of the sun, or of the moon in the dark; fog, haze: density and colour (none: from the sky); exp: brightness of the picture
+// lamp: vehicle lamps, night: how dark, pju: street lamps, jen: lit windows, mist: clearness of the far mountains, cl: cloud shadows, vs: light through leaves
+const BIRU = { biru: 1 }, MLM = { malam: 1 }, PUTIH = [1, 1, 1], BULAN = [0.6, 0.76, 1], HM = [0.5, 0.68, 1.2], HS = [0.44, 0.32, 0.32];
+const CERAH = [
+  [0, { lapis: MLM, sun: 1.7, sc: BULAN, haze: HM, fog: 0.0015, exp: 0.29, lamp: 1, night: 1, pju: 1, jen: 0.6, mist: 0.5, cl: 0.3, g: 'malam' }],
+  [4.4, { lapis: MLM, sun: 1.2, sc: BULAN, haze: HM, fog: 0.0016, exp: 0.29, lamp: 1, night: 1, pju: 1, jen: 0.5, mist: 0.5, cl: 0.3, g: 'malam' }],
+  [5.1, { lapis: { malam: 0.6, timur: 0.4 }, sun: 0, sc: BULAN, haze: [0.48, 0.5, 0.75], fog: 0.0018, exp: 0.36, lamp: 1, night: 0.95, pju: 1, jen: 0.6, mist: 0.6, cl: 0.3, g: 'malam' }],
+  [5.7, { lapis: { timur: 1 }, tint: [1, 0.96, 1.02], sun: 0, sc: [1, 0.5, 0.3], haze: [0.5, 0.4, 0.42], fog: 0.0019, exp: 0.6, lamp: 0.9, night: 0.5, pju: 0.7, jen: 0.5, mist: 0.8, cl: 0.4, vs: 1.9, g: 'senja' }],
+  [6.3, { lapis: { timur: 0.75, biru: 0.25 }, sun: 0.9, sc: [1, 0.62, 0.36], haze: [0.62, 0.5, 0.46], fog: 0.0018, exp: 0.8, lamp: 0.5, night: 0.1, pju: 0, jen: 0.15, mist: 0.9, cl: 0.5, vs: 1.7, g: 'senja' }],
+  [7.3, { lapis: { timur: 0.15, biru: 0.85 }, sun: 2, sc: [1, 0.8, 0.58], fog: 0.0014, exp: 0.98, lamp: 0.2, night: 0, pju: 0, jen: 0, cl: 0.65, vs: 1.2, g: 'cerah' }],
+  [9, { lapis: BIRU, sun: 2.5, sc: [1, 0.91, 0.77], fog: 0.0012, exp: 1.06, lamp: 0.2, cl: 0.72, g: 'cerah' }],
+  [12, { lapis: BIRU, sun: 2.7, sc: [1, 0.95, 0.85], fog: 0.0012, exp: 1.08, lamp: 0.2, cl: 0.72, g: 'cerah' }],
+  [15.5, { lapis: BIRU, sun: 2.5, sc: [1, 0.89, 0.72], fog: 0.0012, exp: 1.05, lamp: 0.2, cl: 0.72, g: 'cerah' }],
+  [16.8, { lapis: { biru: 0.8, barat: 0.2 }, sun: 2, sc: [1, 0.76, 0.5], fog: 0.0014, exp: 0.95, lamp: 0.25, cl: 0.65, vs: 1.4, g: 'cerah' }],
+  [17.5, { lapis: { biru: 0.25, barat: 0.75 }, sun: 1.1, sc: [1, 0.6, 0.32], haze: [0.62, 0.47, 0.4], fog: 0.0016, exp: 0.78, lamp: 0.5, night: 0.1, pju: 0, jen: 0.2, mist: 0.9, cl: 0.55, vs: 1.8, g: 'senja' }],
+  [18, { lapis: { barat: 1 }, sun: 0.35, sc: [1, 0.5, 0.26], haze: HS, fog: 0.0017, exp: 0.62, lamp: 0.95, night: 0.55, pju: 0.55, jen: 0.65, mist: 0.8, cl: 0.4, vs: 1.9, g: 'senja' }],
+  [18.35, { lapis: { barat: 0.8, malam: 0.2 }, sun: 0, sc: [1, 0.5, 0.3], haze: [0.42, 0.33, 0.4], fog: 0.0017, exp: 0.5, lamp: 1, night: 0.8, pju: 1, jen: 0.9, mist: 0.7, cl: 0.3, g: 'senja' }],
+  [19, { lapis: { barat: 0.12, malam: 0.88 }, sun: 0.7, sc: BULAN, haze: [0.48, 0.6, 1], fog: 0.0016, exp: 0.32, lamp: 1, night: 0.97, pju: 1, jen: 1, mist: 0.55, cl: 0.3, g: 'malam' }],
+  [19.6, { lapis: MLM, sun: 1.6, sc: BULAN, haze: HM, fog: 0.0015, exp: 0.29, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.5, cl: 0.3, g: 'malam' }],
+  [22, { lapis: MLM, sun: 1.7, sc: BULAN, haze: HM, fog: 0.0015, exp: 0.29, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.5, cl: 0.3, g: 'malam' }],
+];
+// clouds: grey, flat light. L = 'malam': brightness counted from the night sky, so that lit signs keep their strength
+const AWAN = { mendung: 1 }, GM = [0.62, 0.75, 1.1], HMG = [0.42, 0.53, 0.82];
+const MENDUNG = [
+  [0, { lapis: AWAN, tint: GM, L: 'malam', sun: 0.35, sc: BULAN, haze: HMG, fog: 0.002, exp: 0.2, lamp: 1, night: 1, pju: 1, jen: 0.6, mist: 0.4, cl: 0, g: 'malam' }],
+  [4.6, { lapis: AWAN, tint: GM, L: 'malam', sun: 0.2, sc: BULAN, haze: HMG, fog: 0.0022, exp: 0.2, lamp: 1, night: 1, pju: 1, jen: 0.5, mist: 0.4, cl: 0, g: 'malam' }],
+  [5.8, { lapis: AWAN, tint: [0.9, 0.93, 1.08], sun: 0, sc: PUTIH, fog: 0.0024, exp: 0.55, lamp: 1, night: 0.6, pju: 0.85, jen: 0.5, mist: 0.7, cl: 0, g: 'mendung' }],
+  [6.5, { lapis: AWAN, tint: [0.97, 0.97, 1.03], sun: 0.3, sc: PUTIH, fog: 0.0024, exp: 0.88, lamp: 0.7, night: 0.1, pju: 0, jen: 0.3, mist: 0.9, cl: 0.1, g: 'mendung' }],
+  [8, { lapis: AWAN, sun: 0.5, sc: PUTIH, fog: 0.0021, exp: 1.1, lamp: 0.35, cl: 0.18, g: 'mendung' }],
+  [15.5, { lapis: AWAN, sun: 0.55, sc: PUTIH, fog: 0.0021, exp: 1.12, lamp: 0.4, cl: 0.18, g: 'mendung' }],
+  [17.2, { lapis: AWAN, tint: [1.02, 0.97, 0.96], sun: 0.35, sc: [1, 0.86, 0.72], fog: 0.0023, exp: 0.86, lamp: 0.7, night: 0.1, pju: 0, jen: 0.3, mist: 0.8, cl: 0.1, g: 'mendung' }],
+  [18, { lapis: AWAN, tint: [1, 0.88, 0.92], sun: 0.1, sc: [1, 0.7, 0.5], fog: 0.0024, exp: 0.52, lamp: 1, night: 0.65, pju: 0.75, jen: 0.8, mist: 0.6, cl: 0, g: 'senja' }],
+  [18.35, { lapis: AWAN, tint: [0.86, 0.82, 0.98], sun: 0, sc: [1, 0.7, 0.5], fog: 0.0023, exp: 0.38, lamp: 1, night: 0.88, pju: 1, jen: 1, mist: 0.5, cl: 0, g: 'malam' }],
+  [19.2, { lapis: AWAN, tint: GM, L: 'malam', sun: 0.25, sc: BULAN, haze: HMG, fog: 0.002, exp: 0.21, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.4, cl: 0, g: 'malam' }],
+  [22, { lapis: AWAN, tint: GM, L: 'malam', sun: 0.35, sc: BULAN, haze: HMG, fog: 0.002, exp: 0.2, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.4, cl: 0, g: 'malam' }],
+];
+// rain is the cloudy table, darker and with thicker air
+const DERAS = MENDUNG.map(([h, r]) => { const n = r.night || 0; return [h, { ...r, sun: r.sun * 0.4, fog: 0.0044 - 0.0014 * n, exp: r.exp * (0.86 + 0.06 * n), lamp: Math.max(0.85, r.lamp), jen: Math.max(0.35, r.jen || 0), mist: 0.4, cl: 0, g: n > 0.5 ? r.g : 'hujan' }]; });
+// ---------- a row as plain numbers ---------- place of each value in the array
+const G = 0, AVG = NL * 3, FOG = AVG + 3, SC = FOG + 3, SUN = SC + 3, DEN = SUN + 1, EXP = DEN + 1, LN = EXP + 1, LAMP = LN + 1, NIGHT = LAMP + 1, PJU = NIGHT + 1, JEN = PJU + 1, MIST = JEN + 1, CL = MIST + 1, VS = CL + 1, WET = VS + 1, RAIN = WET + 1, WAR = RAIN + 1, CAK = WAR + 1, BLN = CAK + 1, GR = BLN + 1, N = GR + 8;
+const campur = (o, a, b, t) => { for (let i = 0; i < N; i++) o[i] = a[i] + (b[i] - a[i]) * t; return o; };
+// strength of one street lamp, p = how far the lamps have come on (0..1): each has its own moment, so they come on one after another
+export function pijar(i, p) { if (p >= 1) return 1; if (p <= 0) return 0; const a = (i.ta ??= Math.abs(Math.sin(i.p.x * 12.9898 + i.p.z * 78.233) * 43758.5453) % 1); return clamp((p * 1.12 - a) / 0.12, 0, 1); }
+
+export class Waktu {
+  // opt: the choices of the menu (opt.sky), store: where they are kept
+  constructor(world, opt, store) {
+    Object.assign(this, { world, opt, store, langit: new Langit(world.scene, world.r), jam: store.get('jam', 6.5), speed: 1, mode: null, awan: 0, hujan: 0, basah: 0, kabut: 0, bukit: 0, acara: null, simpan: 0, k: 1 });
+    this.v = new Float64Array(N); this.a = new Float64Array(N); this.b = new Float64Array(N); this.c = new Float64Array(N); this.t = new Float64Array(N); this.dari = new Float64Array(N); this.sun = new THREE.Vector3(0, 1, 0); this.dir = new THREE.Vector3(0, 1, 0); this.dariDir = new THREE.Vector3(0, 1, 0);
+    this.W = world.weather = { night: 0, lamp: 0.2, wet: 0, rain: 0, mist: 0, pju: 0, jendela: 0, warung: 0 }; this.el = document.getElementById('jam'); addEventListener('pagehide', () => this.catat());
+  }
+  catat() { if (this.mode === 'jalan') this.store.set('jam', +this.jam.toFixed(3)); }
+  // one row of a table as numbers; the sky layers are measured against their own brightness, so that a dark and a bright picture mix evenly
+  baris(r) {
+    const o = new Float64Array(N), I = this.langit.info, t = r.tint || PUTIH; let hz = [0, 0, 0], ln = 0;
+    for (const k in r.lapis) { const w = r.lapis[k], i = NAMA.indexOf(k), q = I[k]; ln += w * Math.log(q.L); for (let j = 0; j < 3; j++) { o[G + i * 3 + j] = (w * t[j]) / q.L; o[AVG + j] += w * t[j] * q.avg[j]; hz[j] += w * t[j] * q.hz[j] * 0.92; } }
+    const f = r.haze || hz, g = GRADE[r.g] || GRADE.mendung; for (let j = 0; j < 3; j++) { o[FOG + j] = f[j]; o[SC + j] = r.sc[j]; }
+    for (const [i, x] of [[SUN, r.sun], [DEN, r.fog], [EXP, r.exp], [LN, r.L ? Math.log(I[r.L].L) : ln], [LAMP, r.lamp], [NIGHT, r.night || 0], [PJU, r.pju || 0], [JEN, r.jen || 0], [MIST, r.mist ?? 1], [CL, r.cl], [VS, r.vs ?? 1], [WET, r.wet || 0], [RAIN, r.rain || 0], [WAR, r.war ?? Math.max(r.pju || 0, 0)], [BLN, this.langit.sh.malam]]) o[i] = x; [g.th, g.k, ...g.tint, g.sat, g.con, g.vig].forEach((x, i) => { o[GR + i] = x; }); return o;
+  }
+  // the fixed skies of the menu, with exactly the numbers of WEATHER
+  tetap(k) {
+    const w = WEATHER[k], n = w.night ? 1 : 0, l = k === 'malam' || k === 'cerah' || k === 'senja' ? k : 'mendung';
+    return this.baris({ lapis: { [l]: 1 }, sun: w.sun, sc: w.sc || (k === 'senja' ? [1, 0.55, 0.3] : k === 'cerah' ? [1, 0.93, 0.8] : PUTIH), haze: w.haze, fog: w.fog, exp: w.exp, lamp: w.lamp, night: w.night, pju: n, jen: n, mist: w.mist ?? 1, cl: CLOUDS[k] || 0, vs: k === 'senja' ? 1.9 : 1, wet: w.wet, rain: w.rain || 0, war: w.night || w.mist ? 1 : 0, g: k });
+  }
+  async siap() { if (this.T) return; await this.langit.load(); const T = (L) => L.map(([h, r]) => [h, this.baris(r)]); this.T = [T(CERAH), T(MENDUNG), T(DERAS)]; }
+  // k: a fixed sky, or 'jalan' for running time; detik: length of the blend, 0 = at once
+  async pilih(k, detik = 2.5) {
+    await this.siap(); if (k !== 'jalan' && !WEATHER[k]) k = 'jalan'; this.catat(); this.dari.set(this.v); this.dariDir.copy(this.dir); this.k = this.mode && detik ? 0 : 1; this.detik = detik; this.mode = k; this.F = k === 'jalan' ? null : this.tetap(k);
+    if (this.F) { const u = this.langit.info[k === 'malam' || k === 'cerah' || k === 'senja' ? k : 'mendung'], w = k === 'senja' ? 0.35 : 2.2; this.Fdir = new THREE.Vector3(Math.sin(w) * Math.cos(u.el), Math.sin(u.el), Math.cos(w) * Math.cos(u.el)); } if (this.el) this.el.hidden = !!this.F; if (this.k === 1) this.update(0);
+  }
+  // for tests: __g.waktu.set(17.5), .speed = 60, .rain(1), .rain(0), .rain(1, true) = at full strength right now
+  set(h) { this.jam = ((h % 24) + 24) % 24; this.tulis = -1; }
+  rain(on, langsung) { const H = HUJAN; if (on) { this.acara = { t: langsung ? H.kumpul + H.mulai : 0, deras: 1, lama: H.lama[1] }; if (langsung) this.awan = this.hujan = this.basah = 1; } else if (langsung) { this.acara = null; this.awan = this.hujan = this.basah = 0; } else if (this.acara) { const a = this.acara; a.t = Math.max(a.t, H.kumpul + H.mulai + a.lama); } }
+  // the clock and the chance of rain; dt in game hours
+  jalan(dt) {
+    const j0 = this.jam; this.jam = (j0 + dt) % 24; if (j0 < 3 && this.jam >= 3) this.kabut = Math.random() < HUJAN.kabut ? 0.5 + 0.5 * Math.random() : 0;
+    const H = HUJAN, a = this.acara; if (!a) { const L = H.peluang; let i = 1; while (i < L.length - 1 && L[i][0] < this.jam) i++; const [h0, p0] = L[i - 1], [h1, p1] = L[i]; if (Math.random() < 1 - Math.exp(-(p0 + ((p1 - p0) * (this.jam - h0)) / (h1 - h0)) * dt)) this.acara = { t: 0, deras: Math.random() < H.tanpa ? 0 : H.deras[0] + (H.deras[1] - H.deras[0]) * Math.random(), lama: H.lama[0] + (H.lama[1] - H.lama[0]) * Math.random() }; }
+    else { a.t += dt; const t1 = H.kumpul, t2 = t1 + H.mulai, t3 = t2 + a.lama, t4 = t3 + H.reda; this.awan = a.t < t4 ? Math.max(this.awan, mul(0, t1, a.t)) : 1 - mul(t4, t4 + H.cerah, a.t); this.hujan = a.deras * mul(t1 * 0.9, t2, a.t) * (1 - mul(t3, t4, a.t)); if (a.t > t4 + H.cerah) { this.acara = null; this.awan = this.hujan = 0; } }
+    const w = Math.min(1, this.hujan * 1.3); this.basah = w > this.basah ? Math.min(w, this.basah + (dt * this.hujan) / H.basah) : Math.max(w, this.basah - dt / H.kering);
+  }
+  // values of one table at the present hour
+  dariTabel(T, o) { const h = this.jam; let i = 0; while (i < T.length - 1 && T[i + 1][0] <= h) i++; const [h0, a] = T[i], [h1, b] = i + 1 < T.length ? T[i + 1] : [24 + T[0][0], T[0][1]]; return campur(o, a, b, (h - h0) / (h1 - h0)); }
+  sasaran() {
+    const o = this.dariTabel(this.T[0], this.t), h = this.jam; if (this.awan > 0) campur(o, o, this.dariTabel(this.T[1], this.a), this.awan); if (this.hujan > 0) campur(o, o, this.dariTabel(this.T[2], this.b), this.hujan);
+    const a = (Math.PI * (h - 5.75)) / 12.25; this.sun.set(-Math.cos(a), Math.sin(a) * 0.86, Math.sin(a) * -0.51); // rises in the east (-x), stands 59 degrees high in the south at noon (as in December), sets in the west
+    o[CAK] = mul(-0.06, 0.03, this.sun.y) * (1 - this.awan) ** 2; o[WET] = this.basah; o[RAIN] = this.hujan; o[WAR] = Math.max(o[PJU], this.hujan);
+    const m = this.kabut * this.bukit * mul(4, 5.4, h) * (1 - mul(6.8, 8.6, h)) * (1 - this.hujan); if (m > 0) { o[DEN] += 0.0024 * m; o[MIST] *= 1 - 0.5 * m; o[WAR] = Math.max(o[WAR], m); } // mist in the hills
+    const mt = ((h + 24 - 18.4) % 24) / 11, az = -1.87 - 2.54 * clamp(mt, 0, 1), q = this.langit.info.malam; o[BLN] = this.langit.putar(q.bu, az); if (h > 5.65 && h < 18.35) { this.dir.copy(this.sun); this.dir.y = Math.max(0.13, this.dir.y); this.dir.normalize(); o[SUN] *= mul(-0.04, 0.1, this.sun.y); } else this.dir.set(Math.sin(az) * Math.cos(q.el), Math.sin(q.el), Math.cos(az) * Math.cos(q.el)); return o; // the moon crosses the sky during the night
+  }
+  // called for every picture. main: the ride is going on; tahan: hold the clock (a race)
+  update(dt, main = false, tahan = false, P = null) {
+    if (!this.T) return; if (P) { const y = siteAt(P.x, P.z) || P.z < CITY0 ? mul(25, 80, P.y) : 0; this.bukit += (y - this.bukit) * Math.min(1, dt * 0.5); }
+    if (this.mode === 'jalan') { if (main && !tahan) { const h = this.jam; this.jalan(dt * this.speed * LAJU * (1 + (MALAM - 1) * mul(19.5, 20.5, h < 12 ? h + 24 : h) * (1 - mul(27.5, 28.5, h < 12 ? h + 24 : h)))); if ((this.simpan += dt) > 5) { this.simpan = 0; this.catat(); } } const m = Math.floor(this.jam * 60); if (this.el && m !== this.tulis) { this.tulis = m; this.el.textContent = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } }
+    let s = this.F ? this.F : this.sasaran(), sinar = 1; if (this.F) { this.dir.copy(this.Fdir); }
+    if (this.k < 1) { this.k = Math.min(1, this.k + dt / this.detik); const k = this.k; s = campur(this.c, this.dari, s, k * k * (3 - 2 * k)); if (this.dir.dot(this.dariDir) < 0.9998) { sinar = Math.abs(1 - 2 * k); if (k < 0.5) this.dir.copy(this.dariDir); } } // the shadows fade out, turn, and fade in
+    this.v.set(s); this.terap(this.v, sinar);
+  }
+  terap(v, sinar) {
+    const w = this.world, r = w.r, L = Math.exp(v[LN]), E = (r.toneMappingExposure = (0.62 * v[EXP]) / L), A = this.langit, W = this.W, fog = [v[FOG] * L, v[FOG + 1] * L, v[FOG + 2] * L], I = v[SUN] * L * 1.6, c = [v[SC], v[SC + 1], v[SC + 2]], avg = [v[AVG] * L, v[AVG + 1] * L, v[AVG + 2] * L];
+    A.G.forEach((g, i) => g.set(v[i * 3] * L, v[i * 3 + 1] * L, v[i * 3 + 2] * L, i === 3 ? v[BLN] : i === 4 ? A.sh.biru + (this.jam - 12) * 0.004 : A.sh[NAMA[i]])); A.u.uSun.value.copy(this.sun); A.u.uC.value.set(...c).multiplyScalar(v[CAK] * L * 1.7); A.u.uB.value = mul(0.7, 1, v[9] * A.info.malam.L); A.segar();
+    w.sunDir.copy(this.dir); w.sun.color.setRGB(...c); w.sun.intensity = I * sinar; const S = I * sinar;
+    { const f = w.scene.fog, k = (w.fogS ||= new THREE.Color()); f.color.setRGB(...fog); k.setRGB(...aces(fog, E)); if (this.fogOK !== f) { this.fogOK = f; f.color.getRGB = (o, q) => k.getRGB(o, q); } f.density = v[DEN]; vegU.uFogC.value.setRGB(...fog); const q = k.getRGB(this.q ||= {}, THREE.SRGBColorSpace); vegU.uFogS.value.set(q.r, q.g, q.b); vegU.uFogD.value = v[DEN]; } // why the tone mapped colour: see setWeather in ../world.js
+    vegU.uLight.value.setRGB(...avg.map((x, i) => x * 1.25 + S * c[i] * 0.22)); vegU.uSunC.value.setRGB(...c).multiplyScalar(S * 0.22 * v[VS]); vegU.uAmb.value.setRGB(...avg).multiplyScalar(1.25); vegU.uSun.value.copy(this.dir); uCl.value.z = v[CL]; shared.uWet.value = v[WET]; w.mt.uniforms.uK.value = v[MIST]; w.mt.uniforms.uL.value.setRGB(...avg);
+    W.night = v[NIGHT]; W.lamp = v[LAMP]; W.wet = v[WET]; W.rain = v[RAIN]; W.pju = v[PJU]; W.jendela = v[JEN]; W.warung = v[WAR];
+    night.value = 1.6 * (0.55 / E) * v[JEN]; w.lit?.(); if (w.bridge) w.bridge.emissiveIntensity = night.value * 0.35;
+  }
+  // the picture finishing, blended like everything else
+  warna(pasca) { pasca.atur(this.v, GR); }
+  // lamps of one vehicle: every driver switches on at an own moment around dusk, and off again a little later than that
+  lampu(c, dt) {
+    const L = this.W.lamp; if (this.F) return L; const g = (c.lj ??= 0.35 + 0.45 * Math.random()); if (c.ln === undefined) { c.ln = L > g; c.lk = c.ln ? 1 : 0; } else if (c.ln ? L < g - 0.08 : L > g + 0.03) c.ln = !c.ln; c.lk += ((c.ln ? 1 : 0) - c.lk) * Math.min(1, dt * 5); return 0.2 + (Math.max(0.9, L) - 0.2) * c.lk;
+  }
+}

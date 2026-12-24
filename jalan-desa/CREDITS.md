@@ -1,0 +1,153 @@
+# Credits
+
+Third-party models were scaled, merged into one texture atlas each and simplified for this game.
+
+## Vehicles (Sketchfab, CC BY 4.0 unless noted)
+
+| In game | Original | Author | Sketchfab link |
+|---|---|---|---|
+| NMax 155 | Yamaha Nmax 155CC 2019 | arabacaruby20 | https://sketchfab.com/3d-models/c98a5ae880134148a2a9d6ff5c400879 |
+| Vino | Vino | minghauLoh | https://sketchfab.com/3d-models/2205f4e69bc64df3aab03c71ab9d7492 |
+| Pulsar 135 | pulsar 135 ls | e-restrepo1114 | https://sketchfab.com/3d-models/36d04d99171e4d59b540c25d8650dbd5 |
+| YZF-R3 | yamaha yzf-r3 2017 | e-restrepo1114 | https://sketchfab.com/3d-models/e346487f74504cc780a4aa6b92c5ee24 |
+| Neo Retro 900 | Three Cylinder Naked Street Bike | Jamie Hamel-Smith (jamie3d) | https://sketchfab.com/3d-models/0897a975845647919728095d117a6255 |
+| CB300R | Honda CB125R Low Poly | mostar15 | https://sketchfab.com/3d-models/450785278df149f6be5127fb2f911688 |
+| MT-15 | Motorcycle Yamaha - MT 07 2024 | Nell_A4 | https://sketchfab.com/3d-models/5dc9fd1a7d81449e853c12f4f8858972 |
+| R15 | Yamaha R15 | Nieve5677 (@niev) | https://sketchfab.com/3d-models/4d15543f73334cf280fe1c2a42b3b428 |
+| RX-King | YAMAHA RX KING 2 STROKE | haryaabima_visualgarage | https://sketchfab.com/3d-models/fa9bad342a264ff4bd9974bce2e9521d |
+| Helmet | Motorcycle_helmet | zakyora the clown | https://sketchfab.com/3d-models/6c4c23305d8148ef9717799274bdde85 |
+| Helmet in Touring Fun (simplified, recoloured) | Motor Helmet | Tom Verbeeck (VerbeeckTom), CC BY 4.0 | https://sketchfab.com/3d-models/43e1596b7548478ab4a12ee433cedd5d |
+| All jackets: "Balap", "Pelindung", "Biasa", "Kulit hitam", "Kulit cokelat" (one shape, all but "Balap" repainted; refitted, simplified) | Motorcycle Jacket | doublesob (ssorpeg), **CC BY-NC 4.0: non-commercial use only**; marked by the author as made with AI | https://sketchfab.com/3d-models/536986836dcb45ef8484e95d010573b9 |
+| No longer shown in the game; the files `jk_kulit_*` are still in the folder | Leather Jacket | zacharykozak, CC BY 4.0 | https://sketchfab.com/3d-models/c9e54b0c51a8424e8f05b774d42c7f80 |
+| No longer shown in the game; the files `jk_coklat_*` are still in the folder | Brown Biker Leather Jacket | KhangDuyNguyen189 (KhangNguyen189), CC BY 4.0 | https://sketchfab.com/3d-models/c584d46a06af40e4b495759d8b76fda9 |
+| Ferries at all harbours (ramp lowered, repainted) | Korean LCT Type Car Ferry | Sea Land Air (sealandair), CC BY 4.0 | https://sketchfab.com/3d-models/692f8369b39740cfab7feb962f1693c3 |
+| Avanza | 2015 Toyota Avanza G 1.3 | Raysh | https://sketchfab.com/3d-models/711adccbd846427b9dbca71e27fee50b |
+| Mikrolet | Angkutan Kota (Angkot DKI) | Cubic Studio 3D | https://sketchfab.com/3d-models/a406663c6a5c4645bce05e4711ff0dbc |
+| Pajero | Mitsubishi Pajero 4WD | rileylane | https://sketchfab.com/3d-models/bec38f586d9349ee9c1f295b6f5569cb |
+| Bus | Indonesia Ecolin Bus | Aditya Graphical | https://sketchfab.com/3d-models/08d4c1b35f82404e9f6b50e970baadb9 |
+
+The vehicle names and shapes are trademarks of their makers.
+
+## Not in the repository
+
+These models were used while the game was made, but they may not be shared. Their files are not in the repository and not on the website; the game draws a stand-in for each (`GANTI` in `src/fleet.js`). They are listed here because a private copy can still hold them.
+
+| In game | Original | Uploader | Why it is not shared |
+|---|---|---|---|
+| L300, box car, angkot, SUVs, sedan, MPVs, trucks | Full Pack Traffic Bussid Part 1, https://sketchfab.com/3d-models/d1f3739ef6fa4ebbb5c7d30a66305f60 | asian3dmodel | Labelled CC BY, but the page says the vehicles were exported from the game Bus Simulator Indonesia and names another maker. |
+| (same) | Pack Traffic BUSSID Part 2, https://sketchfab.com/3d-models/6a55c5170f6c4cafbdad2a042aeef4fd | asian3dmodel | The same: the page calls it a "rip off" from that game. |
+| Hino Dutro | Hino Dutro, https://sketchfab.com/3d-models/a58fddeea8e44d2baf99fda921a3bdb0 | ActsOfDoge | Taken from a mod of another game; Sketchfab Free Standard licence, which does not allow offering the model as a file. |
+| Supra X 125 (traffic and rider's bike) | Honda Supra x 125, https://sketchfab.com/3d-models/6d61abb3aa3a4161bda31ef783111015 | untitled.vvti (@iwak.rebus) | Labelled CC BY, but the page says it comes from "GTA SA Extreme Indonesia" and that the original creator is unknown. |
+
+The files `rl_supra.*`, `r_supra.*` and `jk_*_supra.bin` are not that motorcycle: they hold the rider and the jackets in the sitting pose made for it.
+
+## Plants and props
+
+- Coconut Palm (frond and bark textures) https://sketchfab.com/3d-models/26e787f2ff2e4c0fb004c3b0210805a3 and Banana Plant https://sketchfab.com/3d-models/85695b82c7ba4b3497a663616cc3bf25, evolveduk, CC BY 4.0
+- Jungle Tree https://sketchfab.com/3d-models/46f83ec5f6c04abf9d509c1070f67d1e, Sketchfab user kobaltsecond6c7d…, CC BY 4.0
+- Petrol Bottle Indonesian https://sketchfab.com/3d-models/cd0d2b85309c45e3abefbc2e0918125d, solodevelopment97, CC BY 4.0
+- Other trees, shrubs, ferns and grass, the sky images and surface textures: Poly Haven, CC0
+
+## Jakarta landmarks and towers (all rescaled, textures reduced)
+
+- Halte Trans Jakarta https://sketchfab.com/3d-models/7277dc7b8f38491b9db0178152b38d4f, gregorius.pragnya.db, CC BY 4.0. Operator logos removed, own sign added.
+- Gelora Bung Karno Senayan Jakarta https://sketchfab.com/3d-models/90ae9f43e5734cb4a49984bcadda35eb, alif.iqbal.rizki, CC BY 4.0. About half of the real size.
+- Bundaran HI https://sketchfab.com/3d-models/02f5459737324ad4aaa44039321ec075, ruthnadya, CC BY 4.0. Water and jets replaced.
+- The Peak Residences (Jakarta) https://sketchfab.com/3d-models/99f42491dddf4836b194aeb76f46c477, aitortilla01, CC BY 4.0
+- Monumen Nasional - Jakarta https://sketchfab.com/3d-models/f52e95bbbb7b4499a1952cd36b7824e7, rifatnajmi, CC BY 4.0. Only the plaza is used, lowered; the obelisk was made in code.
+- Autograph and Luminary Tower https://sketchfab.com/3d-models/566958a9a69d4daea9ef3330a65c54f8, arya.g.winarto, CC BY 4.0. Coloured, ground removed.
+- Singapore Office Skyscraper [FREE] https://sketchfab.com/3d-models/2305f0fe03ba44229a1f768dcb48bd8f, 99.Miles, CC BY 4.0
+
+## Warungs (all simplified, sign lettering drawn again)
+
+- Warung https://sketchfab.com/3d-models/3c5842cb2c1645d097ab51caee53af9d, alterego.visual, CC BY 4.0
+- Traditional Indonesian Warung – Food Stall https://sketchfab.com/3d-models/fa9dff9975334257bddbcb4393223ea5, Dany Zaky, CC BY 4.0
+- Indonesian Traditional Grocery Store (Warung) https://sketchfab.com/3d-models/ecfcf0b3e57940c798562e9539c18450, Dany Zaky, CC BY 4.0. Product photos blurred.
+- Indonesian Nasi Padang Restaurant (RM Padang) https://sketchfab.com/3d-models/8454f8ba3d2f4c84bfd22c764d19556e, Dany Zaky, CC BY 4.0
+- Bakso,Pecel lele,Mie ayam https://sketchfab.com/3d-models/d3e26020637c4a1cb724c25a0f861eee, ArtDha, CC BY 4.0
+- Warung Pecel Lele https://sketchfab.com/3d-models/4cec6999c88e4977b3d95965283ff3b4, seenkonkgrng, CC BY 4.0
+
+## People
+
+- Microsoft Rocketbox avatars, Microsoft, MIT licence
+- Microsoft Rocketbox animation library (walk, idle, talk, listen, phone), Microsoft, MIT licence
+
+## Code and font
+
+- three.js, MIT licence. Barlow Condensed, SIL Open Font License.
+
+## Engine sound
+
+- "Pulsar2.ogg" (Pulsar 180) by Ashish j29, Wikimedia Commons, CC BY 3.0. Cut into loops and pitch-corrected.
+- "Engines - Startup, Idle & Rev" by dklon, OpenGameArt, CC BY-SA 3.0. One idle loop. `assets/sound/engine.wav` contains it, so that file is shared under CC BY-SA 3.0.
+
+## Circuits and regions
+
+- The Mandalika centre line in `src/gunung/sites.js` is taken from "Mandalika International Street Circuit.svg" by Alex9089 and VulcanSphere, Wikimedia Commons, CC BY-SA 4.0. That point list is shared under the same licence.
+- The Sentul layout was traced from a layout photo supplied by the owner of this project. The far loop lies outside the photo and was drawn to match the official length of 3,965 m.
+- The Gery Mang layout was traced by eye from a published plan of the circuit. Neither picture is included in the game.
+- Landmarks (Gedung Sate, Borobudur, Arjuna, Tugu Jogja, Prambanan, Pura Luhur Poten, Tanah Lot, Ulun Danu, GWK, Islamic Center Lombok, Sade) are simplified models built in code. The regions are free interpretations, not surveyed maps.
+- The race suit texture `assets/models/rl_suit.jpg` was painted over the Rocketbox rider texture (MIT licence, see above).
+- The surroundings of Gery Mang follow an aerial photo supplied by the owner of this project (not included).
+- Mirrors on the CB300R, Neo Retro 900, MT-15 and RX-King were added in code (`mirrors` in `src/gunung/main.js`).
+- The first helmet above is still used by other traffic. Harbours, ferries, the PIK bridge and the world map were made in code; the bridge follows a photo by David Kusnadi linked by the owner of this project (not included).
+- Name signs, stone gates, the ESPEBEU petrol stations and the MAMPIRMART shops were made in code. ESPEBEU and MAMPIRMART are invented brands. The Dieng wall, the Dieng gate and Gedung Sate follow photos linked by the owner of this project (Gedung Sate: Rahmatdenas, Wikimedia Commons); no photo is included.
+- The race suits use the shape and texture of the "Balap" jacket, tinted in the team colour.
+- The motorcycle top box, the soft bags (tail bag, dry bag, touring bag), the Jakarta interchanges, the fountain roundabout and the shopping mall were made in code. MAL PONDOK ASRI and the shop names on it are invented.
+- The Puncak Pass rest stop, the city lights and the night sky were made in code.
+
+## Scenery models added on 2026-12-24 (Sketchfab)
+
+| In game | Original | Author and licence | Sketchfab link |
+|---|---|---|---|
+| Bromo jeeps (`w_hartop.bin`; simplified, repainted, maker's lettering removed) | 1976 Toyota Land Cruiser FJ40 | tonielpro520, CC BY 4.0 | https://sketchfab.com/3d-models/1976-toyota-land-cruiser-fj40-a4e58b09ce48444ca6164834c310880d |
+| Outrigger boats in Bali (`w_jukung.bin`; simplified, repainted) | Canoe Outrigged | dwiseftiaji, CC BY 4.0 | https://sketchfab.com/3d-models/canoe-outrigged-1f9c4d08a8a34107a0593976429b2c77 |
+| Temple guard statues in Bali (`w_arca.bin`; simplified, repainted) | Bali Temple Statue | teachingtechie, CC BY 4.0 | https://sketchfab.com/3d-models/bali-temple-statue-fa9435650d084c35a27c626e83f5a862 |
+
+## Landmark models added on 2026-12-24 (Sketchfab)
+
+| In game | Original | Author and licence | Sketchfab link |
+|---|---|---|---|
+| Borobudur (`w_boro.bin`, `w_boro.jpg`; simplified, bell stupas replaced) | Borobudur Temple Complex | czepedas, CC BY 4.0 | https://sketchfab.com/3d-models/borobudur-temple-complex-da47fe2900bc4e3b81fef8e6f10c4f5d |
+| Prambanan temples (`w_siwa.bin`, `w_siwa.jpg`; simplified, reused for every temple of the yard) | Candi Prambanan | alterego.visual, CC BY 4.0 | https://sketchfab.com/3d-models/candi-prambanan-2707fac7e21a4f76b73a02997a3d1d97 |
+| Balinese meru towers (`w_meru.bin`, `w_meru.jpg`, `w_meru3.bin`, `w_meru5.bin`; cut into towers of 3, 5 and 11 roofs, recoloured) | Pura Bali Tample | alterego.visual, CC BY 4.0 | https://sketchfab.com/3d-models/pura-bali-tample-fdcb8870676248ed9ada9becd51dc4d2 |
+| Balinese split gates (`w_gapura.bin`, `w_gapura.jpg`; simplified, recoloured) | Gapura Candi Bali | alterego.visual, CC BY 4.0 | https://sketchfab.com/3d-models/gapura-candi-bali-f0dca21a51a149c7b93e8f4e1ed18c37 |
+| Balinese covered gate (`w_kurung.bin`, `w_kurung.jpg`; simplified) | Candi Kurung | nusaheritage.id, CC BY 4.0 | https://sketchfab.com/3d-models/candi-kurung-cc32a5064a944b18afa2219e48e6e694 |
+| Tugu Jogja (`w_tugu.bin`, `w_tugu.jpg`; simplified, paving removed) | JOGJA 3D | peewee.id, CC BY 4.0 | https://sketchfab.com/3d-models/jogja-3d-0e68f8db131b436197096dafee7a7ec6 |
+| Monas (`w_monas.bin`, `w_monas.jpg`; simplified, proportions corrected) | Monas | Singgih Pramono, CC BY 4.0 | https://sketchfab.com/3d-models/monas-d5d7f266237141c895f65811c867016b |
+
+The Garuda Wisnu Kencana statue (`w_gwk`), the Bundaran HI statue pair (`w_selamat`) and the Tanah Lot rock (`w_karang`) were sculpted in code for this game; they come from no downloaded model.
+
+## Ground detail textures added on 2026-12-24 (Poly Haven)
+
+All eight are packed, resized, into `assets/textures/tanah_detail.jpg`.
+
+| In game | Original | Author | Link | Licence |
+|---|---|---|---|---|
+| Ground detail, grass | Leafy Grass | Charlotte Baglioni | https://polyhaven.com/a/leafy_grass | CC0 |
+| Ground detail, forest floor | Forest Ground 01 | Rob Tuytel | https://polyhaven.com/a/forrest_ground_01 | CC0 |
+| Ground detail, soil | Farm Soil | Amal Kumar | https://polyhaven.com/a/farm_soil | CC0 |
+| Ground detail, beach | Dense Sand | Dimitrios Savva | https://polyhaven.com/a/dense_sand | CC0 |
+| Ground detail, volcanic sand | Gravelly Sand | Dario Barresi | https://polyhaven.com/a/gravelly_sand | CC0 |
+| Ground detail, rock | Rock Face 03 | Dario Barresi, Rico Cilliers | https://polyhaven.com/a/rock_face_03 | CC0 |
+| Ground detail, paving | Concrete Floor Worn 02 | Dimitrios Savva | https://polyhaven.com/a/concrete_floor_worn_02 | CC0 |
+| Ground detail, stony ground | Rocks Ground 02 | Rob Tuytel | https://polyhaven.com/a/rocks_ground_02 | CC0 |
+
+## Place sounds added on 2026-12-24 (Freesound)
+
+Each was cut, filtered, made to loop and converted to Ogg Opus.
+
+| In game | Original | Author | Link | Licence |
+|---|---|---|---|---|
+| `assets/sound/tempat/ombak.ogg` (surf) | Ocean waves mono.mp3 | tec_studio | https://freesound.org/people/tec_studio/sounds/232186/ | CC0 |
+| `assets/sound/tempat/angin.ogg` (wind) | Desert wind stereo | KasDonatov | https://freesound.org/people/KasDonatov/sounds/402710/ | CC0 |
+| `assets/sound/tempat/rimba.ogg` (forest) | Jungle, Tropical birds and insects | myrinvp | https://freesound.org/people/myrinvp/sounds/423711/ | CC0 |
+| `assets/sound/tempat/burung.ogg` (field birds) | Morning Birds in a Quiet Urban Garden | WhisperingEarth | https://freesound.org/people/WhisperingEarth/sounds/798842/ | CC0 |
+| `assets/sound/tempat/serangga.ogg` (night insects) | Southern Summer Evening Ambience with Crickets 5 | RyanKingArt | https://freesound.org/people/RyanKingArt/sounds/746366/ | CC0 |
+| `assets/sound/tempat/ramai.ogg` (crowd murmur) | Walla Teatro | Mariayolanda511 | https://freesound.org/people/Mariayolanda511/sounds/850562/ | CC0 |
+
+## Map data
+
+| Data | Source | Author | License |
+|---|---|---|---|
+| Coastline and ferry lines on the world map (`src/gunung/pulau.js`, `src/gunung/dunia.js`) | https://www.openstreetmap.org/copyright (Overpass API, December 2026) | © OpenStreetMap contributors | ODbL 1.0 |

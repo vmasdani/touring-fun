@@ -1,0 +1,5 @@
+Model: Car Hatchback
+Author: Kay Lousberg
+License: CC0 1.0
+Source: https://poly.pizza/m/BG0KAhmGDt
+

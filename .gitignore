@@ -1,0 +1,54 @@
+# personal tool settings
+.claude/
+.caveman.json
+# logs and system files
+*.log
+Thumbs.db
+.DS_Store
+# raw downloads: keep originals outside the repository; the files the game needs are in assets/
+/downloads/
+*.zip
+*.blend
+# working copies of the code used during development
+.work/
+# models that may not be shared (see jalan-desa/CREDITS.md, "Not in the repository"): they stay on the own computer only
+/jalan-desa/assets/models/lokal.json
+/jalan-desa/assets/models/l300.glb
+/jalan-desa/assets/models/l300.jpg
+/jalan-desa/assets/models/boxcar.glb
+/jalan-desa/assets/models/boxcar.jpg
+/jalan-desa/assets/models/angkot.glb
+/jalan-desa/assets/models/angkot.jpg
+/jalan-desa/assets/models/trooper.glb
+/jalan-desa/assets/models/trooper.jpg
+/jalan-desa/assets/models/xenia.glb
+/jalan-desa/assets/models/xenia.jpg
+/jalan-desa/assets/models/sedan.glb
+/jalan-desa/assets/models/sedan.jpg
+/jalan-desa/assets/models/fortuner.glb
+/jalan-desa/assets/models/fortuner.jpg
+/jalan-desa/assets/models/innova.glb
+/jalan-desa/assets/models/innova.jpg
+/jalan-desa/assets/models/truk1.glb
+/jalan-desa/assets/models/truk1.jpg
+/jalan-desa/assets/models/truk2.glb
+/jalan-desa/assets/models/truk2.jpg
+/jalan-desa/assets/models/truk3.glb
+/jalan-desa/assets/models/truk3.jpg
+/jalan-desa/assets/models/truk4.glb
+/jalan-desa/assets/models/truk4.jpg
+/jalan-desa/assets/models/truk5.glb
+/jalan-desa/assets/models/truk5.jpg
+/jalan-desa/assets/models/dutro.glb
+/jalan-desa/assets/models/dutro.jpg
+/jalan-desa/assets/models/m_supra.glb
+/jalan-desa/assets/models/m_supra.jpg
+/jalan-desa/assets/models/m_supra_s.glb
+/jalan-desa/assets/models/m_supra2.glb
+/jalan-desa/assets/models/m_supra2.jpg
+/jalan-desa/assets/models/m_supra2_s.glb
+/jalan-desa/assets/models/p_supra.glb
+/jalan-desa/assets/models/p_supra.jpg
+# test output
+/tools/__pycache__/
+__pycache__/
