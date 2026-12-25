@@ -1,5 +1,6 @@
 // Music from YouTube while riding. It is YouTube's own embedded player (IFrame Player API) in a small box at the right of the screen:
 // YouTube asks that its player stays visible and is at least 200 x 200. Nothing is fetched from YouTube before the rider has entered a link and asked for music.
+// On a phone the picture took too much of the screen (user's wish): there the box is only a bar with the title and three buttons, and the player is in the page unseen (index.html, .touch #yt).
 // The link, the volume and the shuffle switch are kept in the browser (store).
 const $ = (id) => document.getElementById(id);
 // a link to a playlist or a video, or a bare id of one
@@ -24,11 +25,11 @@ export class Musik {
   prev() { if (this.ready && this.on && this.q.list) this.p.previousVideo(); }
   stop() { if (this.ready) this.p.stopVideo(); this.on = false; $('yt').classList.remove('on'); $('ytT').textContent = ''; this.say('Musik mati'); this.label(); }
   setVol(v) { this.vol = Math.round(v); if (this.ready) this.p.setVolume(this.vol); this.save(); }
-  label() { $('mkJeda').textContent = this.on && this.ready && !this.playing() ? 'Lanjut' : 'Jeda'; $('mkAcak').textContent = this.acak ? 'Acak: nyala' : 'Acak: mati'; }
+  label() { const stop = this.on && this.ready && !this.playing(); $('mkJeda').textContent = stop ? 'Lanjut' : 'Jeda'; $('yt').classList.toggle('jeda', stop); $('yt').classList.toggle('satu', !this.q?.list); $('mkAcak').textContent = this.acak ? 'Acak: nyala' : 'Acak: mati'; }
   open(on = true) { $('musik').classList.toggle('on', on); if (on) { $('mkUrl').value = this.url; $('mkVol').value = this.vol; this.label(); $('mkUrl').focus(); } else $('mkUrl').blur(); }
   ui() {
     $('musikBtn').onclick = () => this.open(); $('mkTutup').onclick = () => this.open(false); $('mkPutar').onclick = () => this.play($('mkUrl').value); $('mkUrl').onkeydown = (e) => { if (e.key === 'Enter') this.play($('mkUrl').value); };
-    $('mkJeda').onclick = () => this.toggle(); $('mkNext').onclick = () => this.next(); $('mkPrev').onclick = () => this.prev(); $('mkStop').onclick = () => this.stop(); $('mkVol').oninput = (e) => this.setVol(+e.target.value);
+    $('mkJeda').onclick = $('ytJeda').onclick = () => this.toggle(); $('mkNext').onclick = $('ytNext').onclick = () => this.next(); $('mkPrev').onclick = $('ytPrev').onclick = () => this.prev(); $('mkStop').onclick = () => this.stop(); $('mkVol').oninput = (e) => this.setVol(+e.target.value);
     $('mkAcak').onclick = () => { this.acak = !this.acak; this.save(); if (this.ready && this.q?.list) this.p.setShuffle(this.acak); this.mixed = this.acak; this.label(); };
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && $('musik').classList.contains('on')) { e.stopPropagation(); this.open(false); } }, true); this.label(); // Escape closes this panel first, not the map behind it
   }
