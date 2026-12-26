@@ -27,7 +27,7 @@ function landingCraft(P, L, at, yaw, add, sign, solid) {
   for (const k of [-1, 1]) {
     for (let z = 14; z < 58; z += 5.5) { box(k * 5.74, -1.1, Z + z, 0.24, 1.0, 1.0, black); box(k * 5.72, -2.1 + (z % 3) * 0.2, Z + z + 2.4, 0.05, 1.1, 0.22, rust); }
     for (let z = 22; z < 38; z += 5) box(k * 4.62, 2.2, Z + z, 0.12, 0.7, 0.7, [0.85, 0.2, 0.04]); // life buoys
-    sign(SHIP[L.to === 'bromo' && L.id === 'lombok' ? 'Jangkar' : L.port], k * 5.86, 0.55, Z + 47, (k * Math.PI) / 2, 11, 1.1, '#0c2b5c');
+    sign(SHIP[L.to === 'banyuwangi' && L.id === 'lombok' ? 'Jangkar' : L.port], k * 5.86, 0.55, Z + 47, (k * Math.PI) / 2, 11, 1.1, '#0c2b5c');
     for (let z = 12; z < 24; z += 1.5) solid(k * 4.7, Z + z, 0.7);
   }
 }

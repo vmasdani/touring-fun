@@ -4,7 +4,7 @@ import { siteAt, shore, tea, terr, locate, PLACES, ZN, VIL, CITY, CITY0, WALL } 
 import { smooth } from '../road.js';
 // gain: loudness at full weight (all files have the same level, -24 dB); len: seconds of the loop, which starts PAD seconds into the file
 export const BEDS = { ombak: { gain: 0.24, len: 34 }, angin: { gain: 0.23, len: 19 }, rimba: { gain: 0.15, len: 30 }, burung: { gain: 0.12, len: 34 }, serangga: { gain: 0.13, len: 24 }, ramai: { gain: 0.2, len: 28 } }; const PAD = 0.1, DIR = 'assets/sound/tempat/';
-const BUSY = new Set(['warung', 'pantjoran', 'pik', 'hi', 'malioboro', 'tugu', 'bandung', 'subang', 'lembang', 'kuta', 'ubud', 'mataram', 'sade', 'borobudur', 'gilimanuk', 'wonosobo', 'tosari']), WOODS = { subang: 0.9, dieng: 0.8, jogja: 0.7, bromo: 0.5, bali: 0.85, lombok: 0.4 };
+const BUSY = new Set(['warung', 'pantjoran', 'pik', 'hi', 'malioboro', 'tugu', 'bandung', 'subang', 'lembang', 'kuta', 'ubud', 'mataram', 'sade', 'borobudur', 'gilimanuk', 'wonosobo', 'tosari', 'banyuwangi', 'situbondo', 'ketapang']), WOODS = { subang: 0.9, dieng: 0.8, jogja: 0.7, bromo: 0.5, bali: 0.85, lombok: 0.4, banyuwangi: 0.8 };
 const RAYS = Array.from({ length: 12 }, (_, i) => [Math.sin(i * 0.5236), Math.cos(i * 0.5236)]), _l = {};
 function seaDist(x, z) { for (let d = 12; d <= 252; d += 24) for (const [a, b] of RAYS) if (terr(x + a * d, z + b * d) < 0) return d; return 999; } // metres to the sea in a region
 const around = (f, x, z) => { let k = 0; for (const r of [0, 50, 110]) for (let i = 0; i < 12; i += 3) if (f(x + RAYS[i][0] * r, z + RAYS[i][1] * r)) k++; return Math.min(1, k / 4); }; // share of the surroundings covered by tea or fields
@@ -16,8 +16,10 @@ export function mix(x, z, { v = 0, night = 0, rain = 0, inside = false } = {}) {
   else {
     const e = st.cx - x, n = z - st.cz; if (st.sea) o.ombak = 1 - smooth(40, 240, seaDist(x, z)); for (const [a, b, r] of st.towns || []) town = Math.max(town, 1 - smooth(r * 0.75, r * 1.15, Math.hypot(e - a, n - b))); if (zn === VIL) town = Math.max(town, 0.6);
     if (st.id === 'bromo') { sand = Math.max(st.ash?.(e, n) || 0, st.wall?.(e, n) || 0, 0.75 * (st.sabana?.(e, n) || 0)); o.angin = Math.min(1, sand); }
+    else if (st.sabana) { sand = 0.75 * st.sabana(e, n); o.angin = sand; } // a savanna without ash
     field = around((a, b) => st.tea?.(a, b) || st.farm?.(a, b) || st.rice?.(a, b), e, n); wood = (WOODS[st.id] ?? 0.3) * (1 - 0.6 * field);
   }
+  if (st?.hutan) wood = Math.max(wood, st.hutan(st.cx - x, z - st.cz));
   const wild = (1 - 0.8 * town) * (1 - Math.min(1, sand)) * (1 - 0.6 * o.ombak), dry = 1 - 0.8 * rain, slow = 1 - 0.5 * smooth(6, 26, Math.abs(v)); // at speed the wind on the helmet covers the surroundings
   o.rimba = wood * wild * (1 - night) * dry; o.burung = field * wild * (1 - night) * dry; o.serangga = night * dry * (1 - 0.75 * town) * (1 - 0.7 * Math.min(1, sand)) * (1 - 0.4 * o.ombak);
   o.ramai = Math.min(1, Math.max(busy, st ? 0.5 * town : 0.5 * smooth(CITY0, CITY0 + 200, z) * (zn >= CITY ? 1 : 0.7))) * (1 - 0.45 * night) * (1 - 0.6 * rain); for (const k in o) o[k] *= slow; return o;

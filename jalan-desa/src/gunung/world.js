@@ -17,6 +17,7 @@ import { buildCity, buildSea, boxHit, night } from './city.js';
 import { DECL, CODE, bumps } from './rinci.js';
 
 export const tone = { value: new THREE.Color(1, 1, 1) }, sandTone = { value: new THREE.Color(1, 1, 1) }, peaks = { value: [0, 1, 2].map(() => new THREE.Vector3()) }, rockTone = { value: new THREE.Color(1, 1, 1) }; // colour of the land in the present region
+let _rimba = null; export const roadMatHutan = () => _rimba; // the same road under trees, with a shader of its own
 let _road = null, _ground = null; export const roadMat = () => _road, groundMat = () => _ground;
 // wet roads belong to the rain only
 WEATHER.malam = { hdr: 'mendung', paint: nightSky, sun: 1.7, sc: [0.6, 0.76, 1], haze: [0.5, 0.68, 1.2], fog: 0.0015, exp: 0.29, wet: 0, lamp: 1, night: 1, mist: 0.5 };
@@ -31,6 +32,7 @@ export class Mountain extends World {
     const [as, gr, fo, so, co, dr, an] = await Promise.all([...['asphalt_02_diff', 'leafy_grass_diff', 'forest_ground_04_diff', 'farm_soil_diff', 'concrete_floor_worn_001_diff', 'dry_ground_rocks_diff'].map((n) => tex(n)), tex('asphalt_02_nor', false)]); tick();
     await Promise.all([loadVeg('assets/'), initProps(TEX, atlas)]); tick(); this.water = { normalMap: { offset: {} } }; this.addMountains(); { const m = this.mt; m.uniforms.uSea = { value: 0 }; m.vertexShader = m.vertexShader.replace('varying vec2 u;', 'varying vec2 u; varying vec3 vq;').replace('u=uv;', 'u=uv;vq=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;'); m.fragmentShader = m.fragmentShader.replace('varying vec2 u;', 'varying vec2 u; varying vec3 vq; uniform float uSea;').replace('gl_FragColor=vec4(mix(uF,m,k),q.a);', 'gl_FragColor=vec4(mix(uF,m,k),q.a*(1.-abs(uSea)*smoothstep(-.35,.15,normalize(vq.xz).y*sign(uSea))));'); }
     await loadSites(as, an, co); await loadStone(); this.roadMat = _road = makeRoadMat(as, an, co, dr); this.groundMat = _ground = makeGroundMat(gr, fo, so, dr, co, as, await tex('coast_sand_01_diff')); this.tiles = new Map(); this.under = new Map(); this.items = this.statics = []; this.far = []; this.parks = []; this.trunks = trunks; const add = (o) => this.add(o);
+    _rimba = makeRoadMat(as, an, co, dr, true); _rimba.customProgramCacheKey = () => 'rimba';
     { const p = PLACES.find((q) => q.id === 'pass'); this.views = findViews(p); this.deck = p; } this.lights = new CityLights(this.scene); this.buildRoad(); this.buildSides(); this.buildForest(); buildCity(this, add); await buildSea(this, add); this.beach(); tick(); for (let k = 0; k < TX * TZ; k++) this.tile(k, 2); tick();
   }
   add(o) { o.matrixAutoUpdate = false; o.updateMatrix(); this.scene.add(o); return o; }
@@ -42,7 +44,7 @@ export class Mountain extends World {
   update(s, cam, dt, P) {
     this.water.normalMap.offset.x = 0; this.tickTime(dt); this.seaU.value += dt; this.mt.uniforms.uSea.value = smooth(1500, 3300, cam.z) - smooth(-1100, -1900, cam.z); if ((this.cull = (this.cull || 0) + 1) % 20 === 1 || this.sync) for (const o of this.far) { const b = o.boundingSphere || o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); o.visible = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius < (o.userData.far || 900); } this.mount.position.set(cam.x, cam.y - 60, cam.z); let budget = this.sync ? 1e9 : 2; const px = P.x, pz = P.z;
     for (let k = 0; k < TX * TZ; k++) { const cx = ((k % TX) + 0.5) * TM + XA, cz = (Math.floor(k / TX) + 0.5) * TM + ZA, d = Math.max(Math.abs(cx - px), Math.abs(cz - pz)) - TM / 2, t = this.tiles.get(k), want = d < 110 ? 0 : d < 330 ? 1 : 2; if (d > 1700) { if (t.L[t.lod].visible) t.L[t.lod].visible = false; continue; } if (!t.L[t.lod].visible) t.L[t.lod].visible = true; if (want !== t.lod) { if (t.L[want]) this.tile(k, want); else if (budget-- > 0) this.tile(k, want); } }
-    if (this.site) { this.mt.uniforms.uSea.value = this.site.st.sea ? -1 : 0; this.site.update(cam, dt, P, this.sync); return; }
+    if (this.site) { this.mt.uniforms.uSea.value = this.site.st.sea ? (this.site.st.utara ? 2 * smooth(150, 650, cam.z - this.site.st.cz) - 1 : this.site.st.lautN || -1) : 0; /* utara: sea in the north as well */ this.site.update(cam, dt, P, this.sync); return; }
     // undergrowth near the rider
     const gx = Math.floor(px / GR), gz = Math.floor(pz / GR), R = 3; for (const [k, m] of this.under) if (Math.abs(m.gx - gx) > R + 1 || Math.abs(m.gz - gz) > R + 1) { if (m.o) { this.scene.remove(m.o); m.o.geometry.dispose(); } this.under.delete(k); }
     let b2 = this.sync ? 1e9 : 1; const order = []; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) order.push([a * a + b * b, gx + a, gz + b]); order.sort((p, q) => p[0] - q[0]); for (const [, x, z] of order) { const k = x + ',' + z; if (!this.under.has(k)) { if (b2-- <= 0) break; this.under.set(k, { gx: x, gz: z, o: this.undergrowth(x, z) }); } }
@@ -85,7 +87,7 @@ export class Mountain extends World {
   // ---------- barriers, kerbs, poles, signs, stops ----------
   buildSides() {
     const r = rng(77), items = this.items, S = 100; let P; const flush = () => { for (const o of P.build()) this.add(o); };
-    const item = (type, x, z, yaw, o = {}) => { const p = new THREE.Vector3(x, terr(x, z), z); const l = locate(x, z); if (l && Math.abs(l.d) < halfW(l.s) + SH + 1) p.y = elev(l.s) - 0.02; items.push({ type, p, m: new THREE.Matrix4().makeRotationY(yaw).setPosition(p), ...o }); };
+    const item = (type, x, z, yaw, o = {}) => { const p = new THREE.Vector3(x, terr(x, z), z); const l = locate(x, z); if (l && Math.abs(l.d) < halfW(l.s) + SH + (ZN[l.i] >= CITY ? 1 : 0.15)) p.y = elev(l.s) - 0.02; /* on the asphalt; the verge of a country road already falls away from it */ items.push({ type, p, m: new THREE.Matrix4().makeRotationY(yaw).setPosition(p), ...o }); };
     for (let i0 = 0; i0 < M; i0 += S) { P = new Props();
       for (let i = i0; i < Math.min(i0 + S, M); i++) { const s = i * DS, k = K[i], e = W[i] + SH, pitch = Math.atan(grade(s));
         for (const side of [-1, 1]) { const b = BAR[side > 0 ? 1 : 0][i], L = DS * (1 + Math.abs(k) * e * 1.02) + 0.03, hh = head(s + DS / 2);
@@ -156,13 +158,15 @@ function tileGeo(tx, tz, st) {
   for (let b = 0; b < n + 2; b++) for (let a = 0; a < n + 2; a++) { const q = b * C + a; I.push(q, q + C, q + 1, q + 1, q + C, q + C + 1); }
   const g = new THREE.BufferGeometry(), F = (k, a, c) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, c)); F('position', P, 3); F('normal', Nn, 3); F('uv', U, 2); F('aR', A, 4); F('aK', Kk, 4); g.setIndex(I); return g;
 }
-function makeRoadMat(map, nor, conc, dry) {
-  return hook(new THREE.MeshStandardMaterial({ map, normalMap: nor, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.9 }), { tC: { value: conc }, tD: { value: dry } }, false, 'uniform sampler2D tC,tD; float ln(float x,float w,float f){return clamp((w-abs(x))/f+.5,0.,1.)*min(1.,2.*w/f);}',
+// extra paint of a forest road (hutan in sites.js, strength in aK.x): yellow centre line, light that falls through the leaves
+const HUTAN = `if(vK.x>.01){ c=mix(c,vec3(.74,.47,.06),ln(d,.065,fd)*max(dash,step(.5,vR.w))*wear*vK.x); float sd=vn(vec2(d*.42+3.,s*.36))*.62+vn(vec2(d*1.5,s*1.3))*.38; c*=mix(1.,.5+.62*smoothstep(.44,.6,sd),vK.x*(1.-.6*uWet)); }`;
+function makeRoadMat(map, nor, conc, dry, hu = false) {
+  return hook(new THREE.MeshStandardMaterial({ map, normalMap: nor, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.9 }), { tC: { value: conc }, tD: { value: dry } }, hu, 'uniform sampler2D tC,tD; float ln(float x,float w,float f){return clamp((w-abs(x))/f+.5,0.,1.)*min(1.,2.*w/f);}',
     `float d=vR.x,s=vR.y,hw=vR.z,ad=abs(d); float fd=max(fwidth(d),.004),fs=max(fwidth(s),.004); vec3 as=texture2D(map,vMapUv).rgb; float lum=dot(as,vec3(.333)),n=vn(vec2(d*.7,s*.09)),n2=vn(vec2(d*3.,s*3.));
      vec3 c=vec3(.128,.125,.12)*(.74+lum*1.5)*(.86+.3*n); float trk=exp(-pow((abs(ad-hw*.5)-.75)*2.4,2.)); c*=1.-.07*trk; float patchy=step(.84,vn(vec2(floor(s/7.)*3.1,floor(d/1.8)*7.7))); c*=1.-.2*patchy;
      float dash=clamp((abs(fract(s/8.)-.5)-.27)*8./fs+.5,0.,1.); float wear=.68+.32*smoothstep(.12,.5,n2*.6+lum);
      float wh=ln(ad-(hw-.18),.06,fd)+ln(d,.065,fd)*max(dash,step(.5,vR.w)); if(vR.w>1.5){ float q=ad-1.3,k=floor(q/3.2+.5); wh=ln(ad-(hw-.12),.07,fd)+ln(ad-1.42,.06,fd)+(k>.5&&ad<hw-1.6?ln(q-k*3.2,.06,fd)*dash:0.); } if(vR.w>2.5) wh=0.; c=mix(c,vec3(.64,.65,.63),clamp(wh,0.,1.)*wear);
-     vec3 sh=mix(vec3(.3,.28,.24)*(.7+dot(texture2D(tC,vec2(d,s)/1.7).rgb,vec3(.6))),texture2D(tD,vec2(d,s)/2.3).rgb*.9,smoothstep(.4,.7,vn(vec2(s*.21,d*1.3+4.))*.8+.15)); float se=clamp((ad-hw+.16*(n2-.5))/fd+.5,0.,1.); if(vR.w>1.5) sh=vec3(.3,.29,.27)*(.75+.5*dot(texture2D(tC,vec2(d,s)/1.7).rgb,vec3(.33))); c=mix(c,sh*(.85+.3*n),se);
+     ${hu ? HUTAN : ''} vec3 sh=mix(vec3(.3,.28,.24)*(.7+dot(texture2D(tC,vec2(d,s)/1.7).rgb,vec3(.6))),texture2D(tD,vec2(d,s)/2.3).rgb*.9,smoothstep(.4,.7,vn(vec2(s*.21,d*1.3+4.))*.8+.15)); float se=clamp((ad-hw+.16*(n2-.5))/fd+.5,0.,1.); if(vR.w>1.5) sh=vec3(.3,.29,.27)*(.75+.5*dot(texture2D(tC,vec2(d,s)/1.7).rgb,vec3(.33))); c=mix(c,sh*(.85+.3*n),se);
      float pud=uWet*smoothstep(.5,.8,vn(vec2(s*.13,d*.55))+.18*n2); gR=mix(.86,.95,se); gR=mix(gR,.42,uWet*(1.-se)*.8); gR=mix(gR,.08,pud*(1.-se)); c*=1.-.3*uWet; diffuseColor.rgb=c;`);
 }
 // the street map as a texture, half precision so that every graphics card can blend between its points
@@ -184,7 +188,7 @@ function makeGroundMat(grass, forest, soil, dry, conc, asph, sand) {
          vec4 L[6]; L[0]=vec4(178.,172.,40.,112.); L[1]=vec4(28.,96.,-14.,-44.); L[2]=vec4(320.,150.,60.,96.); L[3]=vec4(40.,104.,170.,20.); L[4]=vec4(-20.,96.,-210.,60.); L[5]=vec4(250.,170.,300.,-120.); float tr=0.; if(abs(k)<.3&&abs(p.x-50.)<290.&&p.y>-135.&&p.y<185.)
          for(int i=0;i<6;i++){ vec2 a=L[i].xy,b=L[i].zw-a; float l=length(b); b/=l; float al=dot(p-a,b),ac=dot(p-a,vec2(-b.y,b.x)); for(int j=0;j<3;j++){ float q=ac+(float(j)-1.)*3.1*sin(al*.021+float(i))+5.*sin(al*.017+float(i*2+j)); float e=max(fwidth(q),.02); tr+=(sl(abs(q)-.72,.13,e)*(.7+.3*sin(al*22.)*clamp(1.-dist/18.,0.,1.))+.35*smoothstep(1.5,.6,abs(q)))*step(-8.,al)*step(al,l+8.); } } sa*=1.-.42*clamp(tr,0.,1.);
          if(k>.01){ vec2 cw=p-vec2(0.,-30.),cb=p-vec2(205.,-62.),cc=p-vec2(-20.,-205.),ct=p-vec2(-610.,880.); if(length(cb)<145.) cw=cb*1.; else if(length(cc)<195.) cw=cc; else if(length(ct)<150.) cw=ct; float rq=0.; for(int i=0;i<3;i++) if(distance(p,uPeak[i].xy)<uPeak[i].z){ cw=p-uPeak[i].xy; rq=uPeak[i].z*.4; } float rd=length(cw),an=atan(cw.x,cw.y); if(rq<1.) rq=rd; float st1=vn(vec2(an*rq*.16,rd*.018)),st2=vn(vec2(an*rq*.6,rd*.05)); vec3 rk=mix(vec3(.085,.075,.068),vec3(.19,.158,.125),smoothstep(.2,.8,st1*.62+st2*.38))*(.6+1.3*tx)*uRock; rk=mix(rk,vec3(.19,.2,.07)*(.5+1.6*g.g*2.),smoothstep(.56,.72,vn(p/21.+4.)*.65+st1*.35)*.75); sa=mix(sa,rk,smoothstep(.12,.5,k+.3*(st2-.5))); S(mz*smoothstep(.12,.5,k+.3*(st2-.5)),5.); }
-         if(k<0.){ vec3 gs=mix(vec3(.40,.325,.135),vec3(.235,.255,.075),smoothstep(.35,.75,vn(p/33.+2.)*.7+n2*.3))*(.45+2.4*g.g); gs*=.86+.28*vn(p*1.7); sa=mix(sa,gs,smoothstep(-.12,-.5,k+.25*(n2-.5))); S(mz*smoothstep(-.12,-.5,k+.25*(n2-.5)),0.); }
+         if(k<0.){ vec3 gs=mix(vec3(.40,.325,.135),vec3(.235,.255,.075),smoothstep(.35,.75,vn(p/33.+2.)*.7+n2*.3))*(.45+2.4*g.g); gs*=.86+.28*vn(p*1.7); gs=mix(gs,mix(vec3(.60,.41,.10),vec3(.42,.35,.09),smoothstep(.3,.75,vn(p/33.+2.)*.7+n2*.3))*(.42+1.9*g.g)*(.86+.28*vn(p*1.7)),smoothstep(-1.02,-1.6,k)); sa=mix(sa,gs,smoothstep(-.12,-.5,k+.25*(n2-.5))); S(mz*smoothstep(-.12,-.5,k+.25*(n2-.5)),0.); }
        } else if(vR.z>110.){ // beaches of the regions: two scales of the sand picture, dark where the waves reach
          float hy=vR.z-130.; vec3 s2=mix(texture2D(tP,w*.8).rgb,texture2D(tP,w*.21+.3).rgb,.55); float l2=dot(s2,vec3(.333)); sa=mix(vec3(l2),s2,.6)*vec3(1.75,1.68,1.6)*mix(.9,1.08,vn(p/9.))*uSand; sa*=mix(vec3(.52,.47,.43),vec3(1.),smoothstep(.35,1.3,hy+.5*(vn(p/6.)-.5))); }
        c=mix(c,sa,mz); }

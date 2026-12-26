@@ -11,6 +11,7 @@ import { Sebar, Debu } from './sebar.js';
 import { gerbang } from './gerbang.js';
 import { PETAK } from './landmarks.js';
 import { kotaBawah } from './pandang.js';
+import { HENTI, tapal } from './tapal.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), c3 = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const CAT = ['#c9a227', '#2f6b3a', '#2a5b94', '#b8b2a2', '#9c2f24', '#5e6b52', '#e4e0d4', '#d0702a'].map(c3), TERANG = ['#d8412f', '#f0b429', '#2a7fc4', '#2f9d6a', '#e8e4da', '#e2722c', '#8a4fb0'].map(c3), KURSI = ['#c22f28', '#2a66b0', '#2f8f56', '#e6e2d8'].map(c3), BUNGA = ['#d63a7a', '#f0b429', '#e8e4da', '#e2502c', '#b04fc0'].map(c3), SAYUR = ['#6fae3a', '#c8542a', '#e0b030', '#8fc060'].map(c3), BATU = c3('#8f887b'), KAYU = c3('#6e4d30');
 
@@ -119,6 +120,7 @@ const stop = {
   ubud(q, p) { q.guards(p, 0, 8); q.shrines(p, [[-14, 3, -1], [-26, 3, -1], [24, 3, 1], [38, 3, -1]]); for (let i = 0; i < 10; i++) { const o = q.at(p, -30 + i * 1.1, 2, -1); if (q.free(o.x, o.z, 0.4)) q.put(i % 2 ? 'keranjang' : 'pot', o, q.r() * 3, 0.9, q.pick(BUNGA)); } },
   jatiluwih(q, p) { for (const [a, d] of [[-14, 12], [6, 20], [24, 9]]) q.bale(q.at(p, a, d)); q.shrines(p, [[-6, 4], [13, 14]]); const L = []; for (let a = -30; a <= 30; a += 2.6) L.push(q.at(p, a, 3.2, -1)); q.rail(L, KAYU, 0.9); for (let i = 0; i < 7; i++) q.man(q.at(p, -20 + i * 6, 2.4, -1), Math.PI, q.pick(['idle', 'text', 'breathe'])); for (const [a, d] of [[-24, 34], [-8, 40], [16, 38], [30, 44]]) q.bale(q.at(p, a, d), 0.7); },
   bedugul(q, p) { q.guards(p, 0, 5); q.pots(q.at(p, 0, 18), 14, 1.3); for (let i = 0; i < 9; i++) q.man(q.at(p, -14 + i * 3.6, 17), Math.PI, q.pick(['idle', 'text', 'breathe', 'talk'])); const L = q.st.lakes[0], x0 = q.st.cx - L[0], z0 = q.st.cz + L[1]; for (let i = 0; i < 8; i++) { const w = Math.atan2(p.x - x0, p.z - z0) + (i - 3.5) * 0.12, R = L[2] * (0.8 + 0.1 * (i % 2)); q.sb.add('jukung', x0 + Math.sin(w) * R, L.y + 0.02, z0 + Math.cos(w) * R, w + 1.3 + q.r() * 0.5, 0.8, q.pick(TERANG)); } q.shrines(p, [[-20, 8], [21, 8]]); },
+  lovina(q, p) { q.beach(p, -70, 70, { boats: 9, shade: 8, people: 14 }); q.shrines(p, [[-19, 8], [20, 8]]); for (let i = 0; i < 3; i++) q.table(q.at(p, -8 + i * 8, 17), true); },
   // ---------- Lombok ----------
   mandalikap(q, p) { q.beach(p, -75, 75, { boats: 9, shade: 14, boards: 7, people: 24 }); for (let i = 0; i < 5; i++) { const a = -44 + i * 21, d = q.shore(p, a, 3.1); if (d > 14) q.hut(q.at(p, a, d - 6)); } },
   merese(q, p) { for (let i = 0; i < 11; i++) { const o = q.at(p, -30 + i * 6 + q.r() * 3, 17 + q.r() * 16); if (!q.free(o.x, o.z, 1)) continue; if (i % 3 === 0) { q.put('tikar', o, q.r(), 1, q.pick(TERANG)); for (const u of [-0.5, 0.4]) q.sit(q.turn(o, u, 0.2), Math.PI + q.r() - 0.5, 0.12); } else q.man(o, Math.PI + q.r() - 0.5, q.pick(['idle', 'breathe', 'text', 'talk'])); } q.beach(p, -60, 60, { boats: 4, people: 6 }); for (let i = 0; i < 30; i++) { const o = q.at(p, (q.r() - 0.5) * 120, 14 + q.r() * 60); if (o.y > 4 && q.site.info(o.x, o.z) > 3) q.rock(o.x, o.z, 0.25 + q.r() ** 3 * 1.3, 0.3, [0.62, 0.55, 0.45]); } },
@@ -140,7 +142,7 @@ const bali = (q) => batuan(q, 1600, [0.4, 0.38, 0.34], (e, n) => n > 330 || n < 
 // loose stones on the bare tops and in the craters; pale limestone among the hills of Gunungkidul
 const puing = (q, col, n = 1600) => { const st = q.st, r = q.r; for (let i = 0; i < n; i++) { const e = (r() - 0.5) * 2100, v = (r() - 0.5) * 2100; if ((st.wall?.(e, v) || 0) < 0.12) continue; const x = st.cx - e, z = st.cz + v; if (q.site.info(x, z) < 3 || q.site.lake(x, z, 2) || placeAt(x, z, 3)) continue; q.rock(x, z, 0.3 + r() ** 3 * 2.4, 0.3, col); } };
 const subang = (q) => puing(q, [0.62, 0.58, 0.5], 6000), dieng = (q) => puing(q, [0.34, 0.32, 0.3], 2500), jogja = (q) => { puing(q, [0.27, 0.25, 0.24], 3000); batuan(q, 1500, [0.92, 0.88, 0.78], (e, n) => e > 200 && n < 0); }, REGION = { subang, dieng, jogja, bromo, bali, lombok };
-export function rias(site) { const st = site.st; if (!REGION[st.id]) return; const q = new Rias(site); q.site.bareL ||= []; REGION[st.id](q); parkiran(q); if (st.id === 'jogja') kotaBawah(site); for (const p of PLACES) if (p.site === st && !p.id.startsWith('spbu')) { stop[p.id]?.(q, p); q.basics(p); q.flush(); } q.flush(); q.sb.build(); }
+export function rias(site) { const st = site.st; if (!REGION[st.id]) return; const q = new Rias(site); q.site.bareL ||= []; REGION[st.id](q); parkiran(q); if (st.id === 'jogja') kotaBawah(site); for (const p of PLACES) if (p.site === st && !p.id.startsWith('spbu')) { stop[p.id]?.(q, p); if (p.r || !(q.site.hutan(p.x, p.z) > 0.5)) q.basics(p); q.flush(); } q.flush(); q.sb.build(); }
 // car parks at the landmarks: a gate at the entrance, cars and motorcycles in the bays, a few people
 function parkiran(q) {
   const st = q.st, r = q.r, W0 = q.site.world; for (const m of st.spots) { if (m.kind !== 'parkir') continue; const c = Math.cos(m.yaw), s = Math.sin(m.yaw), at = (a, b, t = 0) => { const x = m.x + c * a + s * b, z = m.z - s * a + c * b; return { x, z, y: m.y - 0.09, yaw: m.yaw + t }; };
@@ -150,4 +152,6 @@ function parkiran(q) {
       const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I); G.computeVertexNormals(); const o = new THREE.Mesh(G, (parkiran.m ||= new THREE.MeshStandardMaterial({ color: 0x3f4045, roughness: 0.95, side: THREE.DoubleSide }))); o.position.set(m.x, m.y, m.z); o.receiveShadow = true; q.site.root.add(o); } // the end of the lane follows the ground down to the road
     q.man(at(-4.4, 8.6), 0.4, 'idle'); q.man(at(4.6, 2), 2, 'text'); q.man(at(5.5, 2.6), -1.4, 'talk'); q.bare(m.x, m.z, 16); for (let b = 10; b < 26; b += 3) { const o = at(0, b); q.bare(o.x, o.z, 5); } for (const a of [-12, 12]) for (const b of [-9, 9]) { const o = at(a, b); q.bare(o.x, o.z, 6); } }
 }
+Object.assign(stop, HENTI); // the east tip of Java, see tapal.js
+REGION.banyuwangi = (q) => { tapal(q); batuan(q, 900, [0.42, 0.39, 0.35], (e, n) => !st0(q, e, n)); puing(q, [0.4, 0.37, 0.33], 2500); }; const st0 = (q, e, n) => q.st.petak(e, n, 6) || q.st.sabana(e, n) > 0.2;
 void bentar; void shrine; void meru; void penjor; void lumbung; void letters; void gazebo; void nearestAny; void placeAt; void locate; void W; void Y; void H; void BATU;
