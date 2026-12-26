@@ -129,7 +129,7 @@ const ray = new THREE.Raycaster(); function findLamp(k, geometry) { if (lens[k])
 function headlamp(k, m) { const L = lens[k]; if (!L) return; const e = m.elements, dx = camera.position.x - e[12], dz = camera.position.z - e[14]; if (dx * e[8] + dz * e[10] < 0.3) return; const n = 1 + 0.35 * world.weather.pju; for (const s of L[0] ? [-1, 1] : [0]) { fleet.lampAt(m, s * L[0], L[1], L[2], (L[0] ? 0.1 : 0.14) * n, 1, 0.95, 0.84, 1.05); fleet.lampAt(m, s * L[0], L[1], L[2], (L[0] ? 0.24 : 0.32) * n, 1, 0.9, 0.72, 0.1 + 0.3 * world.weather.lamp); } }
 // rear-view mirrors for the models that come without them: [x, y] of a point on the handlebar
 const MIRROR = { cb: [0.21, 0.935], naked: [0.2, 1.05], mt: [0.23, 1.05], rxk: [0.2, 1.005] }, mirrorMat = [new THREE.MeshStandardMaterial({ color: 0x0c0d0f, roughness: 0.45, metalness: 0.3, flatShading: true, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ color: 0xaebac4, roughness: 0.04, metalness: 1, envMapIntensity: 1.3, side: THREE.DoubleSide })];
-function mirrors(k, mesh, eye) {
+function mirrors(k, mesh, eye = { y: 1.6, z: -0.1 }) { // eye: of the rider of this bike, from kokpit.js
   if (!MIRROR[k]) return; const [x, y] = MIRROR[k], m = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), V = (a, b, c) => new THREE.Vector3(a, b, c); ray.set(V(x, y, 3), V(0, 0, -1)); const h = ray.intersectObject(m)[0], z = h ? h.point.z - 0.012 : 0.45;
   for (const s of [-1, 1]) { const add = (geo, mat) => { const o = new THREE.Mesh(geo, mirrorMat[mat]); o.castShadow = mat === 0; mesh.add(o); return o; }, path = new THREE.CatmullRomCurve3([V(s * x, y - 0.01, z), V(s * (x + 0.012), y + 0.07, z + 0.02), V(s * (x + 0.05), y + 0.145, z + 0.012), V(s * (x + 0.095), y + 0.185, z)]);
     add(new THREE.TubeGeometry(path, 12, k === 'rxk' ? 0.005 : 0.006, k === 'rxk' ? 8 : 6), 0); add(new THREE.CylinderGeometry(0.013, 0.013, 0.03, 6).translate(s * x, y + 0.004, z), 0);
@@ -295,7 +295,7 @@ async function field(n) { await Promise.all(FIELD.slice(0, n).map(async (k, i) =
 // a bike with a rider that is not the player: { b bike, r rider, c jacket, u their colours, k model }
 async function rival(k) {
   const [b, r] = await files(k), bm = new THREE.Mesh(b.L[0], material(b.mat.map, b.mat.side === THREE.FrontSide)), m = r.mat.clone(), u = { uHelm: { value: new THREE.Color() }, uSuit: { value: new THREE.Color() }, uOn: { value: 1 } }; m.map = jackets.suit; helmetMaterial(m, r.mat.userData.base || r.mat.onBeforeCompile, u); const rm = new THREE.Mesh(r.L[0], m), f = { b: bm, r: rm, u, k, show(on) { bm.visible = rm.visible = on; if (f.c) f.c.visible = on; } };
-  for (const o of [bm, rm]) part(o); findLamp(k, b.L[0]); mirrors(k, bm); return f;
+  for (const o of [bm, rm]) part(o); findLamp(k, b.L[0]); mirrors(k, bm, mata(r.L[0])); return f;
 }
 function part(o) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.matrixAutoUpdate = false; o.visible = false; scene.add(o); }
 async function wear(f, j) { // puts jacket j (a key of WEAR) on such a rider; the painted one stays visible until the model is there
