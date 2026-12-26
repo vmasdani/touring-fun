@@ -107,7 +107,7 @@ In the Source engine every level is a separate map. The level change is a `trigg
 
 ### How it works here
 
-The areas are the main map, seven regions (Subang, Dieng, Jogja, Bromo, Banyuwangi, Bali, Lombok) and three circuits. They all have a place in one coordinate system. The regions and circuits lie beyond `FAR` (x > 4000), in cells of 3 by 3 km, and `siteAt()` tells which cell a point is in. No road joins them.
+The areas are the main map, eight regions (Tangerang and Citorek, Subang, Dieng, Jogja, Bromo, Banyuwangi, Bali, Lombok) and three circuits. They all have a place in one coordinate system. The regions and circuits lie beyond `FAR` (x > 4000), in cells of 3 by 3 km, and `siteAt()` tells which cell a point is in. No road joins them.
 
 - `SPURS` in `terrain.js` holds the side roads. Each runs 96 m (`TUN`) from the main road to a tunnel of 34 m (`TLEN`). `spurAt()` finds the side road at a point, and `spurTo()` finds the matching one in the other area.
 - `action()` in `main.js` is the trigger. Once the rider is more than 3 m inside the tunnel and heading in, it calls `cross()`.
@@ -150,7 +150,7 @@ Measured while riding in at 12 m/s:
 | Jogja to Dieng, still in memory | 0.45 s | 0.75 s |
 | Dieng to Subang, thrown away before | 2.4 s | 3.1 s |
 
-Without this trick all of it would be added to the first loading screen, and all seven regions would have to stay in memory.
+Without this trick all of it would be added to the first loading screen, and all eight regions would have to stay in memory.
 
 The table was measured before the tunnel overlay existed, when the screen went black instead. The overlay does not change the build, so the times should hold; a recording of the main map to Subang with the overlay showed it for 6.4 s in headless Brave, with a new screen picture about every 0.1 s throughout.
 

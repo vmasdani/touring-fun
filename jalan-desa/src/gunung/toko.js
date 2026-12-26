@@ -31,7 +31,7 @@ export function mart(host, m) {
 
 // Food stalls and small shops from Sketchfab (see CREDITS.md): width along the road and depth, in metres
 export const WARUNG = { warung: [9, 5.3], kayu: [5.6, 5.2], toko: [6.6, 8.2], padang: [7.6, 6.1], bakso: [5.4, 9.7], lele: [7.2, 4] };
-export const LOCAL = { puncak: ['warung', 'toko', 'kayu', 'bakso'], subang: ['warung', 'toko', 'padang', 'bakso'], dieng: ['kayu', 'warung', 'toko'], jogja: ['bakso', 'toko', 'padang', 'warung'], bromo: ['kayu', 'warung', 'toko'], bali: ['warung', 'toko', 'kayu'], lombok: ['kayu', 'toko', 'lele', 'padang'], banyuwangi: ['warung', 'toko', 'bakso', 'kayu'] };
+export const LOCAL = { puncak: ['warung', 'toko', 'kayu', 'bakso'], subang: ['warung', 'toko', 'padang', 'bakso'], dieng: ['kayu', 'warung', 'toko'], jogja: ['bakso', 'toko', 'padang', 'warung'], bromo: ['kayu', 'warung', 'toko'], bali: ['warung', 'toko', 'kayu'], lombok: ['kayu', 'toko', 'lele', 'padang'], banyuwangi: ['warung', 'toko', 'bakso', 'kayu'], banten: ['warung', 'toko', 'padang', 'bakso'] };
 // Puts one beside the road with its front `off` metres from the shoulder. Returns false where the ground is too uneven or taken; the caller then builds a plain stall.
 const shops = []; // [x, z, yaw, width, depth] of every warung placed so far
 // true inside a warung and on the ground in front of it, where nothing should grow

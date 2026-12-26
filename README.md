@@ -2,7 +2,7 @@
 
 ![A rider on a sport bike passes the Puncak Pass rest stop at dusk](docs/img/touring-fun.jpg)
 
-A free motorcycle touring game in the browser: twisty Indonesian roads in West Java, Subang and Bandung, Dieng, Jogja, Bromo, Baluran and Banyuwangi, Bali and Lombok, plus three circuits. Free roam, no goals.
+A free motorcycle touring game in the browser: twisty Indonesian roads in West Java, Tangerang and Citorek, Subang and Bandung, Dieng, Jogja, Bromo, Baluran and Banyuwangi, Bali and Lombok, plus three circuits. Free roam, no goals.
 
 Play it in the browser: https://vmasdani.my.id/touring-fun
 

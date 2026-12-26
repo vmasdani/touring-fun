@@ -12,6 +12,7 @@ import { gerbang } from './gerbang.js';
 import { PETAK } from './landmarks.js';
 import { kotaBawah } from './pandang.js';
 import { HENTI, tapal } from './tapal.js';
+import { banten, HENTI_BANTEN } from './banten.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), c3 = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const CAT = ['#c9a227', '#2f6b3a', '#2a5b94', '#b8b2a2', '#9c2f24', '#5e6b52', '#e4e0d4', '#d0702a'].map(c3), TERANG = ['#d8412f', '#f0b429', '#2a7fc4', '#2f9d6a', '#e8e4da', '#e2722c', '#8a4fb0'].map(c3), KURSI = ['#c22f28', '#2a66b0', '#2f8f56', '#e6e2d8'].map(c3), BUNGA = ['#d63a7a', '#f0b429', '#e8e4da', '#e2502c', '#b04fc0'].map(c3), SAYUR = ['#6fae3a', '#c8542a', '#e0b030', '#8fc060'].map(c3), BATU = c3('#8f887b'), KAYU = c3('#6e4d30');
 
@@ -142,7 +143,7 @@ const bali = (q) => batuan(q, 1600, [0.4, 0.38, 0.34], (e, n) => n > 330 || n < 
 // loose stones on the bare tops and in the craters; pale limestone among the hills of Gunungkidul
 const puing = (q, col, n = 1600) => { const st = q.st, r = q.r; for (let i = 0; i < n; i++) { const e = (r() - 0.5) * 2100, v = (r() - 0.5) * 2100; if ((st.wall?.(e, v) || 0) < 0.12) continue; const x = st.cx - e, z = st.cz + v; if (q.site.info(x, z) < 3 || q.site.lake(x, z, 2) || placeAt(x, z, 3)) continue; q.rock(x, z, 0.3 + r() ** 3 * 2.4, 0.3, col); } };
 const subang = (q) => puing(q, [0.62, 0.58, 0.5], 6000), dieng = (q) => puing(q, [0.34, 0.32, 0.3], 2500), jogja = (q) => { puing(q, [0.27, 0.25, 0.24], 3000); batuan(q, 1500, [0.92, 0.88, 0.78], (e, n) => e > 200 && n < 0); }, REGION = { subang, dieng, jogja, bromo, bali, lombok };
-export function rias(site) { const st = site.st; if (!REGION[st.id]) return; const q = new Rias(site); q.site.bareL ||= []; REGION[st.id](q); parkiran(q); if (st.id === 'jogja') kotaBawah(site); for (const p of PLACES) if (p.site === st && !p.id.startsWith('spbu')) { stop[p.id]?.(q, p); if (p.r || !(q.site.hutan(p.x, p.z) > 0.5)) q.basics(p); q.flush(); } q.flush(); q.sb.build(); }
+export function rias(site) { const st = site.st; if (!REGION[st.id]) return; const q = new Rias(site); q.site.bareL ||= []; REGION[st.id](q); parkiran(q); if (st.id === 'jogja') kotaBawah(site); for (const p of PLACES) if (p.site === st && !p.id.startsWith('spbu')) { const own = stop[p.id]?.(q, p) === false; /* false: the stop has everything itself */ if (!own && (p.r || !(q.site.hutan(p.x, p.z) > 0.5))) q.basics(p); q.flush(); } q.flush(); q.sb.build(); }
 // car parks at the landmarks: a gate at the entrance, cars and motorcycles in the bays, a few people
 function parkiran(q) {
   const st = q.st, r = q.r, W0 = q.site.world; for (const m of st.spots) { if (m.kind !== 'parkir') continue; const c = Math.cos(m.yaw), s = Math.sin(m.yaw), at = (a, b, t = 0) => { const x = m.x + c * a + s * b, z = m.z - s * a + c * b; return { x, z, y: m.y - 0.09, yaw: m.yaw + t }; };
@@ -152,6 +153,6 @@ function parkiran(q) {
       const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I); G.computeVertexNormals(); const o = new THREE.Mesh(G, (parkiran.m ||= new THREE.MeshStandardMaterial({ color: 0x3f4045, roughness: 0.95, side: THREE.DoubleSide }))); o.position.set(m.x, m.y, m.z); o.receiveShadow = true; q.site.root.add(o); } // the end of the lane follows the ground down to the road
     q.man(at(-4.4, 8.6), 0.4, 'idle'); q.man(at(4.6, 2), 2, 'text'); q.man(at(5.5, 2.6), -1.4, 'talk'); q.bare(m.x, m.z, 16); for (let b = 10; b < 26; b += 3) { const o = at(0, b); q.bare(o.x, o.z, 5); } for (const a of [-12, 12]) for (const b of [-9, 9]) { const o = at(a, b); q.bare(o.x, o.z, 6); } }
 }
-Object.assign(stop, HENTI); // the east tip of Java, see tapal.js
+Object.assign(stop, HENTI, HENTI_BANTEN); REGION.banten = banten; // the east tip of Java, see tapal.js; Tangerang and Citorek, see banten.js
 REGION.banyuwangi = (q) => { tapal(q); batuan(q, 900, [0.42, 0.39, 0.35], (e, n) => !st0(q, e, n)); puing(q, [0.4, 0.37, 0.33], 2500); }; const st0 = (q, e, n) => q.st.petak(e, n, 6) || q.st.sabana(e, n) > 0.2;
 void bentar; void shrine; void meru; void penjor; void lumbung; void letters; void gazebo; void nearestAny; void placeAt; void locate; void W; void Y; void H; void BATU;

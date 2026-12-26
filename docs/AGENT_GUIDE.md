@@ -77,7 +77,7 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 |---|---|
 | `id` * | Key used everywhere (`near`, `PORTS`, `TITIK`, saved state). The petrol station is named `ESPEBEU` plus the id with a capital. |
 | `name`, `isle` * | Name on the maps; the larger place shown with it. |
-| `cell` * | `[column, row]` of its 3 km cell. Used today: columns 0 to 3 in rows 0 and 1, and `[0, 2]`. |
+| `cell` * | `[column, row]` of its 3 km cell. Used today: columns 0 to 3 in rows 0 and 1, `[0, 2]` and `[2, 2]`. |
 | `kind` * | `'road'` or `'track'` (circuit). |
 | `route` * | `[e, n, corner radius]`, a closed line that must not cross itself. Circuits can use `pts` (a traced centre line) instead. |
 | `land(e, n)` * | Height of the natural ground. Helpers: `bump`, `n2` (noise), `smooth`, `terrace`, `cone`, `gunung`, `coast(dc)`, `caldera`, `karst`. |
@@ -94,6 +94,9 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 | `rice`, `tea`, `farm` | `(e, n) => 0 or 1`: fields. Their borders are bent by noise at the end of `sites.js`, so they do not follow your lines exactly. `undak: true` keeps the banks of rice terraces in grass. |
 | `sabana`, `ash`, `wall` | 0 to 1: dry grass, volcanic sand (rideable, no trees), bare rock. `sabana` alone gives the tall straw and scattered trees of Bekol; together with `ash` it is the short dry grass of Bromo. A region with `ash` must also define `sabana` and `wall`. |
 | `petak(e, n, m)`, `kecil(e, n)` | `petak`: a plot where nothing grows or stands (the power station). `kecil`: 0 to 1, smaller bluish trees on the slopes of a big mountain. |
+| `datar`, `kali(e, n)` | `datar: [[e0, e1, n0, n1]]`: land levelled to just below `DATAR` (8 m) after the road is cut in. `kali`: metres from the water of a canal; `prepare()` digs its bed, also under the road (a bridge has to be drawn there). The water is drawn by the region itself (`banten.js`). |
+| `lantai` | `[[e0, e1, n0, n1, kind]]`: paved ground beside the road that can be ridden onto without a step (streets of an estate, car parks). Only on `datar` land. `lantai()` in `terrain.js` gives the distance, `groundAt()` its height, `paved()` counts it as road; barriers and bend signs are left out where it meets the road. |
+| `beton(e, n)`, `tanah(e, n)`, `rumput` | `beton` 0 to 1: concrete road (only in a region that also has `hutan`, the shader variant is shared). `tanah` 0 to 1: bare red earth on slopes. `rumput`: brightness of the grass tufts on open ground (default 1.1). |
 | `lakes` | `[e, n, radius, colour]`. The basin is dug by `prepare()`. |
 | `gunung`, `cones` | `gunung: [[e, n, radius]]` marks real peaks of the land for the ground shader. `cones` are the far mountains painted on the horizon (`skyline()` in `site.js`). |
 | `vents`, `smoke` | Bare ground around a vent; a plume `[e, n, height, size]`. |
@@ -123,12 +126,12 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 ### Adding a region
 
 1. `sites.js`: append the entry at the **end** of `DEFS` (existing regions then keep their sample numbers) with a free `cell`.
-2. `terrain.js`, last lines: add the id to the chain `C` and raise the loop bound that is written as a number; add extra pairs for links outside the chain; add harbours to `PORTS` in both directions.
+2. `terrain.js`, last lines: add the id to the chain `C`, or, for a region off the chain, an extra pair for its own side and a `spur(null, 'puncak', ...)` line for the main map; add harbours to `PORTS` in both directions.
 3. Neighbours: add a `near.<new id>` point in their definitions.
 4. `dunia.js`: a `TITIK` entry (longitude, latitude, label side) and, for a ferry, a `LAUT` entry keyed by the two ids in alphabetical order. Check the map screen for overlapping labels.
 5. Tables keyed by region id: `rias.js` (`REGION` and `stop`; without a `REGION` entry `rias()` returns early), `toko.js` (`LOCAL`), `suasana.js` (`WOODS`, `BUSY`), the ship name in `harbour.js`. Search for `'bromo'` to find others.
 6. `main.js`: colours of the area map (`siteMap`), sea side of the minimap. `index.html`: the number of columns of `#isle` (one button per area).
-7. New landmark kinds go into `LANDMARKS` in `landmarks.js`. A `marks` kind without an entry there stops the game from loading. Larger sets can live in a file of their own, as `paiton.js` and `tapal.js` do.
+7. New landmark kinds go into `LANDMARKS` in `landmarks.js`. A `marks` kind without an entry there stops the game from loading. Larger sets can live in a file of their own, as `paiton.js`, `tapal.js` and `banten.js` do.
 8. Texts: `README.md` and `DEVELOPER_NOTES.md` name the regions and their number.
 9. Run the checklist above, then ride every link once in both directions and check that it arrives in the right area.
 
@@ -206,6 +209,14 @@ Small one-file fixes do not need any of this.
 - A raycast in a probe must skip meshes that are not shown: every ground tile keeps its coarse versions in the scene, hidden.
 - Many statements share one long line. A `//` comment added in the middle of such a line removes the rest of it: use `/* */` there. `node --check` reports it as an error many lines later.
 - A new bike needs a row in `SISI` (`samping.js`): inner side, bottom and middle of the side panniers. In bike space +x is the left side, the exhaust is on the right (up to x = -0.30 at y = 0.5 on the sport bikes), the rider's heels reach back to z = -0.45, and at the Racing lean (`maxLean`, up to 0.93) a point is above the road only when y / x > tan(lean).
+- A route with many hairpins gets shorter when it is smoothed, and `siteLine()` then scales the whole line back up to its old length: every place, canal and street moves by up to 25 m. Divide the route by that factor in the definition (see `banten`) and check a few road samples against the coordinates you typed.
+- For a mountain road the easiest land formula is a height per route point: `tinggi2` in `sites.js` blends the heights of the route points, the points between them and extra points beside the road (`TEPI`). Smoothing of the road height reaches about 100 m, so a road that must be exactly level (next to `lantai`) needs level control heights 100 m further.
+- `VegList.build()` gives a mesh without a useful bounding sphere. `site.add(mesh, far)` then hides it for good, without a warning. Set `geometry.boundingSphere` by hand (`kebun()` in `banten.js`).
+- `site.gerak`: a list of functions `(dt, camera)` called every frame while the region is shown (moving aircraft, clouds).
+- A stop function in `rias.js` that returns `false` gets none of the usual tables, carts and pots.
+- The name on the signs of a side road comes from `tujuan(L)` in `terrain.js`; the link from `banten` to the main map says Sukabumi there, because it comes out on that coast.
+- Riding away from the road in a probe: `__g.put()` near the point, then set `P.x`, `P.z`, `P.yaw` and `P.y = T.groundAt(x, z)`; `__g.G.auto = () => ({ x, g, b })` replaces the rider's input. A list of points to steer to finds steps, walls and gaps in a paved street in a second.
+- In Git Bash on Windows `sed -i` turns CRLF files into LF. Restore the endings afterwards, or edit with Python and `newline=''`.
 - The petrol station name is built from the region id; one special case for Bandung is written into `terrain.js`.
 
 ## 9. Keeping this guide
