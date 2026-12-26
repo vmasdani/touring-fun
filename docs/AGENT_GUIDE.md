@@ -41,6 +41,9 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Sound | `sound.js` (engine), `suasana.js` (sounds of the place), `musik.js`, `../audio.js` |
 | Modes | `race.js`, `foto.js`, `bantu.js` (auto steer), `net.js` and `teman.js` (online) |
 | Rider extras | luggage on the tail: `boks.js` (choices, menu table, top box) and `tas.js` (soft bags), option `boks`; at the sides: `samping.js` (panniers and rack), option `samping`; both fitted by `fitBox` in `main.js` |
+| Texts and languages | `bahasa.js` (dictionary `KAMUS` keyed by the Indonesian text, `t()`, `tulis()`, `simpul()`, `atribut()`), `tombol.js` (button prompts), `kontrol.js` (controls page `#kontrol`) |
+| Number plates | `../plat.js` (`PLAT`: one row per bike), drawn by `pelat()` in `main.js` and as one instanced mesh in `../fleet.js` |
+| Plain of Banten | `banten.js` (Kota Sutera, Cadas-Kukun, Grand Batavia, airport), `orang.js` (people kinds 4 and 5, made from the four models) |
 | Shared building blocks | `../road.js` (`noise`, `smooth`, `lerp`, `rng`), `../props.js` (houses, poles, rails), `../veg.js` (plant cards), `../world.js` (base sky, light, materials), `kolam.js` (instance pools) |
 
 ## 3. Coordinates, units and numbers
@@ -107,6 +110,9 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 | `shops` | `['spbu' or 'mart', [e, n], side]`. |
 | `signs` | `[text, [e, n], side, shift in samples, { style, pad, col, off }]`: standing letters. |
 | `jalan` | `[street name, [e, n], 1 or -1]`: road-name signs. |
+| `belah` | `[[n from, n to]]` (banten): the route road there is 8 m wide each side with a median in its middle (`MED`, `MED_W` in `terrain.js`). Traffic, collisions and auto steer respect it without more code. `punggung()` lifts the wide road's edges to the paved ground beside it. |
+| `ayun` | `[scale, start, points]`: holds the sway of the road still when the route before it gets shorter or longer. Without it a change in the plain moves every bend in the mountains by metres. |
+| `petak` | Called with a margin: above 2 it means no houses and bushes, below that no grass either. |
 | `bentar`, `penjor` | Bali: split gates across the road at these points; bamboo poles in villages. |
 | Circuits | `len`, `hw` (half width), `bias`, `start`, `pit`, `pitSide`, `plain`, `roof`, `seaN`, `note`. |
 
@@ -187,6 +193,8 @@ The user wants big build work done by subagents (model `opus`), planned and merg
 5. Because lines are long, two agents that edit the same line always conflict. Ask them to add new lines or functions in shared files instead of editing inside existing lines, and to list every existing line they changed.
 6. Agents do not commit, push or deploy. The main session merges: the first agent's work with `git diff > x.patch` in its worktree and `git apply x.patch` in the main folder; the next ones file by file. A file only they changed is copied. A file both changed is merged with `python tools/gabung.py <file> <base> <their file>`, which merges long lines word by word; take the base with `git cat-file --filters HEAD:<path>`. Then `node --check` every file, the road check against the baseline, the crossings between the areas that were touched, and the pictures again in the merged copy. Only then report to the user.
 7. Ask every agent to end its report with what a guide would have saved it, and put that into this file.
+8. Give every agent its own port and its own temp folder, and tell it to check that the port is free first: on Windows two servers can listen on one port without an error, and the other agent is then served the wrong files. A server is stopped by the process id noted when it was started, never by a search for the port or the program name.
+9. Tell the agents not to edit this guide; their notes come in their reports and the main session writes them in at the merge. Otherwise every merge conflicts here.
 
 Small one-file fixes do not need any of this.
 
@@ -229,12 +237,27 @@ Small one-file fixes do not need any of this.
 - The name on the signs of a side road comes from `tujuan(L)` in `terrain.js`; the link from `banten` to the main map says Sukabumi there, because it comes out on that coast.
 - Riding away from the road in a probe: `__g.put()` near the point, then set `P.x`, `P.z`, `P.yaw` and `P.y = T.groundAt(x, z)`; `__g.G.auto = () => ({ x, g, b })` replaces the rider's input. A list of points to steer to finds steps, walls and gaps in a paved street in a second.
 - In Git Bash on Windows `sed -i` turns CRLF files into LF. Restore the endings afterwards, or edit with Python and `newline=''`.
-- The menu column has about 24 px left before `Berangkat` drops below the screen at 1280x720 (with a variation row open); a new row costs about 33 px. `choice()` in `main.js` needs an element `<id>2` for the variations, also when a row has none. A stored option that changes its meaning is migrated where it is read (`LAMA` in `samping.js`).
+- A new row in the menu column costs about 33 px (see the note on the start menu's height below). `choice()` in `main.js` needs an element `<id>2` for the variations, also when a row has none. A stored option that changes its meaning is migrated where it is read (`LAMA` in `samping.js`).
 - The race opponents ride the player's bike data (`B.top`, `B.acc`) along `racingLine()`. The level (`TINGKAT` in `race.js`) scales their speeds by one factor and their acceleration by its square, so the lap time grows by 1 / factor on every bike and circuit; the corner speed alone is not enough, because the straights are limited by `B.top`.
 - The opponents' pace depends on the player (`gap` in `Race.update`): with the player 160 m or more behind, their laps are 5 to 13 % longer than with the player beside or ahead of them. Compare lap times only with the player in the same place.
 - Lap times of the field need no riding: `new Race()` from `race.js`, `begin(...)`, then `update(1 / 60, { s, d: 60, v: 0 })` in a loop.
 - The petrol station name is built from the region id; one special case for Bandung is written into `terrain.js`.
 
+- Every text a player reads goes through `bahasa.js`. Indonesian is the source and the key: write the Indonesian text in the code and add `'Indonesian': 'English'` to `KAMUS`. Set a text with `tulis(el, x)`, make a text node with `simpul(x)`, an attribute with `atribut(el, name, x)`; `x` is a string, `['text with {0}', value]` or a function. Never `textContent =` for such a text, or it stays in the old language after a switch. Static text in `index.html` is found by itself if its exact text is a key. Place names are not translated.
+- A new screen needs: its id in the list in `show()` and the first button in `first` there; a branch for `Escape` in `press()`; and, if it scrolls, the rule in `move()` that the controls page uses (up and down scroll, left and right walk the buttons).
+- The start menu now ends at 603 px of 720 (645 with the second button row); the key list moved to the controls page (`kontrol.js`, table `ISI`). A gamepad cell of two entries there holds type A and type B; both are in the page and the body class `pad-b` shows one.
+- Gamepad while riding (`input()` in `main.js`): X and B are the turn signals, LB puts the bike back on the road, RB is the horn, A accepts a prompt, Y the camera. Type A (`opt.pad === 'a'`): triggers are throttle and brake, the right stick looks. Type B: the right stick is throttle (up) and brake (down), no stick turns the camera, LT looks left, RT right, both back. Photo mode has its own state (`'foto'`) and its own buttons in `foto.js`.
+- Number plates: `PLAT` in `plat.js` holds height, z, lean and scale of the rear plate per bike; a new bike needs a row, found with close pictures from behind, from the side and at an angle. The Super Cub model has a plate baked into its texture, which ours covers (scale 1.15). Fleet plates are one instanced mesh, drawn for motorcycles nearer than 36 m.
+- Kota Sutera is typed with its boulevard at e = -620 and moved as a whole by `GESER` in `sites.js` (`geser()` in `banten.js` wraps the context `C`). Code of the estate must place everything through `C` and take its numbers from the typed frame; the kerbs of the boulevard follow the built road, so the route must move by the same number.
+- `PETAK2` rectangles keep chance trees and houses out. When a built area grows, grow its rectangle too, or trees stand in the streets.
+- The plot of the house with more detail in Blossomville is one constant (`HUNI` in `banten.js`). No house carries a number or a name.
+- `site.add(mesh, far)` measures the distance from the rider, not the camera, and ignores the mesh's rotation. `lihat:` in `banyak.py` leaves the rider on the road, so people, parked motorcycles and small meshes more than about 150 m from the road are missing in such a picture: put the rider near the camera.
+- With `G.manual = true` nothing is redrawn until `__g.draw()` is called.
+- People models `h1` to `h4` are all men. Kinds 4 (woman with headscarf) and 5 (older man in batik) come from `orang.js`. A sixth value in a `stand` row picks the kind; `C.orang` does not pass it on, so push to `site.stand`.
+- Sitting people: the clip `sit` puts the hips 0.45 m high; the chair `w_kursi` (fleet type, faces +z) has its seat there.
+- Frame times of two versions on a busy machine: open both in two tabs of one browser and measure in turns. Separate runs differed by up to a factor of three.
+- A steering probe that turns a corner of a 6 m street at 7 m/s hits the houses: slow to about 2 m/s near each steering point.
+- `rtk` shortens command output and breaks `grep` patterns with braces such as `.{0,80}`; use a small Python search.
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

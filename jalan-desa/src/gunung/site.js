@@ -4,7 +4,7 @@ import { hook, tex, shared } from '../world.js';
 import { VegList, vegU } from '../veg.js';
 import { Props } from '../props.js';
 import { rng, noise, smooth, lerp } from '../road.js';
-import { SITES, SGRID, SH, DS, X, Z, Y, H, K, W, BAR, ZN, VIL, WLIM, PLACES, pos, head, elev, halfW, grade, terr, groundAt, locate, wrap, placeAt, SPURS, TUN, TLEN, SHW, spurAt, spurTop, spurRoof, placeName, parentOf, lantai, tujuan } from './terrain.js';
+import { SITES, SGRID, SH, DS, X, Z, Y, H, K, W, BAR, ZN, VIL, WLIM, PLACES, pos, head, elev, halfW, grade, terr, groundAt, locate, wrap, placeAt, SPURS, TUN, TLEN, SHW, spurAt, spurTop, spurRoof, placeName, parentOf, lantai, punggung, tujuan } from './terrain.js';
 import { trunks, solids, tkey, roadMat, groundMat, tone, sandTone, gazebo, roadMatHutan } from './world.js';
 import { buildHarbour } from './harbour.js';
 import { LANDMARKS, Geo, stoneMesh, bentar, penjor, lumbung, sasak, langgar, shrine } from './landmarks.js';
@@ -84,7 +84,8 @@ export class Site {
   gravel(i, x, z) { if (i < 0) return 0; const l = locate(x, z); if (!l) return 0; let k = 0; for (const j of [-14, -7, 0, 7]) k = Math.max(k, K[wrap(l.i + j)] * Math.sign(-l.d) * -1); const a = Math.abs(l.d) - this.st.hw; return smooth(0.007, 0.013, k) * smooth(3, 4.5, a) * (1 - smooth(13, 15, a)); } // gravel traps on the outside of bends
   // ---------- road ----------
   ribbon(cols, mat, y, extra) { const st = this.st, S = 100; for (let i0 = st.b; i0 < st.b + st.n; i0 += S) { const P = [], Nn = [], U = [], A = [], Kk = [], I = [], v = v3(), n = Math.min(S, st.b + st.n - i0); let nc = 0; for (let q = 0; q <= n; q++) { const i = wrap(i0 + q), s = i * DS, g = grade(s), D = cols(i); nc = D.length; D.forEach((d, j) => { pos(s, d, y(i, d, j, nc), v); P.push(v.x - st.cx, v.y, v.z - st.cz); Nn.push(-Math.sin(H[i]) * g, 1, -Math.cos(H[i]) * g); const u = (i0 + q - st.b) * DS; U.push(d / 3.4, u / 3.4); const [a, k] = extra(i, d, u); A.push(...a); Kk.push(...k); }); if (q) for (let j = 0; j < nc - 1; j++) { const a = (q - 1) * nc + j, b = a + nc; I.push(a, a + 1, b, b, a + 1, b + 1); } } const m = new THREE.Mesh(geo({ position: [P, 3], normal: [Nn, 3], uv: [U, 2], aR: [A, 4], aK: [Kk, 4] }, I), mat); m.position.set(st.cx, 0, st.cz); m.receiveShadow = true; this.add(m); } }
-  road() { const st = this.st; this.ribbon((i) => { const h = W[i], e = h + SH; return [-e - 1.5, -e, -h, -h / 2, 0, h / 2, h, e, e + 1.5]; }, st.hutan ? roadMatHutan() : roadMat(), (i, d, j, n) => (j === 0 || j === n - 1 ? -0.62 : -0.012 * Math.abs(d)), (i, d, u) => [[d, u, W[i], smooth(0.006, 0.012, Math.abs(K[i]))], [this.hutan(X[i], Z[i]), st.beton?.(...this.en(X[i], Z[i])) || 0, 0, 0]]); void st; }
+  road() { const st = this.st; this.ribbon((i) => { const h = W[i], e = h + SH; return [-e - 1.5, -e, -h, -h / 2, 0, h / 2, h, e, e + 1.5]; }, st.hutan ? roadMatHutan() : roadMat(), (i, d, j, n) => (j === 0 || j === n - 1 ? -0.62 : -punggung(st, W[i]) * Math.abs(d)), (i, d, u) => [[d, u, W[i], smooth(0.006, 0.012, Math.abs(K[i]))], [this.hutan(X[i], Z[i]), st.beton?.(...this.en(X[i], Z[i])) || 0, st.blok?.(...this.en(X[i], Z[i])) || 0, this.rapat(i, d)]]); void st; }
+  rapat(i, d) { if (!this.st.lantai || !d) return 0; const p = pos(i * DS, d + Math.sign(d) * (W[i] + SH + 1 - Math.abs(d))); return lantai(this.st, p.x, p.z) < 0 ? 1 : 0; } // 1 where paved ground lies against this side of the road: no edge line and no strip of earth there
   // ---------- barriers, kerbs, chevrons ----------
   sides() {
     const st = this.st, S = 100, end = st.b + st.n, wood = st.houses === 'bali' || st.houses === 'sasak'; let P;

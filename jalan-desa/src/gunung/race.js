@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { K, DS, pos, wrap } from './terrain.js';
 import { racingLine } from './site.js';
+import { bahasa, koma } from './bahasa.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), NAMES = ['Raka', 'Dimas', 'Bagus', 'Wahyu', 'Gilang', 'Fajar', 'Yoga'], SUITS = ['#1446a8', '#f0b400', '#1d7a3a', '#e8590c', '#e9e9e4', '#6a2c91', '#0f8f9a'], HELMS = ['#f2f3f1', '#101113', '#f0b400', '#1446a8', '#b5120f', '#f2f3f1', '#1d7a3a'], SEC = 8;
 // Levels of the opponents: label and pace. Speeds scale with the pace and accelerations with its square, so a lap takes 1 / pace of the time at 'sulit' for every bike and circuit.
 export const TINGKAT = { mudah: ['Mudah', 0.873], sedang: ['Sedang', 0.935], sulit: ['Sulit', 1] };
-export const time = (t) => (t == null || !isFinite(t) ? '--' : Math.floor(t / 60) + '.' + (t % 60).toFixed(2).padStart(5, '0').replace('.', ','));
+export const time = (t) => (t == null || !isFinite(t) ? '--' : Math.floor(t / 60) + (bahasa === 'en' ? ':' : '.') + koma((t % 60).toFixed(2).padStart(5, '0')));
 export class Race {
   constructor() { this.mode = null; this.list = []; this.phase = 'idle'; }
   get on() { return this.mode !== null; }

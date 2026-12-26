@@ -3,7 +3,7 @@
 // Knows nothing about drawing: main.js calls ride() while riding and rest() otherwise, reads why(), count(), left() and riders, and gets change() and end(reason) back.
 const VERSION = '1', SEND = 195, STILL = 2000, AWAY = 60000, PING = 100000, DAY = 30 * 60000, WAITS = [5000, 20000, 60000, 300000], GIVEUP = 4, TICK = 8; // ms; DAY: online time per player per UTC day; GIVEUP: attempts of a page that never reached a server (there may be none on this site)
 const LOCAL = /^(localhost|.*\.localhost|.*\.local|127\..*|10\..*|192\.168\..*|169\.254\..*|172\.(1[6-9]|2\d|3[01])\..*|0\.0\.0\.0|\[.*\]|)$/, today = () => new Date().toISOString().slice(0, 10), wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-// why online mode cannot be chosen, and why it ended
+// (texts with values are lists for t() in bahasa.js) why online mode cannot be chosen, and why it ended
 const WHY = { lokal: 'Online tidak tersedia di versi lokal', tunggu: 'Menghubungkan…', putus: 'Server online tidak terjangkau', kuota: 'Kuota server hari ini habis', jatah: 'Jatah online hari ini habis', ver: 'Muat ulang halaman untuk versi terbaru' };
 const END = { time: 'Waktu sesi online habis', jatah: WHY.jatah, quota: WHY.kuota, idle: 'Terlalu lama tidak bergerak', rate: 'Server mengakhiri sesi online', lost: 'Koneksi ke server terputus', away: 'Lebih dari 1 menit tidak berkendara' };
 // ?mp=<ws url> wins; a local copy of the game has no server; otherwise the server is on the host of the page
@@ -62,7 +62,7 @@ export class Net {
   add(id, look) { if (!(id > 0 && id < 256)) return; const r = this.riders.get(id); look = look && typeof look === 'object' ? look : {}; if (r) r.look = look; else this.riders.set(id, { id, look, S: [] }); }
 
   // ---------- rules ----------
-  full() { return `Online penuh (${this.n?.on ?? 0}/${this.n?.max ?? 0})`; }
+  full() { return ['Online penuh ({0}/{1})', this.n?.on ?? 0, this.n?.max ?? 0]; }
 
   // the reason why online cannot be chosen now, or ''
   why() {
@@ -70,7 +70,7 @@ export class Net {
     if (this.shut === today()) return WHY.kuota; if (this.dayLeft() <= 0) return WHY.jatah; return this.mode === 'off' && this.n && this.n.on >= this.n.max ? this.full() : '';
   }
 
-  count() { return this.n ? `${this.n.n} pemain sedang main, ${this.n.on} online` : ''; }
+  count() { return this.n ? ['{0} pemain sedang main, {1} online', this.n.n, this.n.on] : ''; }
 
   dayLeft() { const u = this.store.get('mp', null); return DAY - (u?.d === today() ? +u.ms || 0 : 0) - this.pend; }
 

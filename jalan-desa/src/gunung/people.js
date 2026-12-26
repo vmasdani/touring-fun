@@ -1,11 +1,12 @@
 // Animated people: instanced meshes skinned on the graphics card from a baked table of bone matrices (motion-captured clips).
 import * as THREE from 'three';
-import { loadModel } from '../fleet.js';
+import { loadModel, material } from '../fleet.js';
+import { TURUNAN } from './orang.js';
 import { PLACES, M, DS, ZN, VIL, CITY, DK, SH, pos, head, halfW, groundAt, locate, wrap, mod, crossing } from './terrain.js';
 const DIR = 'assets/models/', MAX = 40, SKIN = `
 attribute vec4 skinIndex, skinWeight, aA; uniform highp sampler2D uPal;
 mat4 pB(float b, float r) { ivec2 p = ivec2(int(b + .5) * 3, int(r + .5)); vec4 x = texelFetch(uPal, p, 0), y = texelFetch(uPal, p + ivec2(1, 0), 0), z = texelFetch(uPal, p + ivec2(2, 0), 0); return mat4(x.x, y.x, z.x, 0., x.y, y.y, z.y, 0., x.z, y.z, z.z, 0., x.w, y.w, z.w, 1.); }
-mat4 pS() { float f = floor(aA.z), u = aA.z - f, a = aA.x + mod(f, aA.y), b = aA.x + mod(f + 1., aA.y); mat4 m = mat4(0.); for (int i = 0; i < 4; i++) { float w = skinWeight[i]; if (w > 0.) m += w * ((1. - u) * pB(skinIndex[i], a) + u * pB(skinIndex[i], b)); } return m; }`;
+mat4 pS() { float f = floor(aA.z), u = aA.z - f, a = aA.x + min(f, aA.y - 1.), b = f + 1.5 > aA.y ? aA.x : a + 1.; /* no mod(): on some cards mod(60., 60.) is 60. and the last clip then reads past the table */ mat4 m = mat4(0.); for (int i = 0; i < 4; i++) { float w = skinWeight[i]; if (w > 0.) m += w * ((1. - u) * pB(skinIndex[i], a) + u * pB(skinIndex[i], b)); } return m; }`;
 // aA = first row, number of frames, current frame
 function skinned(m, pal, key) {
   const base = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { base?.call(m, s, r); s.uniforms.uPal = { value: pal }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + SKIN).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal = mat3(pS()) * objectNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = (pS() * vec4(position, 1.)).xyz;'); };
@@ -23,10 +24,11 @@ export class People {
   constructor(scene) { this.scene = scene; this.list = []; this.t = 0; }
   async load() {
     const [meta, bin] = await Promise.all([fetch(DIR + 'people.json').then((r) => r.json()), fetch(DIR + 'people.bin').then((r) => r.arrayBuffer())]); this.clips = meta.clips; const n = meta.bones * 12 * meta.rows, { data, rows } = seated(new Float32Array(bin), meta, n), n1 = meta.bones * 12 * rows;
+    const asal = [], rakit = (L, mat, pal) => L.map((geo) => { geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3)); geo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage)); const q = new THREE.InstancedMesh(geo, mat, MAX); q.customDepthMaterial = skinned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), pal, 'people-depth'); q.castShadow = true; q.frustumCulled = false; q.count = 0; this.scene.add(q); return q; });
     this.kinds = await Promise.all([0, 1, 2, 3].map(async (i) => {
-      const pal = new THREE.DataTexture(data.subarray(i * n1, (i + 1) * n1), meta.bones * 3, rows, THREE.RGBAFormat, THREE.FloatType); pal.needsUpdate = true; const g = await loadModel('h' + (i + 1)); skinned(g.mat, pal, 'people');
-      return g.L.slice(0, 2).map((geo) => { geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3)); geo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage)); const q = new THREE.InstancedMesh(geo, g.mat, MAX); q.customDepthMaterial = skinned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), pal, 'people-depth'); q.castShadow = true; q.frustumCulled = false; q.count = 0; this.scene.add(q); return q; });
+      const pal = new THREE.DataTexture(data.subarray(i * n1, (i + 1) * n1), meta.bones * 3, rows, THREE.RGBAFormat, THREE.FloatType); pal.needsUpdate = true; const g = await loadModel('h' + (i + 1)); asal[i] = { L: g.L.slice(0, 2), map: g.mat.map, side: g.size.front, pal }; skinned(g.mat, pal, 'people'); return rakit(asal[i].L, g.mat, pal);
     }));
+    for (const { dari, geo, peta } of TURUNAN) { const a = asal[dari]; this.kinds.push(rakit(a.L.map(geo), skinned(material(peta(a.map), a.side), a.pal, 'people'), a.pal)); } // kinds 4 (ibu) and 5 (bapak), never picked by chance
   }
   // takes over the standing figures of the world and adds walkers on the shoulders
   populate(world) {
@@ -45,10 +47,10 @@ export class People {
     for (const [x, z, yaw, clip] of world.kota?.stand || []) add({ x, z, yaw, clip, far: 80 }); // guests of PIK, only drawn when near
     for (const o of this.list) o.y = groundAt(o.x, o.z);
   }
-  // people of a region: stand = [[x, z, yaw, clip, height above the ground]], the last three may be left out; walks = [[s0, s1, side]]
+  // people of a region: stand = [[x, z, yaw, clip, height above the ground, model (0 to 3, 4 a middle-aged woman, 5 a middle-aged man)]], the last four may be left out; walks = [[s0, s1, side]]
   visit(st, stand, walks) {
     this.list = this.list.filter((o) => !o.site); if (!st) return; let h = 11; const r = () => (h = (h * 16807) % 2147483647) / 2147483647, add = (o) => this.list.push({ site: st, f: r() * 200, rate: 0.92 + r() * 0.16, kind: Math.floor(r() * 4), ...o });
-    for (const [x, z, yaw, clip, up] of stand) { if (clip) { add({ x, z, y: groundAt(x, z) + (up || 0), yaw, clip }); continue; } const l = locate(x, z); add({ x, z, y: groundAt(x, z), yaw: (l ? head(l.s) - (l.d > 0 ? -1 : 1) * (Math.PI / 2) : 0) + (r() - 0.5) * 1.6, clip: ['idle', 'text', 'talk', 'breathe', 'listen'][Math.floor(r() * 5)] }); }
+    for (const [x, z, yaw, clip, up, kind] of stand) { if (clip) { add({ x, z, y: groundAt(x, z) + (up || 0), yaw, clip, ...(kind === undefined ? {} : { kind }) }); continue; } const l = locate(x, z); add({ x, z, y: groundAt(x, z), yaw: (l ? head(l.s) - (l.d > 0 ? -1 : 1) * (Math.PI / 2) : 0) + (r() - 0.5) * 1.6, clip: ['idle', 'text', 'talk', 'breathe', 'listen'][Math.floor(r() * 5)] }); }
     for (const [s0, s1, side] of walks) { const clip = r() < 0.5 ? 'walk1' : 'walk2', dir = r() < 0.5 ? 1 : -1, s = s0 + r() * (s1 - s0); add({ walk: clip, clip, s0, s1, side, dir, s, off: 0, yaw: head(s) + (dir < 0 ? Math.PI : 0), x: 0, z: 0, y: 0 }); }
   }
   update(dt, P) {

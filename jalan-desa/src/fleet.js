@@ -1,6 +1,7 @@
 // Loads the baked vehicle and character models and draws them instanced, with two detail levels, contact shadows and lamps.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { platGeo, platMat, platMatrix } from './plat.js';
 // tail = [x, y] of a rear lamp, lamp = [x, y] of a headlamp
 export const TYPES = {
   avanza: { tail: [0.5, 0.92], lamp: [0.65, 0.78], tint: 1 }, mikrolet: { tail: [0.76, 1.08], lamp: [0.6, 0.78] }, pajero: { tail: [0.8, 1.0], lamp: [0.68, 0.9] }, bus: { tail: [1.08, 1.35], lamp: [0.95, 0.75] },
@@ -9,6 +10,7 @@ export const TYPES = {
   truk_lct95: { tail: [0.75, 0.59], lamp: [0.88, 0.82] }, truk_lct07: { tail: [0.76, 0.61], lamp: [0.77, 0.91] }, truk_dump: { tail: [0.95, 1.0], lamp: [0.95, 0.8] },
   m_cub: { moto: 1, tail: [0, 0.62], lamp: [0, 0.93] }, m_ola: { moto: 1, tail: [0, 0.72], lamp: [0, 0.98] }, m_nmax: { moto: 1, tail: [0, 0.75], lamp: [0, 0.8] }, m_vino: { moto: 1, tail: [0, 0.54], lamp: [0, 0.83] }, m_pulsar: { moto: 1, tail: [0, 0.95], lamp: [0, 0.95] },
   o1: { still: 1 }, o2: { still: 1 }, o3: { still: 1 }, o4: { still: 1 }, bensin: { still: 1 },
+  w_kursi: { still: 1 }, // plastic garden chair, faces +z, seat 0.45 m high
   w_warung: { still: 1, big: 1 }, w_kayu: { still: 1, big: 1 }, w_toko: { still: 1, big: 1 }, w_padang: { still: 1, big: 1 }, w_bakso: { still: 1, big: 1 }, w_lele: { still: 1, big: 1 },
 };
 const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), DIR = 'assets/models/', MAX = 40;
@@ -32,9 +34,10 @@ export class Fleet {
   constructor(scene) { this.scene = scene; this.T = {}; this.lod = 42; }
   async load(tick) {
     await Promise.all(Object.keys(TYPES).map(async (n) => {
-      const m = await loadModel(n, TYPES[n].tex), t = (this.T[n] = { ...TYPES[n], ...m.size, name: n, meshes: [] });
+      const m = await loadModel(n, TYPES[n].tex), t = (this.T[n] = { ...TYPES[n], ...m.size, name: n, meshes: [] }); if (t.moto) t.plat = platMatrix(n.replace(/^m_|_s$/g, ''));
       m.L.slice(0, 2).forEach((g) => { g.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3)); g.setAttribute('aSpin', new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1)); const q = new THREE.InstancedMesh(g, m.mat, MAX); q.castShadow = true; q.receiveShadow = false; q.frustumCulled = false; q.count = 0; this.scene.add(q); t.meshes.push(q); }); if (!t.still) t.tiny = this.small(m, t); if (t.moto && !n.endsWith('_s')) this.bare(m, t); tick();
     }));
+    this.pl = new THREE.InstancedMesh(platGeo(), platMat(), 96); this.pl.frustumCulled = false; this.pl.count = 0; this.scene.add(this.pl); // number plates of the motorcycles near the camera, all in one draw
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), im = g.createImageData(128, 128);
     for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const f = (v) => { const u = Math.abs(v / 63.5 - 1); return 1 - Math.min(1, Math.max(0, (u - 0.55) / 0.45)); }, a = f(x) * f(y); im.data[(y * 128 + x) * 4 + 3] = 255 * a * a * (3 - 2 * a); } g.putImageData(im, 0, 0);
     this.blob = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), color: 0, transparent: true, opacity: 0.72, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 400); this.blob.frustumCulled = false; this.blob.renderOrder = 1; this.scene.add(this.blob);
@@ -60,7 +63,7 @@ export class Fleet {
     const V = [...C.values()], h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(V.flatMap((v) => v.p.map((q) => q / v.n)), 3)); h.setAttribute('color', new THREE.Float32BufferAttribute(V.flatMap((v) => v.c.map((q) => q / v.n)), 3)); h.setIndex(O); h.computeVertexNormals();
     const q = new THREE.InstancedMesh(h, (this.plain ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide })), MAX); if (t.tint) q.setColorAt(0, col.set(0xffffff)); q.frustumCulled = false; q.count = 0; this.scene.add(q); t.meshes.push(q); return q;
   }
-  begin(cam, fwd) { for (const k in this.T) for (const m of this.T[k].meshes) m.count = 0; this.nb = this.ng = 0; this.cam = cam; this.fwd = fwd; }
+  begin(cam, fwd) { for (const k in this.T) for (const m of this.T[k].meshes) m.count = 0; this.nb = this.ng = this.np = 0; this.cam = cam; this.fwd = fwd; }
   lampAt(m, x, y, z, size, r, g, b, a) { if (this.ng >= 400 || a <= 0.01) return; _v.set(x, y, z).applyMatrix4(m); const i = this.ng++ * 4, P = this.gp.array, C = this.gc.array; P[i] = _v.x; P[i + 1] = _v.y; P[i + 2] = _v.z; P[i + 3] = size; C[i] = r; C[i + 1] = g; C[i + 2] = b; C[i + 3] = a; }
   shadow(m, w, l) { if (this.nb >= 400) return; _m.makeScale(w, 1, l).setPosition(0, 0.035, 0); _m.premultiply(m); this.blob.setMatrixAt(this.nb++, _m); }
   // o: { brake, lamp, tint, sein, day }
@@ -68,11 +71,12 @@ export class Fleet {
     if (o.parked && type[0] === 'm' && this.T['parkir_' + type.replace(/_s$/, '')]) { type = 'parkir_' + type.replace(/_s$/, ''); m = _p.multiplyMatrices(m, LEAN); } // on its side stand
     const t = this.T[type], e = m.elements, dx = e[12] - this.cam.x, dz = e[14] - this.cam.z, D = Math.hypot(dx, dz), front = dx * this.fwd.x + dz * this.fwd.z; if (front < -22 || D > 900) return; if (t.still && D > (t.big ? 420 : 260)) return;
     const lod = D < (o.parked && !t.still ? (t.moto ? 11 : 17) : t.moto ? this.lod * 0.7 : t.big ? 38 : t.still ? 18 : this.lod) ? 0 : t.tiny ? (D < (t.moto ? 62 : 95) ? t.meshes.length - 2 : t.meshes.length - 1) : t.meshes.length - 1, q = t.meshes[lod]; if (o.parked && t.moto && D > 210) return; if (q.count < MAX && q === t.tiny) { q.setMatrixAt(q.count, m); if (t.tint) { q.setColorAt(q.count, _c.set(o.tint ?? 0xffffff)); q.instanceColor.needsUpdate = true; } q.count++; } else if (q.count < MAX) { q.setMatrixAt(q.count, m); { const a = q.geometry.attributes.aSpin, r = o.roll || 0; if (a.array[q.count] !== r) { a.array[q.count] = r; a.needsUpdate = true; } } if (t.tint) { _c.set(o.tint ?? 0xffffff); const a = q.geometry.attributes.aTint; a.setXYZ(q.count, _c.r, _c.g, _c.b); a.needsUpdate = true; } q.count++; }
+    if (t.plat && D < 36 && this.np < 96) this.pl.setMatrixAt(this.np++, _m.multiplyMatrices(m, t.plat));
     if (D < 170 && !t.big) this.shadow(m, t.still ? t.w * 1.3 : t.moto ? 0.75 : t.w * 1.12, t.still ? t.l * 1.4 : t.l * (t.moto ? 1.08 : 1.1)); if (!t.tail || o.parked) return;
     const towards = e[8] * dx + e[10] * dz, b = o.brake || 0, L = o.lamp || 0; // away from the camera: rear lamps are visible
     const xs = t.moto ? [0] : [-1, 1]; for (const k of xs) { if (towards > 0) { this.lampAt(m, k * t.tail[0], t.tail[1], -t.l / 2 - 0.02, 0.24 + b * 0.36, 1, 0.045, 0.02, L * 0.55 + b * 1.1); } else this.lampAt(m, k * t.lamp[0], t.lamp[1], t.l / 2 + 0.02, 0.3 + L * 0.5, 1, 0.9, 0.72, (t.moto ? 0.55 : 0) + L * 0.95); }
     if (o.sein) for (const k of [-1, 1]) if (o.sein === 2 || o.sein === k) { if (towards > 0) this.lampAt(m, k * (t.moto ? 0.17 : t.tail[0] * 1.08), t.tail[1] - 0.05, -t.l / 2 - 0.02, t.moto ? 0.3 : 0.4, 1, 0.42, 0.02, 0.9); else this.lampAt(m, k * (t.moto ? 0.2 : t.lamp[0] * 1.1), t.lamp[1] - 0.06, t.l / 2 + 0.02, t.moto ? 0.28 : 0.36, 1, 0.42, 0.02, 0.9); } // turn signal: 1 left (+x), -1 right, 2 both; at the back or at the front, whichever faces the camera
   }
-  end() { for (const k in this.T) for (const m of this.T[k].meshes) if (m.count) m.instanceMatrix.needsUpdate = true; this.blob.count = this.nb; this.blob.instanceMatrix.needsUpdate = true; this.glow.geometry.instanceCount = this.ng; this.gp.needsUpdate = this.gc.needsUpdate = true; }
+  end() { for (const k in this.T) for (const m of this.T[k].meshes) if (m.count) m.instanceMatrix.needsUpdate = true; this.blob.count = this.nb; this.blob.instanceMatrix.needsUpdate = true; this.pl.count = this.np; if (this.np) this.pl.instanceMatrix.needsUpdate = true; this.glow.geometry.instanceCount = this.ng; this.gp.needsUpdate = this.gc.needsUpdate = true; }
 }
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Color(), _p = new THREE.Matrix4(), LEAN = new THREE.Matrix4().makeRotationZ(-0.13);
