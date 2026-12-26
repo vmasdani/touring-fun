@@ -107,7 +107,7 @@ In the Source engine every level is a separate map. The level change is a `trigg
 
 ### How it works here
 
-The areas are the main map, six regions (Subang, Dieng, Jogja, Bromo, Bali, Lombok) and three circuits. They all have a place in one coordinate system. The regions and circuits lie beyond `FAR` (x > 4000), in cells of 3 by 3 km, and `siteAt()` tells which cell a point is in. No road joins them.
+The areas are the main map, seven regions (Subang, Dieng, Jogja, Bromo, Banyuwangi, Bali, Lombok) and three circuits. They all have a place in one coordinate system. The regions and circuits lie beyond `FAR` (x > 4000), in cells of 3 by 3 km, and `siteAt()` tells which cell a point is in. No road joins them.
 
 - `SPURS` in `terrain.js` holds the side roads. Each runs 96 m (`TUN`) from the main road to a tunnel of 34 m (`TLEN`). `spurAt()` finds the side road at a point, and `spurTo()` finds the matching one in the other area.
 - `action()` in `main.js` is the trigger. Once the rider is more than 3 m inside the tunnel and heading in, it calls `cross()`.
@@ -150,7 +150,7 @@ Measured while riding in at 12 m/s:
 | Jogja to Dieng, still in memory | 0.45 s | 0.75 s |
 | Dieng to Subang, thrown away before | 2.4 s | 3.1 s |
 
-Without this trick all of it would be added to the first loading screen, and all six regions would have to stay in memory.
+Without this trick all of it would be added to the first loading screen, and all seven regions would have to stay in memory.
 
 The table was measured before the tunnel overlay existed, when the screen went black instead. The overlay does not change the build, so the times should hold; a recording of the main map to Subang with the overlay showed it for 6.4 s in headless Brave, with a new screen picture about every 0.1 s throughout.
 
@@ -363,6 +363,12 @@ Nothing in `tools/` is needed to play. All commands run from the main folder of 
 |---|---|---|
 | `devserve.py` | Web server for development, without caching. Takes missing files from a second folder, so a working copy can hold only the code. | `python tools/devserve.py --port 8101 --root .work/grafik --fallback .` |
 | `shot.py` | Opens the game in headless Brave, goes to a place, runs JavaScript, prints the frame time and errors, saves a picture. Needs a running server. | `python tools/shot.py --port 8101 --place pasir --weather cerah --out bromo.png` |
+| `banyak.py` | Many screenshots in one browser session, joined into one contact sheet. Places by id, points on a region's road, or top views. Needs a running server. | `python tools/banyak.py --port 8101 --sheet lembar a=@bekol b=bali:-620,520 c=top:bali:0,0,2700` |
+| `cek_jalan.js` | Probe for `shot.py`: for every area a hash of its road samples, the length, the steepest grade, the lowest point and its links. Save it before a change to the roads and compare after. | `python tools/shot.py --port 8101 --js @tools/cek_jalan.js` |
+| `cek_parkir.js` | Probe for `shot.py`: every parked vehicle of every area against the surface drawn below it. Lists those that are sunk in or float. | `python tools/shot.py --port 8101 --load 120 --js @tools/cek_parkir.js` |
+| `offline/jalan.mjs` | The same table without a browser, in a few seconds: `terrain.js` runs in node with a stand-in for three.js (`offline/hook.mjs`, `offline/three.mjs`). With a region id it also prints the details of that region and writes data for `offline/peta.py`. | `node --import ./tools/offline/hook.mjs tools/offline/jalan.mjs bali` |
+| `offline/peta.py` | Draws the map of one region from that data: relief, fields, road, places, landmarks, links. Needs `numpy` and `Pillow`. | `python tools/offline/peta.py bali` |
+| `gabung.py` | Three-way merge that goes word by word inside the long lines of this code, for work that two people did on the same file. | `python tools/gabung.py site.js base.js theirs.js` |
 | `kota_buat.py` | Generates the street map (chapter 1). Needs `shapely`; `--png` also draws a map. **Write to a working copy first.** | `python tools/kota_buat.py --out .work/jakarta/kota_data.js --png map.png` |
 | `kota_cek.py` | Checks a generated map and prints PASS or FAIL for each rule. Without `--utama` the last rule always fails. | `python tools/kota_cek.py --data jalan-desa/src/gunung/kota_data.js --utama tools/kota_utama.json` |
 | `kota_dump.py` | Reads the main road from a running copy of the game and saves it. | `python tools/kota_dump.py --port 8102 --out .work/jakarta/utama.json` |

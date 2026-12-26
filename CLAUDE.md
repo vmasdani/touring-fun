@@ -1,0 +1,35 @@
+# Touring Fun: rules for agents
+
+A free motorcycle touring game in the browser (three.js, plain ES modules, no build step, no package manager). This file holds what every agent needs in every session. Details, checklists and recipes are in [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md): read the chapter for your task before you open the code. How the larger systems work is in [docs/DEVELOPER_NOTES.md](docs/DEVELOPER_NOTES.md).
+
+## Where things are
+
+- The game: `index.html` (it sets `<base href="/jalan-desa/">`) and `jalan-desa/src/gunung/*.js`, with shared modules in `jalan-desa/src/*.js`. Assets: `jalan-desa/assets/` and `assets/`.
+- Not the game: `src/` and `lama.html` (the original game), `jalan-desa/index.html` and `jalan-desa/src/main.js` (the first small game). Leave them alone unless asked.
+- `server/`: optional multiplayer Worker. `tools/`: development scripts. `.work/` and `downloads/`: ignored by git.
+- Coordinates are metres. `+z` is north, `+x` is **west**. Region definitions use `e` (east) and `n` (north) from the region centre: `x = st.cx - e`, `z = st.cz + n`.
+- Code style: dense long lines, short English comments, Indonesian names in code and in the game's texts. Match it.
+
+## Rules the user has set
+
+- Place and road names are real Indonesian names. Only shop and fuel brands are invented: ESPEBEU and MAMPIRMART. No real company names, logos or slogans.
+- Only freely licensed models. Read the model's Sketchfab page, not only its licence label, and add a link to `jalan-desa/CREDITS.md`. Things without a free model are built in code with a near and a far detail level.
+- No Indonesian flags and no coloured roadside banners. Gery Mang stays plain (grass, no walls, kerbs or stands). No horses at Bromo.
+- Only real ferry routes. Other links between areas are tunnels.
+- The road must never make the bike jump, and stays above y = 0 (the sea plane shows through below it).
+- The user's laptop has integrated graphics: every effect must be cheap. Measure `frame ms` before and after.
+- Never add, remove or toggle a light while the game runs; set its intensity to 0 (notes, chapter 3).
+- Every menu must work with a gamepad. Menus stay compact: choose the kind first, then the variation.
+- Lean comes only from the rider's input. Full riding gear is always shown. Rain and wind sounds stay subtle.
+- The game must stay fully playable offline.
+
+## Working
+
+- Roads without a browser: `node --import ./tools/offline/hook.mjs tools/offline/jalan.mjs [region id]`. Serve: `python tools/devserve.py --port 8101 --root .` Pictures: `python tools/banyak.py --port 8101 --sheet lembar a=@<place id> ...` (many in one browser, one sheet), or `tools/shot.py` for one picture or a probe. Look at the pictures. There are no unit tests; a change is checked in the running game.
+- After every edit of a source file: `node --check <file>`. A module error shows in the browser only as a load timeout.
+- One headless browser at a time per agent, three at most on the machine. All temp files, downloads and test output go on drive D: (`.work/tmp`), never on C:.
+- After any change to `terrain.js` or `sites.js`: compare the road samples of every area you did not mean to change with a dump from before, and check that every tunnel and harbour side road still exists (they vanish with only a console warning `no room for the road`).
+- Do not regenerate `kota_data.js` or `tools/kota_utama.json` in place; see the guide.
+- Commit, push and deploy only when the user asks. Releasing is done by the main session after the user's yes.
+- Big build jobs are split over subagents in git worktrees and merged by the main session: guide, chapter 7.
+- When you finish a job, add to `docs/AGENT_GUIDE.md` what you had to find out the hard way, and correct what was wrong there. Keep it short and factual.

@@ -1,0 +1,211 @@
+# Guide for agents
+
+What an agent needs to work on Touring Fun without finding everything out again. The short rules are in [CLAUDE.md](../CLAUDE.md); how the larger systems work is in [DEVELOPER_NOTES.md](DEVELOPER_NOTES.md). Read the chapter for your task, not the whole file.
+
+- [1. Reading the code cheaply](#1-reading-the-code-cheaply)
+- [2. Map of the files](#2-map-of-the-files)
+- [3. Coordinates, units and numbers](#3-coordinates-units-and-numbers)
+- [4. A region definition, field by field](#4-a-region-definition-field-by-field)
+- [5. Checklists](#5-checklists)
+- [6. Running, probing and testing](#6-running-probing-and-testing)
+- [7. Large jobs: subagents in worktrees](#7-large-jobs-subagents-in-worktrees)
+- [8. Pitfalls seen so far](#8-pitfalls-seen-so-far)
+- [9. Keeping this guide](#9-keeping-this-guide)
+
+## 1. Reading the code cheaply
+
+The source is about 50 files and 5,500 lines, but the lines are long: one line is often a whole function, and a file of 200 lines can be 65 kB. Reading a file whole costs 10,000 to 25,000 tokens.
+
+- Start from the map in chapter 2 and the first comment of the file. Every file opens with a comment that says what it is for.
+- Search with a window instead of printing lines: `grep -n -o -E ".{80}st\.bald.{120}" jalan-desa/src/gunung/*.js | cut -c1-260`. A plain `grep -n` prints lines of several thousand characters.
+- To find every reader of a region field, search for `st\.<field>` (and `this\.st\.<field>`) across `gunung/*.js`. Chapter 4 already lists the fields.
+- Files worth reading whole when you touch regions: `sites.js` (40 kB) and `terrain.js` (48 kB). Read `site.js` (65 kB), `main.js` (102 kB), `world.js` and `landmarks.js` in parts.
+- Never read `kota_data.js` or `pulau.js`: they are generated data.
+
+## 2. Map of the files
+
+All in `jalan-desa/src/gunung/` unless a folder is given.
+
+| Subject | Files |
+|---|---|
+| Start, loop, input, menus, map screen, crossings, rider and bike | `main.js` (debug object `window.__g` at its end) |
+| Road and ground of everything | `terrain.js`: main road `ROUTE`, `PLACES`, height field, then the regions (`siteLine`, `prepare`, `spur`, `PORTS`, the chain of areas at the very end) |
+| Region and circuit definitions | `sites.js` (`DEFS`, land formulas, helpers at the bottom) |
+| Scenery of a region | `site.js` (ground, road, barriers, `forest()`, `undergrowth()`, villages, marks, sea, skyline), `rias.js` (life at the stops), `sebar.js` (rocks, jeeps, boats in large numbers), `pandang.js` (keeps landmarks in sight) |
+| Landmarks | `landmarks.js` (built in code, `LANDMARKS`), `monumen.js` (loaded models), `boro.js`, `tanda.js` (name signs, gates), `toko.js` (ESPEBEU, MAMPIRMART), `pass.js`, `gerbang.js` |
+| Links between areas | `harbour.js` (harbour and ferry), tunnels in `site.js`, `dunia.js` (world map: `TITIK`, `LAUT`), `pulau.js` (coastline data, generated) |
+| Scenery of the main map | `world.js`, `city.js`, `lampu.js` |
+| Jakarta and PIK | `kota.js`, `kota_data.js` (generated), `blok.js`, `ruko.js`, `rakit.js`, `simpang.js`, `simpul.js`, `jakarta.js`, `pik.js`, `arus.js` |
+| Time, sky, weather, light | `waktu.js`, `langit.js`, `rain.js`, `tapak.js`, `pasca.js`, `rinci.js`, `../awan.js` |
+| Traffic, people, vehicles | `traffic.js`, `people.js`, `../fleet.js` (model loading, instancing, lamps) |
+| Sound | `sound.js` (engine), `suasana.js` (sounds of the place), `musik.js`, `../audio.js` |
+| Modes | `race.js`, `foto.js`, `bantu.js` (auto steer), `net.js` and `teman.js` (online) |
+| Rider extras | `boks.js`, `tas.js` |
+| Shared building blocks | `../road.js` (`noise`, `smooth`, `lerp`, `rng`), `../props.js` (houses, poles, rails), `../veg.js` (plant cards), `../world.js` (base sky, light, materials), `kolam.js` (instance pools) |
+
+## 3. Coordinates, units and numbers
+
+- Metres everywhere. `+z` north, `+x` **west**. Heading 0 looks toward `+z`; the right side is `-x`.
+- The road is stored as samples about 2 m apart (`DS`) in the arrays `X`, `Z`, `Y` (height), `H` (heading), `K` (curvature), `W` (half width), `ZN` (zone), `LIM` (traffic speed), `BAR` (barriers) of `terrain.js`. `s` is metres along the road (`i * DS`), `d` is metres to the right of the centre line. `pos(s, d)` gives a point; `locate(x, z)` gives `{ s, d, i }`; `elev`, `grade`, `curv`, `halfW`, `head` take `s`; `terr(x, z)` is the raw ground and `groundAt(x, z)` the ground with the road on it.
+- Samples `0 .. M-1` are the main road. Every region follows in the same arrays after a gap of 2000 samples: `st.b` is its first sample, `st.n` the count. A region that gets a longer road moves the `b` of every region after it in `DEFS`.
+- The main map is at `x` from -1368 to 1368. Regions and circuits lie beyond `FAR` (`x > 4000`) in cells of 3 km: centre `cx = 6500 + 3000 * column`, `cz = -4500 + 3000 * row`. `siteAt(x, z)` gives the region of a point.
+- In a region definition, coordinates are `e` (east) and `n` (north) from that centre: `x = st.cx - e`, `z = st.cz + n`. `Site.en(x, z)` in `site.js` converts back.
+- The ground of a region is a grid of 800 by 800 points, 3 m apart: `e` and `n` from -1198 to 1198. The rider is stopped 12 m before the edge. Existing roads stay within about ±1060; a side road needs another 170 m of room and must stay within ±1153.
+- Height of a region road: the land formula on the centre line (never below 2.6), smoothed, then limited to a grade of 10 % and smoothed again (`terrain.js`, the loop over `SITES`). `prepare()` then cuts the road into the land with sloped banks, not cliffs. So a road never jumps by itself, but land that is rough or steep along the line gives deep cuts and high banks: shape the land for the road.
+- `route` points are `[e, n, corner radius]`: straight legs joined by arcs. The arc is shortened when a leg is short (at most 48 % of it). `winding()` then adds bends of up to 6 m on the straights, less in towns, none within 170 m of the points in `near` and `lurus`.
+- The built road is not the route you typed: it is smoothed and sways. A straight typed at n = 634 came out at n = 643. Before placing a fence, a landmark or a look-out by coordinates, read the built samples (`tools/offline/jalan.mjs <id>` prints every place and link with its sample).
+- A `near` or `lurus` point switches the sway off within 170 m. Removing a `near` entry therefore changes that region's road; keep the point in `lurus`.
+- In `land()`, a floor such as `Math.max(h, ...)` must apply only inland (shore distance above 0). Otherwise it fills the sea and the harbours find no water.
+- A mark with side `'at'` has yaw 0: its local +x is west and +z is north. Town houses do not check for water; keep a shore free with `lapang(e, n)`.
+- A look-out (`lihat`) needs level ground: on a slope the bike rolls away after the map jump.
+- Where the land along the route is steeper than 10 %, the road is cut deep into it. Let the land follow the heights you want along the route (a few control heights in the land formula) instead of fighting the limiter.
+- Zones: a sample inside a `towns` circle is `VIL` (traffic at 9 m/s, level ground beside the road, houses). `COAST`, `CITY`, `PIK` exist only on the main map.
+
+What a side road needs (`spur()` in `terrain.js`). It is searched outward from the sample nearest to `near[<neighbour>]`:
+
+- the road there is nearly level and straight (grade under 4.5 %, curvature under 0.012 over about 50 m) and not in a village;
+- 130 m of straight ground to one side, clear of the road itself, of places, landmarks, signs, shops and lakes, with land within 13 m of the side road's height, and 130 samples away from the next side road;
+- for a harbour (the link is in `PORTS` and the region has `sea: true`): the road is no higher than y = 15, the first 36 m are land, and 120 m out there is sea. A harbour in a region without sea becomes an inland bay with its own lake.
+
+When no spot is found there is only `console.warn('no room for the road', ...)`, and the link is missing in the game.
+
+## 4. A region definition, field by field
+
+One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
+
+| Field | Meaning |
+|---|---|
+| `id` * | Key used everywhere (`near`, `PORTS`, `TITIK`, saved state). The petrol station is named `ESPEBEU` plus the id with a capital. |
+| `name`, `isle` * | Name on the maps; the larger place shown with it. |
+| `cell` * | `[column, row]` of its 3 km cell. Used today: columns 0 to 3 in rows 0 and 1, and `[0, 2]`. |
+| `kind` * | `'road'` or `'track'` (circuit). |
+| `route` * | `[e, n, corner radius]`, a closed line that must not cross itself. Circuits can use `pts` (a traced centre line) instead. |
+| `land(e, n)` * | Height of the natural ground. Helpers: `bump`, `n2` (noise), `smooth`, `terrace`, `cone`, `gunung`, `coast(dc)`, `caldera`, `karst`. |
+| `near` | `{ neighbour id: [e, n] }`: where the side road to that neighbour should start. |
+| `gate` * | `[e, n]`: default start of the search for side roads without a `near` entry. |
+| `lurus` | Points where the road gets no extra bends. |
+| `sea`, `shore`, `laut` | `sea: true` draws the sea at y = 0. `shore` is your own function used by `land`: `isle(polygon, wobble)` gives metres inland from a coast polygon. `laut` moves the sea plane further out. The horizon and the minimap assume sea in the south; `utara: true` says there is open sea in the north as well, `lautN: 1` that the sea is in the north instead. |
+| `towns` * | `[e, n, radius, text of the welcome gate]`: villages. The text is optional. |
+| `city` | `[e, n, radius]`: the one town with street blocks (`urban()` in `site.js`). `lapang(e, n)` keeps a lawn free in it. |
+| `houses` * | Style: `sunda`, `jawa`, `tengger`, `bali`, `sasak`. |
+| `trees` * | Kinds picked at random: `wide1`, `wide2`, `wide3`, `slim`, `palm1`, `palm2`, `banana`, `bush`. Near a coast palms take over. |
+| `bald(e, n)` | 0 to 1: share of trees left out (open ground, views). `pandang([...])` builds one for look-outs. `sparse` thins the whole region. |
+| `hutan(e, n)` | 0 to 1: forest. Dense tall trees close to both sides of the road with crowns over it, thick undergrowth, a dark forest floor, a yellow centre line with leaf shade on the road, black-and-yellow posts on bends. Above 0.3 it switches `rice`, `tea` and `farm` off; no stalls or village props stand in it. Shown dark green on the area map. |
+| `rice`, `tea`, `farm` | `(e, n) => 0 or 1`: fields. Their borders are bent by noise at the end of `sites.js`, so they do not follow your lines exactly. `undak: true` keeps the banks of rice terraces in grass. |
+| `sabana`, `ash`, `wall` | 0 to 1: dry grass, volcanic sand (rideable, no trees), bare rock. `sabana` alone gives the tall straw and scattered trees of Bekol; together with `ash` it is the short dry grass of Bromo. A region with `ash` must also define `sabana` and `wall`. |
+| `petak(e, n, m)`, `kecil(e, n)` | `petak`: a plot where nothing grows or stands (the power station). `kecil`: 0 to 1, smaller bluish trees on the slopes of a big mountain. |
+| `lakes` | `[e, n, radius, colour]`. The basin is dug by `prepare()`. |
+| `gunung`, `cones` | `gunung: [[e, n, radius]]` marks real peaks of the land for the ground shader. `cones` are the far mountains painted on the horizon (`skyline()` in `site.js`). |
+| `vents`, `smoke` | Bare ground around a vent; a plume `[e, n, height, size]`. |
+| `tone`, `sand`, `batu` | Colour factors of ground, sand and rock. |
+| `places` * | `[id, name, note, [e, n], side, lay-by radius, view]`. The place snaps to the nearest road sample. Side: `'n' 's' 'e' 'w'` (compass side of the road) or `1` / `-1` (right / left). Radius 0 means a place on the road without a lay-by. Place ids must stay stable: the map and saved state use them. |
+| `lihat` | `[place id, landmark kind or null, a, b, target a, target b]`: where a map jump puts the rider and what it faces. With a landmark kind the numbers are metres right and forward of the landmark; with `null` they are `e, n`. |
+| `marks` | `[kind, [e, n], side, offset from the road, radius of level ground]`: landmarks from `LANDMARKS`. Side `'at'` puts it exactly at `[e, n, height]`. |
+| `shops` | `['spbu' or 'mart', [e, n], side]`. |
+| `signs` | `[text, [e, n], side, shift in samples, { style, pad, col, off }]`: standing letters. |
+| `jalan` | `[street name, [e, n], 1 or -1]`: road-name signs. |
+| `bentar`, `penjor` | Bali: split gates across the road at these points; bamboo poles in villages. |
+| Circuits | `len`, `hw` (half width), `bias`, `start`, `pit`, `pitSide`, `plain`, `roof`, `seaN`, `note`. |
+
+`next` is written in every entry but no code reads it: the order of the areas is the list at the end of `terrain.js`.
+
+## 5. Checklists
+
+### Changing the road or land of a region
+
+1. Save the road check first (chapter 6): `node --import ./tools/offline/hook.mjs tools/offline/jalan.mjs > .work/cek/before.txt`.
+2. Edit `route`, `land` and the fields that carry coordinates: `near`, `gate`, `towns`, `places`, `lihat`, `marks`, `shops`, `signs`, `jalan`, `lakes`, `bald`, `rice`. Look for constants at the bottom of `sites.js` that follow the old road (for example `ULUN`, `KIDUL`, `LIHAT`).
+3. Run the road check again, and once with your region's id. Only your region may have a new hash; its `grade` must not exceed 0.1 and `low` must stay above 2; its `links` must list every neighbour; no `no room for the road`; the closest two parts of the road stay well over 26 m apart. Draw the map with `tools/offline/peta.py`.
+4. Look at it in the game with `tools/banyak.py`: a rider view at every place and look-out, each harbour or tunnel, the forest and field stretches, one top view of the whole region, day and night.
+5. Nothing may stand in the road or in the sea: villages, signs, shops, landmarks.
+6. The check in `tools/kota_cek.py` compares region roads with `tools/kota_utama.json`. After an intended change the main session makes a fresh dump (`python tools/kota_dump.py --port <port> --out .work/cek/utama.json`), runs `python tools/kota_cek.py --data jalan-desa/src/gunung/kota_data.js --utama .work/cek/utama.json` (only the last rule may fail, with `['other regions']`), and then copies only the value of `all` into `tools/kota_utama.json`. That file is also the input of the city generator, so its other values stay as they are.
+
+### Adding a region
+
+1. `sites.js`: append the entry at the **end** of `DEFS` (existing regions then keep their sample numbers) with a free `cell`.
+2. `terrain.js`, last lines: add the id to the chain `C` and raise the loop bound that is written as a number; add extra pairs for links outside the chain; add harbours to `PORTS` in both directions.
+3. Neighbours: add a `near.<new id>` point in their definitions.
+4. `dunia.js`: a `TITIK` entry (longitude, latitude, label side) and, for a ferry, a `LAUT` entry keyed by the two ids in alphabetical order. Check the map screen for overlapping labels.
+5. Tables keyed by region id: `rias.js` (`REGION` and `stop`; without a `REGION` entry `rias()` returns early), `toko.js` (`LOCAL`), `suasana.js` (`WOODS`, `BUSY`), the ship name in `harbour.js`. Search for `'bromo'` to find others.
+6. `main.js`: colours of the area map (`siteMap`), sea side of the minimap. `index.html`: the number of columns of `#isle` (one button per area).
+7. New landmark kinds go into `LANDMARKS` in `landmarks.js`. A `marks` kind without an entry there stops the game from loading. Larger sets can live in a file of their own, as `paiton.js` and `tapal.js` do.
+8. Texts: `README.md` and `DEVELOPER_NOTES.md` name the regions and their number.
+9. Run the checklist above, then ride every link once in both directions and check that it arrives in the right area.
+
+### Adding a landmark built in code
+
+Read the comment at the top of `landmarks.js`: a builder returns `{ g, solid, people }` and looks toward `+z`. Add it to `LANDMARKS`, place it with `marks` and give it a `lihat` row. Light at night comes from emissive colour or points, never from a new light: the uniform `night.value` drives lit windows, and a street lamp is an item `{ type: 'pju', ... }` pushed to `site.items`. Check it from the road by day and with `--weather malam`, and compare `frame ms` with a place nearby.
+
+### Adding a downloaded model
+
+Only with a free licence, after reading its Sketchfab page. Convert vehicles with `tools/kendaraan.py`; every vehicle needs its `_WHEEL` attribute or the wheels stand still. Add the link to `jalan-desa/CREDITS.md`. Raw downloads stay in `downloads/`, which git ignores.
+
+## 6. Running, probing and testing
+
+    node --import ./tools/offline/hook.mjs tools/offline/jalan.mjs            # all roads, no browser, a few seconds
+    node --import ./tools/offline/hook.mjs tools/offline/jalan.mjs bali       # one region in detail
+    python tools/offline/peta.py bali                                         # its map: .work/offline/bali/peta.png
+    python tools/devserve.py --port 8101 --root .
+    python tools/banyak.py --port 8101 --out .work/shots --sheet lembar a=@bekol b=bali:-620,520 sky=malam c=@paiton d=top:bali:0,0,2700
+    python tools/shot.py --port 8101 --place tanahlot --weather cerah --out .work/shots/tanahlot.png
+    python tools/shot.py --port 8101 --place pasir --top 600 --out .work/shots/top.png
+    python tools/shot.py --port 8101 --js @tools/cek_jalan.js
+
+- `tools/offline/jalan.mjs` runs `terrain.js` in node with a small stand-in for three.js. It prints the same table as `cek_jalan.js` (the hashes are identical to the browser's) and, for one region, length, height range, tightest radius, deepest cut and fill, the closest approach of the road to itself, and every place and link with its sample. `peta.py` draws relief, fields, road, places, landmarks and links from its data. Use these while shaping a region; open the game when the numbers are right.
+- `banyak.py` takes many pictures in one browser session and joins them into one sheet: `name=@place`, `name=area:e,n[,rev]`, `name=top:area:e,n,h`, `sky=malam`. One sheet of nine pictures is one image to look at.
+- `banyak.py` also takes `name=lihat:area:e,n[,m[,deg]]`: a look at the point itself from m metres at eye height, from the side of the road. Use it for anything that stands beside the road; the rider views look along the road and miss it.
+- `cek_parkir.js` measures every parked vehicle of every area against the surface drawn below it (a ray from above, with the rider moved next to each group). Run it after a change to pavements, kerbs, slabs or to the code that parks vehicles. On 2026-12-26 it listed 35 of 2,844 vehicles on the main map and about 30 per region, nearly all of them slopes of 0.1 m along the vehicle.
+- `shot.py` loads the game in headless Brave, starts a ride, jumps to a place, waits, runs `--js`, prints `frame ms` and console errors, and saves a picture. It needs a running server. The first visit to a region builds it and takes some seconds. One console error `404` is there on an unchanged local copy too.
+- `--place` takes a place id. Ids: `--js "return __g.PLACES.map(p => p.id)"`. Weather: `cerah`, `malam` and the others in the menu.
+- `--js` is the body of an async function with `__g` in scope. `__g` holds among others `PLACES`, `SITES`, `SPURS`, `P` (the rider: `x`, `y`, `z`, `v`), `teleport(s, name, free)`, `cross`, `world`, `waktu`, `scene`, `camera`, `renderer`, `opt`. Everything else can be imported in the probe, and is the same module the game uses: `const T = await import('/jalan-desa/src/gunung/terrain.js')` gives `X`, `Z`, `Y`, `K`, `W`, `DS`, `M`, `SITES`, `terr`, `groundAt`, `locate`.
+- `tools/cek_jalan.js` prints for every area a hash of its road, the number of samples, the length, the steepest grade, the lowest point and its links. A baseline of the unchanged game is cheap to make; make it before the first edit.
+- Useful calls: `__g.teleport(T.nearestAny(st.cx - e, st.cz + n).i * T.DS, 'x')` jumps to a point given in region metres; `__g.put(s, true)` turns the rider round; `__g.openMap()` opens the map screen; `__g.cross('<neighbour id>', L)` makes a crossing over the side road `L` (an entry of `T.SPURS`). `T.locate(x, z)` is null away from the road, `T.nearestAny(x, z).i` always finds a sample.
+- Whole laps without waiting: `__g.G.manual = true`, then call `__g.step(1 / 60)` in a loop. Five laps take about a minute. Test with traffic off first: with traffic a bot that never brakes hits vehicles, which looks like a road fault and is not one.
+- `frame ms` from `shot.py` cannot go below about 16.6 (the screen rate), so it hides small differences. To compare two versions, force the graphics card to finish each picture (`gl.readPixels` of one pixel after the draw) and measure both under the same load. Repeats at one spot differ by up to 7 ms.
+- A mistake in a module (a duplicate name, a missing export) shows only as a load timeout. Run `node --check <file>` after an edit, pass `--load 60`, and read the `pageerror` line.
+- To compare the cost of two places, time `__g.draw(0)` followed by `gl.finish()` over 150 pictures; `frame ms` is tied to the screen.
+- Source files have CRLF line endings. A multi-line text replacement in Python fails unless the file is opened with `newline=''` and the pattern has the same endings.
+- A crossing probe: put the rider 40 m into the side road with `v = 9` and the heading of the side road, then wait until `T.siteAt(P.x, P.z).id` is the neighbour. A ferry needs more than 8 seconds for its screen.
+- A command that runs longer than about three minutes is moved to the background, and piped Python output stays in its buffer: use `python -u` and write to a file.
+- Time and weather in a probe: `__g.waktu.set(17.5)`, `__g.waktu.rain(1, true)` (notes, chapter 4).
+- Run one headless browser at a time per agent, and at most three on the machine: with four, loads time out for no real reason.
+- Temp files go to `.work/tmp` on drive D: (`shot.py` does that itself). For other scripts set `TEMP` and `TMP` there.
+- Look at every picture you save. A probe that returns numbers is not a check of how it looks.
+
+## 7. Large jobs: subagents in worktrees
+
+The user wants big build work done by subagents (model `opus`), planned and merged by the main session. What worked:
+
+1. Decide the split so that each agent owns whole files or whole entries. Write down the names both sides must agree on before they start (ids, field names, keys), and who owns each shared change.
+2. One git worktree and branch per agent, inside the ignored folder: `git worktree add .work/wt-<name> -b <name>`. All game files are tracked, so a worktree runs by itself: `python tools/devserve.py --port <own port> --root .work/wt-<name>`.
+3. Save the road check of the unchanged game once (`.work/cek/`), for the merge.
+4. The brief for each agent contains: the user's request in their own words and the paths of their pictures; the goal in order of priority; which files to read first (this guide, chapters by number); what the agent owns and what it must not touch; the names agreed with the other agents; the rules of `CLAUDE.md` that apply; its worktree, port and temp folder; what to check and how; and what the final report must contain (files changed, existing lines edited in shared files, numbers measured, pictures, open points, and what it had to find out the hard way).
+5. Because lines are long, two agents that edit the same line always conflict. Ask them to add new lines or functions in shared files instead of editing inside existing lines, and to list every existing line they changed.
+6. Agents do not commit, push or deploy. The main session merges: the first agent's work with `git diff > x.patch` in its worktree and `git apply x.patch` in the main folder; the next ones file by file. A file only they changed is copied. A file both changed is merged with `python tools/gabung.py <file> <base> <their file>`, which merges long lines word by word; take the base with `git cat-file --filters HEAD:<path>`. Then `node --check` every file, the road check against the baseline, the crossings between the areas that were touched, and the pictures again in the merged copy. Only then report to the user.
+7. Ask every agent to end its report with what a guide would have saved it, and put that into this file.
+
+Small one-file fixes do not need any of this.
+
+## 8. Pitfalls seen so far
+
+- A shared index helper once broke the main road without any error. Hence the road check after every change to `terrain.js`.
+- Side roads and harbours are placed by search. After land or road changes they can move or vanish with only a console warning.
+- `kota_buat.py` must write to a working copy first and be checked with `kota_cek.py` before `kota_data.js` is replaced.
+- Changing the number of lights, or `visible` on a light, recompiles every shader: seconds of freeze.
+- Underpasses and low roads must stay above y = 0.
+- A vehicle model that is baked again loses its `_WHEEL` attribute unless it is added again.
+- `tools/runtest.ps1` belongs to the original game and needs Firefox, which is not installed.
+- Field borders (`rice`, `tea`, `farm`) are bent by up to about 55 m, so a field can reach a place you meant to keep free.
+- Scatter of trees and houses is seeded with `st.b`. A region that gets a longer road, or a new region placed before others in `DEFS`, moves the plants and houses of every region after it, though not their roads. Look at those regions again.
+- Found places are stored by place id. Ids must not contain sample numbers (petrol stations once did and were forgotten whenever samples moved).
+- Only some road meshes have the vertex attribute `aK`. A change to the shared road shader that reads it breaks the others: give a variant its own material and its own cache key (`roadMatHutan` in `world.js`).
+- A removed or renamed link changes scenery too: Bromo lost its two harbour bays, and some of its roadside trees moved because the random sequence shifted.
+- The ground kind of a vertex (`aR.z`, written in `tileGeo` of `site.js`, read by the ground shader in `world.js`) is 200 + rock - dry grass, and 130 + height for beach. A new kind of ground needs both places.
+- The ground function is not the drawn surface where a slab lies on the ground: the pavement of a region town is a flat quad from 0.9 to 6 m outside the road edge at `terr + 0.06`, the pavement of Jakarta's main road is 0.14 m above the road and up to 0.5 m above `terr`. A vehicle or a person placed there takes the slab's height (`walk()` in `urban()` of `site.js`, `park()` in `blok.js`), not `terr` or `groundAt`.
+- A raycast in a probe must skip meshes that are not shown: every ground tile keeps its coarse versions in the scene, hidden.
+- Many statements share one long line. A `//` comment added in the middle of such a line removes the rest of it: use `/* */` there. `node --check` reports it as an error many lines later.
+- The petrol station name is built from the region id; one special case for Bandung is written into `terrain.js`.
+
+## 9. Keeping this guide
+
+At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.
