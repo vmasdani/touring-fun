@@ -40,7 +40,7 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Traffic, people, vehicles | `traffic.js`, `people.js`, `../fleet.js` (model loading, instancing, lamps) |
 | Sound | `sound.js` (engine), `suasana.js` (sounds of the place), `musik.js`, `../audio.js` |
 | Modes | `race.js`, `foto.js`, `bantu.js` (auto steer), `net.js` and `teman.js` (online) |
-| Rider extras | `boks.js` (choices and menu table of the luggage, top box), `tas.js` (soft bags), `samping.js` (side panniers and rack); fitted by `fitBox` in `main.js` |
+| Rider extras | luggage on the tail: `boks.js` (choices, menu table, top box) and `tas.js` (soft bags), option `boks`; at the sides: `samping.js` (panniers and rack), option `samping`; both fitted by `fitBox` in `main.js` |
 | Shared building blocks | `../road.js` (`noise`, `smooth`, `lerp`, `rng`), `../props.js` (houses, poles, rails), `../veg.js` (plant cards), `../world.js` (base sky, light, materials), `kolam.js` (instance pools) |
 
 ## 3. Coordinates, units and numbers
@@ -217,6 +217,7 @@ Small one-file fixes do not need any of this.
 - The name on the signs of a side road comes from `tujuan(L)` in `terrain.js`; the link from `banten` to the main map says Sukabumi there, because it comes out on that coast.
 - Riding away from the road in a probe: `__g.put()` near the point, then set `P.x`, `P.z`, `P.yaw` and `P.y = T.groundAt(x, z)`; `__g.G.auto = () => ({ x, g, b })` replaces the rider's input. A list of points to steer to finds steps, walls and gaps in a paved street in a second.
 - In Git Bash on Windows `sed -i` turns CRLF files into LF. Restore the endings afterwards, or edit with Python and `newline=''`.
+- The menu column has about 24 px left before `Berangkat` drops below the screen at 1280x720 (with a variation row open); a new row costs about 33 px. `choice()` in `main.js` needs an element `<id>2` for the variations, also when a row has none. A stored option that changes its meaning is migrated where it is read (`LAMA` in `samping.js`).
 - The petrol station name is built from the region id; one special case for Bandung is written into `terrain.js`.
 
 ## 9. Keeping this guide

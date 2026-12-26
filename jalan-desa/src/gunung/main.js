@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Mountain, trunkHit, solids } from './world.js';
 import { BOXES, KINDS, makeBox, paintBox, legs } from './boks.js';
 import { makeBag, seat } from './tas.js';
-import { makeSides } from './samping.js';
+import { SIDES, LAMA, makeSides } from './samping.js';
 import { Arus } from './arus.js';
 import { rail, WAYS } from './simpang.js';
 import { streetE } from './kota.js';
@@ -136,10 +136,11 @@ function mirrors(k, mesh) {
 // lean mode: standar leans less and tips in more gently, racing uses everything the bike has. Circuits always use racing.
 const REBAH = { standar: [0.65, 0.85, 0.5, 0.85], racing: [1, 1, 1, 1] }, rebah = () => REBAH[suitOn.value ? 'racing' : opt.rebah] || REBAH.standar, maxLean = () => BIKES[opt.bike].maxLean * rebah()[0], turnGain = () => (rebah()[3] * Math.tan(BIKES[opt.bike].maxLean)) / Math.tan(maxLean()); // share of the lean, of its speed, of the rider hanging off, of the turning force (so standar still gets round the same bends)
 // luggage (top box or a soft bag) at the back of the bike; it stays off on the circuits
-const trunk = makeBox(), bags = {}; if (!BOXES[opt.boks]) opt.boks = 'tanpa'; function fitBox() {
-  bikeRoot.remove(trunk, ...Object.values(bags)); const k = opt.bike, mesh = cache[k]?.[0]; if (!mesh || opt.boks === 'tanpa' || suitOn.value) return; const u = mesh.userData, [, paintOn, kind, tone] = BOXES[opt.boks];
-  if (kind === 'sisi') { bikeRoot.add((bags[k + tone] ||= sides(k, mesh, tone))); if (paintOn == null) return; }
-  else if (kind) { const m = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), top = (x, q) => { ray.set(new THREE.Vector3(x, 2, q), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(m)[0]?.point.y || 0; };
+opt.samping = store.get('samping', 'tanpa'); if (Object.hasOwn(LAMA, opt.boks)) { [opt.boks, opt.samping] = LAMA[opt.boks]; store.set('boks', opt.boks); store.set('samping', opt.samping); } /* the first version had one option for both */ if (!Object.values(SIDES).some((v) => v[0][0] === opt.samping)) opt.samping = 'tanpa';
+const trunk = makeBox(), bags = {}; if (!Object.hasOwn(BOXES, opt.boks)) opt.boks = 'tanpa'; function fitBox() {
+  bikeRoot.remove(trunk, ...Object.values(bags)); const k = opt.bike, mesh = cache[k]?.[0]; if (!mesh || suitOn.value) return; const u = mesh.userData, [, , kind, tone] = BOXES[opt.boks];
+  if (opt.samping !== 'tanpa') bikeRoot.add((bags[k + opt.samping] ||= sides(k, mesh, opt.samping))); if (opt.boks === 'tanpa') return;
+  if (kind) { const m = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), top = (x, q) => { ray.set(new THREE.Vector3(x, 2, q), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(m)[0]?.point.y || 0; };
     if (u.back == null) { const r = cache[k][1], p = (r.userData.full || r.geometry).attributes.position; let b = 9; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.2 && p.getY(i) > BIKES[k].tail[0] && p.getY(i) < BIKES[k].tail[0] + 0.45) b = Math.min(b, p.getZ(i)); u.back = b; } // the rider's back
     const s = ((u.seat ||= {})[kind] ||= seat(kind, top, u.back, BIKES[k].tail[1])), g = (bags[opt.boks] ||= makeBag(kind, tone)); if (s) { g.position.set(0, s[0], s[1]); g.rotation.x = s[2]; bikeRoot.add(g); } return; }
   if (!u.rack) { const m = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), back = BIKES[k].dive ? 0.19 : 0, z = BIKES[k].tail[1] + 0.1 - back, top = (x, q) => { ray.set(new THREE.Vector3(x, 2, q), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(m)[0]?.point.y || 0; }; let y = 0; for (const dz of [-0.04, 0.06, 0.16]) y = Math.max(y, top(0.02, z + back + dz)); // sport and naked bikes carry it behind the seat
@@ -422,6 +423,7 @@ function setGrafik(k) { pasca.setLevel(k); opt.grafik = pasca.level; for (const 
 // first run: the best level that this computer draws fast enough at the menu, measured in the picture that is on the screen then
 function firstGrafik() { for (const [k, most] of [['tinggi', 11], ['sedang', 20], ['rendah', 1e9]]) { setGrafik(k); if (most > 1e6 || pasca.measure(scene, camera) < most) break; } store.set('grafik', opt.grafik); }
 function setBag(k) { opt.boks = k; store.set('boks', k); fitBox(); }
+function setSides(k) { opt.samping = k; store.set('samping', k); fitBox(); }
 // a row of kinds; a kind with several variants shows them in a second row below
 const COATS = { Pelindung: [['pelindung']], Biasa: [['biasa']], Balap: [['balap']], Kulit: [['kulit', 'Hitam'], ['coklat', 'Cokelat']] };
 function choice(id, kinds, now, set) {
@@ -438,7 +440,7 @@ function build() {
   for (const e of $('rebah').children) { e.setAttribute('aria-pressed', e.value === opt.rebah); e.onclick = () => { opt.rebah = e.value; store.set('rebah', e.value); for (const q of $('rebah').children) q.setAttribute('aria-pressed', q === e); }; }
   for (const e of $('steer').children) e.onclick = () => setSteer(e.value === 'on'); setSteer(opt.steer); $('as').onclick = (e) => { setSteer(); e.currentTarget.blur(); /* or Space (horn) would press it again */ };
   for (const e of $('grafik').children) e.onclick = () => { setGrafik(e.value); store.set('grafik', opt.grafik); }; setGrafik(opt.grafik || 'rendah');
-  choice('jaket', COATS, () => opt.jaket, setJacket); choice('boks', KINDS, () => opt.boks, setBag);
+  choice('jaket', COATS, () => opt.jaket, setJacket); choice('boks', KINDS, () => opt.boks, setBag); choice('samping', SIDES, () => opt.samping, setSides);
   $('mode').children[0].onclick = () => net.choose(false); $('mode').children[1].onclick = () => net.choose(true); $('mpBtn').onclick = () => net.choose(net.mode === 'off' && !net.want); mpUI();
   $('go').onclick = depart; buildCircuit(); $('siap').onclick = start; $('psaback').onclick = () => press('Escape'); $('resume').onclick = close; $('mini').onclick = openMap; $('tomenu').onclick = change; $('mute').onclick = mute; $('mute').textContent = opt.mute ? 'Suara: mati' : 'Suara: nyala'; $('bp').onclick = openMap;
   // phone: a coarse pointer, a phone or tablet by name, or the first real touch switches the touch controls on.
@@ -485,4 +487,4 @@ let last = 0, slow = 0, frames = 0, acc = 0; function loop(t) {
 }
 void wrap; void VIL;
 (async () => { let n = 0; const total = Object.keys(TYPES).length + 5, tick = () => { $('bar').style.width = Math.min(100, (++n / total) * 100) + '%'; };
-  try { await Promise.all([world.load(tick), fleet.load(tick), people.load(), setBike(opt.bike).then(tick)]); await world.setWeather(opt.sky); tick(); people.populate(world); for (const L of SPURS) if (!L.st) buildSpur({ add: (o) => world.add(o), solid: (x, z, r) => solids.push({ x, z, r }) }, L); relief = makeRelief(); pasca.mend(scene); const fresh = !opt.grafik; build(); toMenu('fresh'); warmLamps(); if (fresh) { draw(0); firstGrafik(); } window.__g = { net, teman, musik, waktu, arus, setBag, setJacket, maxLean, turnGain, bikeRoot, P, G, people, audio, opt, world, fleet, traffic, step, draw, hud, start, put, renderer, scene, camera, setBike, cam, toMenu, openMap, teleport, BIKES, hear, race, region, openCircuit, pasca, setGrafik, launch, practice, pass, press, cross, look, lens, bikeRoot, riderRoot, SPURS, input, SITES, PLACES, raceHud }; requestAnimationFrame(loop); net.connect(); } catch (e) { console.error(e); $('lMsg').textContent = 'Gagal memuat: ' + (e.message || e) + '. Jalankan lewat serve.ps1.'; window.__err = String(e.stack || e); } })();
+  try { await Promise.all([world.load(tick), fleet.load(tick), people.load(), setBike(opt.bike).then(tick)]); await world.setWeather(opt.sky); tick(); people.populate(world); for (const L of SPURS) if (!L.st) buildSpur({ add: (o) => world.add(o), solid: (x, z, r) => solids.push({ x, z, r }) }, L); relief = makeRelief(); pasca.mend(scene); const fresh = !opt.grafik; build(); toMenu('fresh'); warmLamps(); if (fresh) { draw(0); firstGrafik(); } window.__g = { net, teman, musik, waktu, arus, setBag, setSides, setJacket, maxLean, turnGain, bikeRoot, P, G, people, audio, opt, world, fleet, traffic, step, draw, hud, start, put, renderer, scene, camera, setBike, cam, toMenu, openMap, teleport, BIKES, hear, race, region, openCircuit, pasca, setGrafik, launch, practice, pass, press, cross, look, lens, bikeRoot, riderRoot, SPURS, input, SITES, PLACES, raceHud }; requestAnimationFrame(loop); net.connect(); } catch (e) { console.error(e); $('lMsg').textContent = 'Gagal memuat: ' + (e.message || e) + '. Jalankan lewat serve.ps1.'; window.__err = String(e.stack || e); } })();

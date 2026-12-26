@@ -4,10 +4,12 @@ import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { black, lay } from './boks.js';
 import { fabric, panel, strap, piping, soft, cord } from './tas.js';
+// menu row, in the form of KINDS in boks.js, and what the first version stored in the one luggage option: [tail, sides]
+export const SIDES = { Tanpa: [['tanpa']], Perak: [['perak']], Hitam: [['hitam']], Merah: [['merah']], Kain: [['kain']] }, LAMA = { sperak: ['tanpa', 'perak'], shitam: ['tanpa', 'hitam'], skain: ['tanpa', 'kain'], set: ['perak', 'perak'] };
 // where they hang on each bike: [x of the inner side, y of the bottom, z of the middle]. Clear of wheel, swing arm, exhaust and the rider's heels, and high enough for the deepest lean of that bike
 export const SISI = { cub: [0.185, 0.37, -0.7], vino: [0.215, 0.4, -0.68], ola: [0.245, 0.43, -0.7], nmax: [0.225, 0.5, -0.7], pulsar: [0.215, 0.56, -0.72], cb: [0.225, 0.57, -0.7], mt: [0.215, 0.57, -0.71], naked: [0.215, 0.57, -0.7], rxk: [0.17, 0.5, -0.73], r15: [0.215, 0.59, -0.7], r3: [0.215, 0.6, -0.71] };
 const W = 0.18, H = 0.27, L = 0.38; // one case
-const sheet = { perak: new THREE.MeshStandardMaterial({ color: 0xb4b9bd, roughness: 0.42, metalness: 0.55 }), hitam: new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.35 }) }, steel = new THREE.MeshStandardMaterial({ color: 0xc9ced2, roughness: 0.3, metalness: 0.85 }), glow = new THREE.MeshStandardMaterial({ color: 0x9c0a0c, roughness: 0.35, emissive: 0x3a0202 });
+const sheet = { perak: new THREE.MeshStandardMaterial({ color: 0xb4b9bd, roughness: 0.42, metalness: 0.55 }), hitam: new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.35 }), merah: new THREE.MeshStandardMaterial({ color: 0x9c1414, roughness: 0.42, metalness: 0.3 }) }, steel = new THREE.MeshStandardMaterial({ color: 0xc9ced2, roughness: 0.3, metalness: 0.85 }), glow = new THREE.MeshStandardMaterial({ color: 0x9c0a0c, roughness: 0.35, emissive: 0x3a0202 });
 const box = (w, h, l, x, y, z) => new THREE.BoxGeometry(w, h, l).translate(x, y, z);
 // a folded sheet: outline in x, y drawn out along z, edges slightly rounded
 function fold(P, l, r = 0.006) { const s = new THREE.Shape(P.map((q) => new THREE.Vector2(...q))); return toCreasedNormals(new THREE.ExtrudeGeometry(s, { depth: l - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelOffset: -r, bevelSegments: 2 }).translate(0, 0, r - l / 2), 0.7); }
