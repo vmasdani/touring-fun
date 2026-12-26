@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Mountain, trunkHit, solids } from './world.js';
 import { BOXES, KINDS, makeBox, paintBox, legs } from './boks.js';
 import { makeBag, seat } from './tas.js';
+import { makeSides } from './samping.js';
 import { Arus } from './arus.js';
 import { rail, WAYS } from './simpang.js';
 import { streetE } from './kota.js';
@@ -136,14 +137,16 @@ function mirrors(k, mesh) {
 const REBAH = { standar: [0.65, 0.85, 0.5, 0.85], racing: [1, 1, 1, 1] }, rebah = () => REBAH[suitOn.value ? 'racing' : opt.rebah] || REBAH.standar, maxLean = () => BIKES[opt.bike].maxLean * rebah()[0], turnGain = () => (rebah()[3] * Math.tan(BIKES[opt.bike].maxLean)) / Math.tan(maxLean()); // share of the lean, of its speed, of the rider hanging off, of the turning force (so standar still gets round the same bends)
 // luggage (top box or a soft bag) at the back of the bike; it stays off on the circuits
 const trunk = makeBox(), bags = {}; if (!BOXES[opt.boks]) opt.boks = 'tanpa'; function fitBox() {
-  bikeRoot.remove(trunk, ...Object.values(bags)); const k = opt.bike, mesh = cache[k]?.[0]; if (!mesh || opt.boks === 'tanpa' || suitOn.value) return; const u = mesh.userData, [, , kind, tone] = BOXES[opt.boks];
-  if (kind) { const m = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), top = (x, q) => { ray.set(new THREE.Vector3(x, 2, q), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(m)[0]?.point.y || 0; };
+  bikeRoot.remove(trunk, ...Object.values(bags)); const k = opt.bike, mesh = cache[k]?.[0]; if (!mesh || opt.boks === 'tanpa' || suitOn.value) return; const u = mesh.userData, [, paintOn, kind, tone] = BOXES[opt.boks];
+  if (kind === 'sisi') { bikeRoot.add((bags[k + tone] ||= sides(k, mesh, tone))); if (paintOn == null) return; }
+  else if (kind) { const m = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), top = (x, q) => { ray.set(new THREE.Vector3(x, 2, q), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(m)[0]?.point.y || 0; };
     if (u.back == null) { const r = cache[k][1], p = (r.userData.full || r.geometry).attributes.position; let b = 9; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.2 && p.getY(i) > BIKES[k].tail[0] && p.getY(i) < BIKES[k].tail[0] + 0.45) b = Math.min(b, p.getZ(i)); u.back = b; } // the rider's back
     const s = ((u.seat ||= {})[kind] ||= seat(kind, top, u.back, BIKES[k].tail[1])), g = (bags[opt.boks] ||= makeBag(kind, tone)); if (s) { g.position.set(0, s[0], s[1]); g.rotation.x = s[2]; bikeRoot.add(g); } return; }
   if (!u.rack) { const m = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), back = BIKES[k].dive ? 0.19 : 0, z = BIKES[k].tail[1] + 0.1 - back, top = (x, q) => { ray.set(new THREE.Vector3(x, 2, q), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(m)[0]?.point.y || 0; }; let y = 0; for (const dz of [-0.04, 0.06, 0.16]) y = Math.max(y, top(0.02, z + back + dz)); // sport and naked bikes carry it behind the seat
     u.rack = [y || BIKES[k].tail[0] + 0.1, z, [0.13, 0.25].map((d) => [d, Math.max(top(0.03, z + d), top(0.06, z + d))])]; }
   trunk.position.set(0, u.rack[0] + 0.025, u.rack[1]); legs(trunk, u.rack); paintBox(opt.boks); bikeRoot.add(trunk);
 }
+const sides = (k, mesh, tone) => { const m = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), hit = (o, d) => { ray.set(new THREE.Vector3(...o), new THREE.Vector3(...d)); return ray.intersectObject(m)[0]?.point; }; return makeSides(k, tone, (x, z) => hit([x, 2, z], [0, -1, 0])?.y || 0, (y, z, from) => hit([from, y, z], [-1, 0, 0])?.x ?? -1); }; // side panniers, made to measure for this bike
 const bikeFiles = {}, files = (k) => (bikeFiles[k] ||= Promise.all([loadModel('p_' + k), loadModel('rl_' + k, 'rl_cub')]).catch((e) => { delete bikeFiles[k]; throw e; })); // bike and rider, shared by the player, the race opponents and the riders of online mode
 async function setBike(k) {
   opt.bike = k; store.set('bike', k); if (!cache[k]) { const [b, r] = await files(k); r.mat.userData.base = r.mat.onBeforeCompile; helmetMaterial(r.mat); r.mat.map = jackets[world.site?.st.kind === 'track' ? 'suit' : opt.jaket] || jackets.pelindung; cache[k] = [b, r].map((m) => { const o = new THREE.Mesh(m.L[0], m.mat); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; return o; }); findLamp(k, b.L[0]); mirrors(k, cache[k][0]); }

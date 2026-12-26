@@ -40,7 +40,7 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Traffic, people, vehicles | `traffic.js`, `people.js`, `../fleet.js` (model loading, instancing, lamps) |
 | Sound | `sound.js` (engine), `suasana.js` (sounds of the place), `musik.js`, `../audio.js` |
 | Modes | `race.js`, `foto.js`, `bantu.js` (auto steer), `net.js` and `teman.js` (online) |
-| Rider extras | `boks.js`, `tas.js` |
+| Rider extras | `boks.js` (choices and menu table of the luggage, top box), `tas.js` (soft bags), `samping.js` (side panniers and rack); fitted by `fitBox` in `main.js` |
 | Shared building blocks | `../road.js` (`noise`, `smooth`, `lerp`, `rng`), `../props.js` (houses, poles, rails), `../veg.js` (plant cards), `../world.js` (base sky, light, materials), `kolam.js` (instance pools) |
 
 ## 3. Coordinates, units and numbers
@@ -168,6 +168,7 @@ Only with a free licence, after reading its Sketchfab page. Convert vehicles wit
 - A crossing probe: put the rider 40 m into the side road with `v = 9` and the heading of the side road, then wait until `T.siteAt(P.x, P.z).id` is the neighbour. A ferry needs more than 8 seconds for its screen.
 - A command that runs longer than about three minutes is moved to the background, and piped Python output stays in its buffer: use `python -u` and write to a file.
 - Time and weather in a probe: `__g.waktu.set(17.5)`, `__g.waktu.rain(1, true)` (notes, chapter 4).
+- Pictures of the bike itself: set `__g.G.manual = true`, then `P.lean`, `P.foot`, `P.v`, wrap `__g.renderer.render` to place the camera relative to `P` (as `LOOK` in `banyak.py` does; `draw()` sets the camera anew each time) and call `__g.draw(0.0001)`. `__g.setBike(k)` is async; `__g.bikeRoot.children[0]` is the bike and the rest its luggage. A gamepad is simulated by replacing `navigator.getGamepads` and pressing buttons 12 to 15 and 0 for about 0.1 s each.
 - Run one headless browser at a time per agent, and at most three on the machine: with four, loads time out for no real reason.
 - Temp files go to `.work/tmp` on drive D: (`shot.py` does that itself). For other scripts set `TEMP` and `TMP` there.
 - Look at every picture you save. A probe that returns numbers is not a check of how it looks.
@@ -204,6 +205,7 @@ Small one-file fixes do not need any of this.
 - The ground function is not the drawn surface where a slab lies on the ground: the pavement of a region town is a flat quad from 0.9 to 6 m outside the road edge at `terr + 0.06`, the pavement of Jakarta's main road is 0.14 m above the road and up to 0.5 m above `terr`. A vehicle or a person placed there takes the slab's height (`walk()` in `urban()` of `site.js`, `park()` in `blok.js`), not `terr` or `groundAt`.
 - A raycast in a probe must skip meshes that are not shown: every ground tile keeps its coarse versions in the scene, hidden.
 - Many statements share one long line. A `//` comment added in the middle of such a line removes the rest of it: use `/* */` there. `node --check` reports it as an error many lines later.
+- A new bike needs a row in `SISI` (`samping.js`): inner side, bottom and middle of the side panniers. In bike space +x is the left side, the exhaust is on the right (up to x = -0.30 at y = 0.5 on the sport bikes), the rider's heels reach back to z = -0.45, and at the Racing lean (`maxLean`, up to 0.93) a point is above the road only when y / x > tan(lean).
 - The petrol station name is built from the region id; one special case for Bandung is written into `terrain.js`.
 
 ## 9. Keeping this guide

@@ -93,7 +93,7 @@ The vehicle names and shapes are trademarks of their makers.
 - The first helmet above is still used by other traffic. Harbours, ferries, the PIK bridge and the world map were made in code; the bridge follows a photo by David Kusnadi linked by the owner of this project (not included).
 - Name signs, stone gates, the ESPEBEU petrol stations and the MAMPIRMART shops were made in code. ESPEBEU and MAMPIRMART are invented brands. The Dieng wall, the Dieng gate and Gedung Sate follow photos linked by the owner of this project (Gedung Sate: Rahmatdenas, Wikimedia Commons); no photo is included.
 - The race suits use the shape and texture of the "Balap" jacket, tinted in the team colour.
-- The motorcycle top box, the soft bags (tail bag, dry bag, touring bag), the Jakarta interchanges, the fountain roundabout and the shopping mall were made in code. MAL PONDOK ASRI and the shop names on it are invented.
+- The motorcycle top box, the soft bags (tail bag, dry bag, touring bag), the side panniers and their rack, the Jakarta interchanges, the fountain roundabout and the shopping mall were made in code. MAL PONDOK ASRI and the shop names on it are invented.
 - The Puncak Pass rest stop, the city lights and the night sky were made in code.
 
 ## Scenery models added on 2026-12-24 (Sketchfab)
