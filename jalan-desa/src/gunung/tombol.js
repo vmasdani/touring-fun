@@ -1,0 +1,13 @@
+// Button prompts: which device was used last, and texts that show the button as a drawn key.
+// The body class pad-on means a gamepad was used last. A prompt holds the texts for keyboard, gamepad and finger side by side and the CSS (index.html, .kb .gp .nj .jr) shows one of them, so a change of device needs no new text.
+const LAKU = { pakai: ['E', 'A', 'Ketuk'], kembali: ['R', 'B', 'Ketuk Jalan'], peta: ['M', 'Start', 'Ketuk Peta'] }; // what to do: key, gamepad button, words for a finger (names of the buttons on the screen)
+const kelas = document.body.classList, buat = (tag, c, ...isi) => { const e = document.createElement(tag); e.className = c; e.append(...isi); return e; };
+export function alat(pad) { if (kelas.contains('pad-on') !== pad) kelas.toggle('pad-on', pad); }
+addEventListener('keydown', (e) => { if (e.code && !e.repeat) alat(false); }, true); addEventListener('pointerdown', () => alat(false), true); // mouse and finger too; some phones send gamepad buttons as keys without a code
+addEventListener('gamepaddisconnected', () => { if (![...(navigator.getGamepads?.() || [])].some((p) => p && p.connected !== false)) alat(false); });
+// fills an element with "Tekan [E] text" or, on a phone, "Ketuk text"; only text nodes, because names and online texts pass through here
+export function ajak(el, laku, text) { const [k, p, j] = LAKU[laku]; el.replaceChildren(buat('span', 'nj', 'Tekan ', buat('kbd', 'kb', k), buat('kbd', 'gp ' + p, p)), buat('span', 'jr', j), ' ' + text); }
+// a stick moved clearly counts as the gamepad, once per move: an axis that rests far out or is held while a key is pressed does not
+let jauh = []; export function stik(pad) { for (let i = 0; i < pad.axes.length && i < 4; i++) { const v = Math.abs(pad.axes[i]); if (v < 0.3) jauh[i] = false; else if (v > 0.5 && jauh[i] === false) { jauh[i] = true; tombol(pad); } } }
+// a gamepad button was pressed; the right stick button is called RS on an Xbox pad and R3 elsewhere
+let nama = 'R3'; export function tombol(pad) { alat(true); const n = /xbox|xinput/i.test(pad.id) ? 'RS' : 'R3'; if (n === nama) return; nama = n; for (const e of document.querySelectorAll('.r3')) e.textContent = n; }

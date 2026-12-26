@@ -48,9 +48,9 @@ export class Foto {
   update(dt) {
     const L = [...(navigator.getGamepads?.() || [])].filter((p) => p && p.connected !== false), pad = L.find((p) => p.mapping === 'standard') || L[0], now = pad ? pad.buttons.map((b) => b.pressed) : [], hit = (i) => now[i] && !this.prev[i], b = (i) => pad?.buttons[i]?.value || 0, ax = (i) => { const v = pad?.axes[i] || 0; return Math.abs(v) > 0.15 ? v : 0; };
     if (!this.on) { if (hit(12)) this.enter(); this.prev = now; return; } if (hit(1) || hit(9)) this.leave(); if (hit(2)) this.save(); if (hit(3)) this.hide(!this.clean); if (hit(11)) this.e.z = 0; this.prev = now; if (!this.on) return;
-    if (!now[12]) this.fresh = false; const h = {}; for (const c of this.held) h[HOLD[c]] = 1; const d = (p, m) => (h[p] || 0) - (h[m] || 0), sp = (h.cepat || b(5) ? 18 : 5) * dt, k = (this.fov / 60) * 2 * dt;
+    if (!now[12]) this.fresh = false; const h = {}; for (const c of this.held) h[HOLD[c]] = 1; const d = (p, m) => (h[p] || 0) - (h[m] || 0), sp = (h.cepat ? 18 : 5) * dt, k = (this.fov / 60) * 2 * dt;
     this.turn(-ax(2) * k, -ax(3) * k); this.fly((d('kanan', 'kiri') + ax(0)) * sp, (d('naik', 'turun') + Math.max(b(0), b(7)) - b(6)) * sp, (d('maju', 'mundur') - ax(1)) * sp);
-    this.zoom((d('lebar', 'dekat') + b(13) - (this.fresh ? 0 : b(12))) * dt * 0.9); { const j = d('jamMaju', 'jamMundur') + b(4) - b(8); if (j) this.say('Jam ' + this.g.jam(j * dt * (h.cepat || b(5) ? 6 : 2))); } // the time of day: 2 hours a second, 6 with the fast key this.e.z = clamp(this.e.z + (d('miringKiri', 'miringKanan') + b(14) - b(15)) * dt * 0.6, -Math.PI, Math.PI);
+    this.zoom((d('lebar', 'dekat') + b(13) - (this.fresh ? 0 : b(12))) * dt * 0.9); { const j = d('jamMaju', 'jamMundur') + b(5) - b(4); if (j) this.say('Jam ' + this.g.jam(j * dt * (h.cepat ? 6 : 2))); } /* the time of day: 2 hours a second, 6 with the fast key; on a gamepad LB turns it back and RB forward */ this.e.z = clamp(this.e.z + (d('miringKiri', 'miringKanan') + b(14) - b(15)) * dt * 0.6, -Math.PI, Math.PI);
     this.keep(); if (this.note > 0 && (this.note -= dt) <= 0) this.say('');
   }
   // near the rider and above the ground; under a flyover the street counts, and the deck only once the camera is up there
