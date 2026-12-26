@@ -7,7 +7,7 @@ import { Props } from '../props.js';
 import { clouds } from '../awan.js';
 import { rng, noise, smooth, lerp } from '../road.js';
 import { DS, W, SH, PLACES, LAJUR, pos, head, terr, nearestAny } from './terrain.js';
-import { DATAR, KALI, LANTAI } from './sites.js';
+import { DATAR, KALI, LANTAI, GESER } from './sites.js';
 import { Geo, stoneMesh, langgar } from './landmarks.js';
 import { letters, umbrella } from './tanda.js';
 import { trunks, tkey } from './world.js';
@@ -64,8 +64,10 @@ export function banten(q) {
     pilih: (a) => a[Math.floor(C.r() * a.length)], orang(e, n, yaw, clip = 'idle', dy = 0) { site.stand.push([X(e), Z(n), yaw, clip, dy]); },
     pohon(kind, e, n, h, y = G0) { const c = Math.floor(e / 160) + ',' + Math.floor(n / 160); (C.veg.get(c) || C.veg.set(c, new VegList()).get(c)).add(kind, V3(X(e), y, Z(n)), h, C.r, 1); if (site.first && kind !== 'bush' && kind !== 'shrub') { const k = tkey(X(e), Z(n)); (trunks.get(k) || trunks.set(k, []).get(k)).push([X(e), Z(n), 0.3]); } },
     tanam() { for (const v of C.veg.values()) kebun(site, v, 900); C.veg = new Map(); } };
-  lantai(C); kali(C); bandara(C); kotaSutera(C); cadas(C); batavia(C); luhur(C); curug(C); C.tanam();
+  lantai(C); kali(C); bandara(C); kotaSutera(geser(C, GESER)); cadas(C); batavia(C); luhur(C); curug(C); C.tanam();
 }
+// Kota Sutera is typed where it was first built (boulevard at e = -620); GESER in sites.js moves the whole estate east. Everything in kotaSutera() and below it takes its place from this C (X, put, kotak and the others), never from st.cx itself
+const geser = (C, d) => ({ ...C, X: (e) => C.X(e + d), put: (g, e, ...a) => C.put(g, e + d, ...a), tulis: (t, e, ...a) => C.tulis(t, e + d, ...a), kotak: (e, ...a) => C.kotak(e + d, ...a), lampu: (e, ...a) => C.lampu(e + d, ...a), parkir: (type, e, ...a) => C.parkir(type, e + d, ...a), orang: (e, ...a) => C.orang(e + d, ...a), pohon: (kind, e, ...a) => C.pohon(kind, e + d, ...a) });
 // plants of one patch: the bounding sphere has to be set by hand, the geometry is one quad that is drawn many times
 function kebun(site, v, far) { if (!v.p.length) return; const m = v.build(), b = new THREE.Box3(); for (let i = 0; i < v.p.length; i += 3) b.expandByPoint(V3(v.p[i], v.p[i + 1], v.p[i + 2])).expandByPoint(V3(v.p[i], v.p[i + 1] + v.s[(i / 3) * 2 + 1], v.p[i + 2])); m.geometry.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); m.geometry.boundingSphere.radius += 6; m.frustumCulled = true; site.add(m, far); }
 // ---------- paved ground and canals ----------

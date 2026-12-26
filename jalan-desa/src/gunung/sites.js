@@ -29,14 +29,16 @@ const tinggi2 = (e, n) => { let s = 0, t = 0; for (const [a, b, h] of TITIK2) { 
 const lereng = (e, n) => { const k = smooth(-70, 60, e); return smooth(lerp(330, 70, k), lerp(-10, -90, k), n); }; // 0 on the plain, 1 in the mountains
 const sawah = (e, n) => smooth(250, 190, Math.hypot((e + 600) / 1.25, n + 345)); // the valley of Citorek
 // canals: middle line, half width of the water; the first one lies along Jl. Raya Cadas - Kukun
-export const KALI = [{ w: 5, L: [[-1300, 590], [-900, 566], [-700, 552], [-585, 550], [-520, 538], [-440, 533], [240, 533], [420, 548], [700, 566], [1300, 590]] }, { w: 2.4, L: [[-594, 548], [-594, 855]] }];
+export const GESER = 0; // Kota Sutera as a whole (estate, bridge, small canal) is typed with its boulevard at e = -620 and moved east by this many metres
+export const KALI = [{ w: 5, L: [[-1300, 590], [-900, 566], [-700, 552], [-585, 550], [-520, 538], [-440, 533], [240, 533], [420, 548], [700, 566], [1300, 590]] }, { w: 2.4, L: [[-594 + GESER, 548], [-594 + GESER, 855]] }];
 const kali = (e, n) => { let d = 99; for (const k of KALI) d = Math.min(d, jauh(e, n, k.L) - k.w); return d; }; // metres from the water
 // paved ground without a step beside the road: [east from, to, north from, to, kind], see lantai() in terrain.js; kinds: paving blocks, asphalt, concrete, red brick
-export const LANTAI = [[-650, -604, 519, 541, 'aspal'], [-642, -611, 541, 606, 'aspal'], [-740, -628, 511.4, 518.6, 'beton'],
+const LANTAI_KS = [[-650, -604, 519, 541, 'aspal'], [-642, -611, 541, 606, 'aspal'], // Kota Sutera, typed before the move by GESER
   [-678, -622, 736.6, 743.4, 'paving'], [-852, -678, 736.6, 743.4, 'paving'], [-852, -678, 768.8, 775.2, 'paving'], [-852, -678, 704.8, 711.2, 'paving'], [-684, -678, 704.8, 775.2, 'paving'], [-858, -852, 704.8, 775.2, 'paving'],
-  [-678, -622, 636.6, 643.4, 'paving'], [-852, -678, 636.6, 643.4, 'paving'], [-852, -678, 604.8, 611.2, 'paving'], [-684, -678, 604.8, 643.4, 'paving'], [-858, -852, 604.8, 643.4, 'paving'], [-631, -622, 732, 748, 'paving'], [-631, -622, 632, 648, 'paving'],
+  [-678, -622, 636.6, 643.4, 'paving'], [-852, -678, 636.6, 643.4, 'paving'], [-852, -678, 604.8, 611.2, 'paving'], [-684, -678, 604.8, 643.4, 'paving'], [-858, -852, 604.8, 643.4, 'paving'], [-631, -622, 732, 748, 'paving'], [-631, -622, 632, 648, 'paving']];
+export const LANTAI = [...LANTAI_KS.map(([a, b, c, d, k]) => [a + GESER, b + GESER, c, d, k]), [-740, -628, 511.4, 518.6, 'beton'],
   [106, 154, 196, 492, 'parkir'], [56, 106, 336, 344, 'aspal'], [154, 204, 336, 344, 'aspal']];
-export const PETAK2 = [[-160, 1198, 900, 1198], [-900, -588, 560, 850], [-660, -588, 506, 560], [30, 230, 186, 500]]; // airport, Kota Sutera, its bridge, Grand Batavia: nothing grows or stands here by chance
+export const PETAK2 = [[-160, 1198, 900, 1198], [-900 + GESER, -588 + GESER, 560, 850], [-660 + GESER, -588 + GESER, 506, 560], [30, 230, 186, 500]]; // airport, Kota Sutera, its bridge, Grand Batavia: nothing grows or stands here by chance
 const beton = (e, n) => Math.max(smooth(-618, -606, e) * smooth(128, 118, e) * smooth(500, 506, n) * smooth(560, 540, n), smooth(-470, -440, e) * smooth(150, 120, e) * smooth(-780, -800, n)); // concrete road: Cadas - Kukun, and the last kilometre to Gunung Luhur
 
 export const DEFS = [
