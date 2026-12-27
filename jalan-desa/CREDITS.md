@@ -46,6 +46,7 @@ The vehicle names and shapes are trademarks of their makers.
 - Coconut Palm (frond and bark textures) https://sketchfab.com/3d-models/26e787f2ff2e4c0fb004c3b0210805a3 and Banana Plant https://sketchfab.com/3d-models/85695b82c7ba4b3497a663616cc3bf25, evolveduk, CC BY 4.0
 - Jungle Tree https://sketchfab.com/3d-models/46f83ec5f6c04abf9d509c1070f67d1e, Sketchfab user kobaltsecond6c7d…, CC BY 4.0
 - Monobloc Plastic Garden Chair (scaled, simplified, plain colour) https://sketchfab.com/3d-models/monobloc-plastic-garden-chair-68089dce5fa1461981d690f1cfd657fa, Kuutti Siitonen (kuuttisiitonen), CC BY 4.0
+- Tuxedo Cat Animated 2.0 (sitting pose baked, scaled, eyes set in place and recoloured) https://sketchfab.com/3d-models/tuxedo-cat-animated-20-783fcb78b55b4394a212c2b6392e1113, DreamNoms, CC BY 4.0
 - Petrol Bottle Indonesian https://sketchfab.com/3d-models/cd0d2b85309c45e3abefbc2e0918125d, solodevelopment97, CC BY 4.0
 - Other trees, shrubs, ferns and grass, the sky images and surface textures: Poly Haven, CC0
 

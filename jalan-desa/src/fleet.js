@@ -11,6 +11,7 @@ export const TYPES = {
   m_cub: { moto: 1, tail: [0, 0.62], lamp: [0, 0.93] }, m_ola: { moto: 1, tail: [0, 0.72], lamp: [0, 0.98] }, m_nmax: { moto: 1, tail: [0, 0.75], lamp: [0, 0.8] }, m_vino: { moto: 1, tail: [0, 0.54], lamp: [0, 0.83] }, m_pulsar: { moto: 1, tail: [0, 0.95], lamp: [0, 0.95] },
   o1: { still: 1 }, o2: { still: 1 }, o3: { still: 1 }, o4: { still: 1 }, bensin: { still: 1 },
   w_kursi: { still: 1 }, // plastic garden chair, faces +z, seat 0.45 m high
+  w_kucing: { still: 1 }, // sitting tuxedo cat, 0.42 m to the ears, faces +z
   w_warung: { still: 1, big: 1 }, w_kayu: { still: 1, big: 1 }, w_toko: { still: 1, big: 1 }, w_padang: { still: 1, big: 1 }, w_bakso: { still: 1, big: 1 }, w_lele: { still: 1, big: 1 },
 };
 const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), DIR = 'assets/models/', MAX = 40;
