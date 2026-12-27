@@ -15,6 +15,7 @@ Third-party models were scaled, merged into one texture atlas each and simplifie
 | MT-15 | Motorcycle Yamaha - MT 07 2024 | Nell_A4 | https://sketchfab.com/3d-models/5dc9fd1a7d81449e853c12f4f8858972 |
 | R15 | Yamaha R15 | Nieve5677 (@niev) | https://sketchfab.com/3d-models/4d15543f73334cf280fe1c2a42b3b428 |
 | RX-King | YAMAHA RX KING 2 STROKE | haryaabima_visualgarage | https://sketchfab.com/3d-models/fa9bad342a264ff4bd9974bce2e9521d |
+| CB125 (stood upright, side stand left out, triangles reduced, pictures packed into one; mirrors and number plates added in code) | Honda CB 125 1972ish (Custom Engine) | drcrazzie | https://sketchfab.com/3d-models/honda-cb-125-1972ish-custom-engine-f3b98e8cac7c4480b053f20160341fc7 |
 | Helmet | Motorcycle_helmet | zakyora the clown | https://sketchfab.com/3d-models/6c4c23305d8148ef9717799274bdde85 |
 | Helmet in Touring Fun (simplified, recoloured) | Motor Helmet | Tom Verbeeck (VerbeeckTom), CC BY 4.0 | https://sketchfab.com/3d-models/43e1596b7548478ab4a12ee433cedd5d |
 | All jackets: "Balap", "Pelindung", "Biasa", "Kulit hitam", "Kulit cokelat" (one shape, all but "Balap" repainted; refitted, simplified) | Motorcycle Jacket | doublesob (ssorpeg), **CC BY-NC 4.0: non-commercial use only**; marked by the author as made with AI | https://sketchfab.com/3d-models/536986836dcb45ef8484e95d010573b9 |

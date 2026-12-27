@@ -36,6 +36,7 @@ MODELS = {
     'm_cub': dict(CUB := dict(dir='cub', moto=1, front='+z', length=1.87, straight=1, cut=[(-1, 1, -1, 0.21, -0.26, -0.09)], level=1, respoke=1, wheel='auto', spokes=1), respoke='lite', rider_k=0.95, rider_at=(0, 0.03, 0), rider='bebek', keep={(0, 2): (0, 2), (1, 2): (1, 2), (2, 2): (2, 2)}, grid=3, size=1536, near=12000, far=2600),
     'm_ola': dict(OLA := dict(dir='ola', moto=1, front='+z', length=1.86, wheel=r'/wheels/'), paint=r'/main_color/', rider='m_vino', keep={(0, 2): (0, 2), (1, 2): (1, 2), (2, 1): (2, 2)}, grid=3, size=1536, near=12000, far=2600),
     'p_cub': dict(CUB, size=2048, tile=1024, near=30000, far=0), 'p_ola': dict(OLA, size=2048, tile=1024, near=30000, far=0),
+    'p_cb125': dict(dir='cb125', moto=1, front='+x', length=1.9, upright=1, level=1, cut=[(0, 0.4, -0.05, 0.3, -0.25, -0.05)], wheel='auto', spokes=2, size=2048, tile=896, near=32000, far=0),  # modelled on its side stand, which is left out
 }
 
 def quat(q):
@@ -116,16 +117,16 @@ class Atlas:
         b = d.textbbox((0, 0), text, font=f); d.text((x + (w - b[2] + b[0]) / 2 - b[0], y + (h - b[3] + b[1]) / 2 - b[1]), text, fill=(15, 15, 15), font=f)
         return [((x + a) / self.W, (y + c) / self.H) for a, c in ((0, h), (w, h), (w, 0), (0, 0))]
 
-def pieces(V, F):
+def pieces(V, F, tol=0.0015):
     """Number of the connected piece for every corner; corners at the same place count as one."""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-    _, pv = np.unique(np.round(V / 0.0015).astype(np.int64), axis=0, return_inverse=True); pv = pv.ravel(); n = int(pv.max()) + 1; f = pv[F]
+    _, pv = np.unique(np.round(V / tol).astype(np.int64), axis=0, return_inverse=True); pv = pv.ravel(); n = int(pv.max()) + 1; f = pv[F]
     return connected_components(coo_matrix((np.ones(len(f) * 3), (np.r_[f[:, 0], f[:, 1], f[:, 2]], np.r_[f[:, 1], f[:, 2], f[:, 0]])), shape=(n, n)), directed=False)[1][pv]
 
 def wheels(V, F, G, seed, moto, spokes=False):
     """Axle (y, z) per corner, 0 where nothing turns. Wheels are the parts marked in `seed` (from the part names; a part that holds both wheels is cut in two), or else pieces
     that are as high as long, stand on the ground and sit at the side. Every other piece that lies inside a wheel and is centred on its axle (rim, hub, brake disc) turns with it."""
-    lab = pieces(V, F); n = int(lab.max()) + 1; lo = np.full((n, 3), 1e9); hi = np.full((n, 3), -1e9); np.minimum.at(lo, lab, V); np.maximum.at(hi, lab, V); d = hi - lo; c = (lo + hi) / 2; half = np.abs(V[:, 0]).max(); tyres = []; WH = np.zeros((len(V), 2))
+    lab = pieces(V, F, 0.0001 if spokes == 2 else 0.0015); n = int(lab.max()) + 1; lo = np.full((n, 3), 1e9); hi = np.full((n, 3), -1e9); np.minimum.at(lo, lab, V); np.maximum.at(hi, lab, V); d = hi - lo; c = (lo + hi) / 2; half = np.abs(V[:, 0]).max(); tyres = []; WH = np.zeros((len(V), 2))
     if seed is not None and seed.any():
         for g in np.unique(G[seed]):
             m = seed & (G == g); a, b = V[m].min(0), V[m].max(0)
@@ -137,7 +138,8 @@ def wheels(V, F, G, seed, moto, spokes=False):
     cen = np.zeros((n, 3)); np.add.at(cen, lab, V); cen /= np.bincount(lab, minlength=n)[:, None]
     for y, z, r, x0, x1 in tyres:
         w = max(x1 - x0, 0.06); inside = (d[:, 1] < 2.02 * r) & (d[:, 2] < 2.02 * r) & (np.hypot(c[:, 1] - y, c[:, 2] - z) < 0.06 * r) & (np.hypot(cen[:, 1] - y, cen[:, 2] - z) < 0.12 * r) & (lo[:, 0] > x0 - 0.8 * w) & (hi[:, 0] < x1 + 0.8 * w) & (np.abs(d[:, 1] - d[:, 2]) < 0.15 * np.maximum(d[:, 1], 1e-6) + 0.01)
-        if spokes: inside |= (np.maximum(np.hypot(lo[:, 1] - y, lo[:, 2] - z), np.hypot(hi[:, 1] - y, hi[:, 2] - z)) < 0.93 * r) & (np.maximum(np.hypot(lo[:, 1] - y, hi[:, 2] - z), np.hypot(hi[:, 1] - y, lo[:, 2] - z)) < 0.93 * r) & (lo[:, 0] > x0 - 0.025) & (hi[:, 0] < x1 + 0.025)  # single spokes: anything inside the rim and no wider than the tyre
+        if spokes == 2: rad = np.zeros(n); np.maximum.at(rad, lab, np.hypot(V[:, 1] - y, V[:, 2] - z)); inside |= (rad > 0.55 * r) & (rad < 0.93 * r) & (lo[:, 0] > x0 - 0.025) & (hi[:, 0] < x1 + 0.025)  # long thin spokes, measured at their corners, because their boxes stick out of the rim, and told apart with a finer tolerance, because some touch the hub. What ends near the hub (a brake lever) stands still
+        elif spokes: inside |= (np.maximum(np.hypot(lo[:, 1] - y, lo[:, 2] - z), np.hypot(hi[:, 1] - y, hi[:, 2] - z)) < 0.93 * r) & (np.maximum(np.hypot(lo[:, 1] - y, hi[:, 2] - z), np.hypot(hi[:, 1] - y, lo[:, 2] - z)) < 0.93 * r) & (lo[:, 0] > x0 - 0.025) & (hi[:, 0] < x1 + 0.025)  # single spokes: anything inside the rim and no wider than the tyre
         WH[inside[lab]] = (y, z)
     return WH, tyres
 
@@ -177,6 +179,16 @@ def straighten(P):
     s0, s1 = sym(V, c0), sym(V1, c1); front = (s1 & ~s0) | (~s1 & ~s0 & ((c0 - o) @ f > 0.03)) | (s1 & s0 & (np.linalg.norm(np.cross(c0 - o, u), axis=1) < 0.05) & ((c0 - o) @ u > -0.3)); i = 0
     for p in P: m = front[lab[i:i + len(p['V'])]]; p['V'][m] = rot(p['V'][m]); p['N'][m] = rot(p['N'][m], np.zeros(3)); i += len(p['V'])
     return float(np.degrees(th))
+
+def upright(P):
+    """For a motorcycle that was modelled leaning on its side stand: finds how far the rear tyre leans to the side, turns everything back about the line on the ground along the bike, and puts the middle of the tyre on x = 0."""
+    V = np.vstack([p['V'] for p in P]); F = np.vstack([p['F'] + o for p, o in zip(P, np.cumsum([0] + [len(p['V']) for p in P[:-1]]))]); y0 = V[:, 1].min(); lab = pieces(V, F); n = int(lab.max()) + 1; cnt = np.bincount(lab, minlength=n)
+    k0 = max((cnt[k], k) for k in range(n) if V[lab == k][:, 1].min() < y0 + 0.05 and V[lab == k][:, 2].mean() < V[:, 2].mean())[1]; T = V[lab == k0]; a = np.linalg.eigh(np.cov((T - T.mean(0)).T))[1][:, 0]; a *= np.sign(a[0]); g = -np.arctan2(a[1], a[0]); c, sn = np.cos(g), np.sin(g)  # the axle is the thin direction of the tyre
+    for p in P:
+        for q in 'VN': x, y = p[q][:, 0].copy(), p[q][:, 1].copy(); p[q][:, 0], p[q][:, 1] = x * c - y * sn, x * sn + y * c
+    V = np.vstack([p['V'] for p in P]); T = V[lab == k0]; x0, y0 = (T[:, 0].min() + T[:, 0].max()) / 2, T[:, 1].min()
+    for p in P: p['V'][:, 0] -= x0; p['V'][:, 1] -= y0
+    return float(np.degrees(g))
 
 def tidy(P, cut, level):
     """cut: boxes (x0, x1, y0, y1, z0, z1) in the units of the file, after turning; every piece that lies wholly inside one is left out (a stand that is down).
@@ -223,7 +235,7 @@ def sub(L, m):
 
 def build(cfg, name):
     P, mats = read(os.path.join(SRC, cfg['dir'])); rx = lambda k: cfg.get(k) if cfg.get(k) and cfg.get(k) != 'auto' else r'^$'; full = lambda p: p['name'] + '/' + (mats[p['mat']]['name'] if p['mat'] is not None else '')
-    P = [p for p in P if not re.search(rx('drop'), full(p))]; turn(P, cfg.get('front', '+z')); bent = straighten(P) if cfg.get('straight') else 0; tip = tidy(P, cfg.get('cut'), cfg.get('level')) if cfg.get('cut') or cfg.get('level') else 0; spk = respoke(P, cfg['respoke'] == 'lite') if cfg.get('respoke') else 0; allv = np.vstack([p['V'][np.unique(p['F'])] for p in P if len(p['F'])]); lo, hi = allv.min(0), allv.max(0); lo[1] = 0 if cfg.get('level') else lo[1]; k = cfg['length'] / (hi[2] - lo[2]) if cfg.get('length') else 1; off = np.array([0 if cfg.get('straight') else (lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+    P = [p for p in P if not re.search(rx('drop'), full(p))]; turn(P, cfg.get('front', '+z')); lean = upright(P) if cfg.get('upright') else 0; bent = straighten(P) if cfg.get('straight') else 0; tip = tidy(P, cfg.get('cut'), cfg.get('level')) if cfg.get('cut') or cfg.get('level') else 0; spk = respoke(P, cfg['respoke'] == 'lite') if cfg.get('respoke') else 0; allv = np.vstack([p['V'][np.unique(p['F'])] for p in P if len(p['F'])]); lo, hi = allv.min(0), allv.max(0); lo[1] = 0 if cfg.get('level') else lo[1]; k = cfg['length'] / (hi[2] - lo[2]) if cfg.get('length') else 1; off = np.array([0 if cfg.get('straight') or cfg.get('upright') else (lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
     for p in P: p['V'] = (p['V'] - off) * k
     plates = [p for p in P if re.search(rx('plate'), full(p))]; P = [p for p in P if not re.search(rx('plate'), full(p))]; files = sorted({mats[p['mat']]['image'] for p in P if p['mat'] is not None and mats[p['mat']]['image'] and not re.search(rx('glass'), full(p))}); 
     if cfg.get('rider'): cfg = {**cfg, 'keep': (Image.open(next(f for f in (os.path.join(d, cfg['rider'] + '.jpg') for d in (RIDERS, OUT)) if os.path.exists(f))).convert('RGB'), cfg['keep'])}
@@ -247,7 +259,7 @@ def build(cfg, name):
         if i == 0: rnd = np.random.default_rng(sum(map(ord, name))); puv = A.plate(f"{rnd.choice(list('BDFAEHLN'))} {rnd.integers(1000, 9999)} {''.join(rnd.choice(list('ABCDEFGHJKLMNPRSTUVWYZ'), 3))}")
         V.append(np.array([[-w * s + cx, cy - h, z], [w * s + cx, cy - h, z], [w * s + cx, cy + h, z], [-w * s + cx, cy + h, z]])); N.append(np.tile([0, 0, s], (4, 1))); UV.append(np.array(puv)); C.append(np.ones((4, 4))); RM.append(np.tile([0.5, 0.0], (4, 1))); G.append(np.full(4, len(P) + i)); F.append(np.array([[0, 1, 2], [0, 2, 3]]) + n); seed.append(np.zeros(4, bool)); S.append(np.zeros(4, bool)); n += 4
     V, N, UV, C, RM, G, F, seed = (np.vstack(a) if a[0].ndim > 1 else np.concatenate(a) for a in (V, N, UV, C, RM, G, F, seed)); N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); V[:, 1] -= 0 if cfg.get('level') else V[np.unique(F)][:, 1].min()
-    WH, tyres = wheels(V, F, G, None if cfg.get('wheel') == 'auto' else seed, bool(cfg.get('moto')), bool(cfg.get('spokes'))); size = dict(w=round(float(np.ptp(V[:, 0])), 2), h=round(float(V[:, 1].max()), 2), l=round(float(np.ptp(V[:, 2])), 2))
+    WH, tyres = wheels(V, F, G, None if cfg.get('wheel') == 'auto' else seed, bool(cfg.get('moto')), cfg.get('spokes')); size = dict(w=round(float(np.ptp(V[:, 0])), 2), h=round(float(V[:, 1].max()), 2), l=round(float(np.ptp(V[:, 2])), 2))
     lamps = {k: [round(float(np.abs(np.vstack([p['V'] for p in q])[:, 0]).mean()), 2), round(float(np.vstack([p['V'] for p in q])[:, 1].mean() - lo[1] * 0), 2)] for k, pat in (('tail', r'(?i)brakelight|taillight'), ('lamp', r'(?i)headlight')) for q in [[p for p in P if re.search(pat, full(p))]] if q}
     raw = dict(V=V, N=N, UV=UV, C=C, RM=RM, WH=WH, F=F); S = np.concatenate(S)[F[:, 0]]; fix = sub(raw, S) if S.any() else None; raw = sub(raw, ~S) if S.any() else raw; nfix = len(fix['F']) if fix else 0; add = lambda L: join(L, fix) if fix else L  # fix: triangles that are never reduced, and only shown in the near level
     if cfg.get('moto'): size['front'] = 0
