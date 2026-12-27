@@ -38,10 +38,11 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Jakarta and PIK | `kota.js`, `kota_data.js` (generated), `blok.js`, `ruko.js`, `rakit.js`, `simpang.js`, `simpul.js`, `jakarta.js`, `pik.js`, `arus.js` |
 | Time, sky, weather, light | `waktu.js`, `langit.js`, `rain.js`, `tapak.js`, `pasca.js`, `rinci.js`, `../awan.js` |
 | Traffic, people, vehicles | `traffic.js`, `people.js`, `../fleet.js` (model loading, instancing, lamps) |
-| Sound | `sound.js` (engine), `suasana.js` (sounds of the place), `musik.js`, `../audio.js` |
+| Sound | `sound.js` (engine), `suasana.js` (sounds of the place), `musik.js` (YouTube; the player is in the page unseen, the rider sees a bar with the running title), `../audio.js` |
 | Modes | `race.js`, `foto.js`, `bantu.js` (auto steer), `net.js` and `teman.js` (online) |
 | Rider extras | luggage on the tail: `boks.js` (choices, menu table, top box) and `tas.js` (soft bags), option `boks`; at the sides: `samping.js` (panniers and rack), option `samping`; both fitted by `fitBox` in `main.js` |
 | Texts and languages | `bahasa.js` (dictionary `KAMUS` keyed by the Indonesian text, `t()`, `tulis()`, `simpul()`, `atribut()`), `tombol.js` (button prompts), `kontrol.js` (controls page `#kontrol`) |
+| Phone | touch sticks and full screen at the end of `main.js`; `gyro.js` (leaning by tilting the phone, `setGyro` in `main.js`) |
 | Number plates | `../plat.js` (`PLAT`: one row per bike), drawn by `pelat()` in `main.js` and as one instanced mesh in `../fleet.js` |
 | Plain of Banten | `banten.js` (Kota Sutera, Cadas-Kukun, Grand Batavia, airport), `orang.js` (people kinds 4 and 5, made from the four models) |
 | Shared building blocks | `../road.js` (`noise`, `smooth`, `lerp`, `rng`), `../props.js` (houses, poles, rails), `../veg.js` (plant cards), `../world.js` (base sky, light, materials), `kolam.js` (instance pools) |
@@ -247,7 +248,7 @@ Small one-file fixes do not need any of this.
 - A new screen needs: its id in the list in `show()` and the first button in `first` there; a branch for `Escape` in `press()`; and, if it scrolls, the rule in `move()` that the controls page uses (up and down scroll, left and right walk the buttons).
 - The start menu now ends at 603 px of 720 (645 with the second button row); the key list moved to the controls page (`kontrol.js`, table `ISI`). A gamepad cell of two entries there holds type A and type B; both are in the page and the body class `pad-b` shows one.
 - Gamepad while riding (`input()` in `main.js`): X and B are the turn signals, LB puts the bike back on the road, RB is the horn, A accepts a prompt, Y the camera. Type A (`opt.pad === 'a'`): triggers are throttle and brake, the right stick looks. Type B: the right stick is throttle (up) and brake (down), no stick turns the camera, LT looks left, RT right, both back. Photo mode has its own state (`'foto'`) and its own buttons in `foto.js`.
-- Number plates: `PLAT` in `plat.js` holds height, z, lean and scale of the rear plate per bike; a new bike needs a row, found with close pictures from behind, from the side and at an angle. The Super Cub model has a plate baked into its texture, which ours covers (scale 1.15). Fleet plates are one instanced mesh, drawn for motorcycles nearer than 36 m.
+- Number plates: `PLAT` (rear) and `DEPAN` (front) in `plat.js` hold height, z, lean and scale of the plates per bike; a new bike needs a row in both, found with close pictures from straight on, from the side and at an angle. A front plate between the fork tubes must sit in front of them, or the tubes cut through the text. The Super Cub model has plates baked into its texture at the rear and on the basket, which ours cover. Fleet plates are one instanced mesh, drawn for motorcycles nearer than 36 m.
 - Kota Sutera is typed with its boulevard at e = -620 and moved as a whole by `GESER` in `sites.js` (`geser()` in `banten.js` wraps the context `C`). Code of the estate must place everything through `C` and take its numbers from the typed frame; the kerbs of the boulevard follow the built road, so the route must move by the same number.
 - `PETAK2` rectangles keep chance trees and houses out. When a built area grows, grow its rectangle too, or trees stand in the streets.
 - The plot of the house with more detail in Blossomville is one constant (`HUNI` in `banten.js`). No house carries a number or a name.
@@ -258,6 +259,10 @@ Small one-file fixes do not need any of this.
 - Frame times of two versions on a busy machine: open both in two tabs of one browser and measure in turns. Separate runs differed by up to a factor of three.
 - A steering probe that turns a corner of a 6 m street at 7 m/s hits the houses: slow to about 2 m/s near each steering point.
 - `rtk` shortens command output and breaks `grep` patterns with braces such as `.{0,80}`; use a small Python search.
+- Gyro tests: headless Brave answers `DeviceOrientationEvent.requestPermission()` with `denied` even after a real click. Replace it in the page (`DeviceOrientationEvent.requestPermission = async () => 'granted'`), send `new DeviceOrientationEvent('deviceorientation', { beta, gamma })` by hand and set the screen angle with `Object.defineProperty(screen.orientation, 'angle', ...)`. The sign of the lean on a real phone cannot be checked this way.
+- A small screen over the start menu (`#kontrol`, `#kopi`) is a `.screen`: add its id to the list in `show()`, its first button to `first` there, its state to the Escape branch of `press()` and to `diMenu`. Then keyboard, gamepad and B work without more code. `#musik` is not built this way and cannot be used with a gamepad.
+- `.fs` buttons switch the full screen; a child with `.fsT` gets the words, paths `.m` and `.k` are the two icons (body class `fson`). `body.nofs` (iPhone) hides them all.
+- The start menu's last row holds three buttons at most (128 px each at 1280 px).
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

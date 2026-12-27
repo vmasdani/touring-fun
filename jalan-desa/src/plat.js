@@ -3,6 +3,8 @@ import * as THREE from 'three';
 const W = 0.275, H = 0.11, TEKS = 'T 0UR1 NG', MASA = '12\u00b729'; // metres, the size of a motorcycle plate in Indonesia; the text is laid out as a real number is: area letter, number, series
 // where the rear plate hangs on each motorcycle: [height of its middle, z of its middle (the rear is -z), lean in radians (the top edge toward the front)]
 export const PLAT = { cub: [0.413, -0.89, 0.12, 1.15], vino: [0.43, -0.8, 0.15], ola: [0.375, -0.915, 0.3], nmax: [0.42, -0.955, 0.55], pulsar: [0.8, -0.94, 0.15], cb: [0.775, -0.74, 0.25], naked: [0.76, -0.77, 0.2], mt: [0.775, -0.83, 0.25], rxk: [0.6, -0.975, 0.3], r15: [0.628, -0.977, 0.42], r3: [0.665, -1.005, 0.1] }; // a fourth number makes the plate larger: the model of the Super Cub has a plate of its own, which this one covers
+// the front plate: [height of its middle, z of its middle (the front is +z), lean in radians (the top edge toward the rear)]
+export const DEPAN = { cub: [0.745, 0.805, 0, 1.05], vino: [0.62, 0.57, 0.1], ola: [0.6, 0.675, 0.2], nmax: [0.68, 0.795, 0.2], pulsar: [0.69, 0.7, 0.15], cb: [0.69, 0.6, 0.1], naked: [0.69, 0.56, 0.1], mt: [0.69, 0.615, 0.1], rxk: [0.74, 0.575, 0.1], r15: [0.68, 0.825, 0.3], r3: [0.7, 0.85, 0.3] };
 let geo = null, mat = null;
 // white with black letters, as issued since 2022: frame, the number, and below it the month and year until which it is valid. The strip below the plate is dark, for its back
 function gambar(c) {
@@ -20,7 +22,7 @@ export function platGeo() {
   geo.setAttribute('position', new THREE.Float32BufferAttribute([a, -b, 0, -a, -b, 0, -a, b, 0, a, b, 0, a, -b, d, -a, -b, d, -a, b, d, a, b, d], 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, v0, 1, v0, 1, 1, 0, 1, 0.5, 0.08, 0.5, 0.08, 0.5, 0.08, 0.5, 0.08], 2)); geo.setIndex([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6]); return geo;
 }
-// the place of the plate in the space of motorcycle k (a key of PLAT), or null for one without a plate
-export function platMatrix(k) { const p = PLAT[k]; return p ? new THREE.Matrix4().makeRotationX(p[2]).scale(new THREE.Vector3(p[3] || 1, p[3] || 1, 1)).setPosition(0, p[0], p[1]) : null; }
-// a plate as a part of a motorcycle that is drawn by itself
-export function pelat(k, mesh) { const m = platMatrix(k); if (!m) return null; const o = new THREE.Mesh(platGeo(), platMat()); o.matrixAutoUpdate = false; o.matrix.copy(m); o.receiveShadow = true; mesh.add(o); return o; }
+// the place of the rear plate, or with depan the front one, in the space of motorcycle k (a key of PLAT), or null for one without a plate
+export function platMatrix(k, depan) { const p = (depan ? DEPAN : PLAT)[k]; if (!p) return null; const m = new THREE.Matrix4().makeRotationX(depan ? -p[2] : p[2]); if (depan) m.multiply(new THREE.Matrix4().makeRotationY(Math.PI)); return m.scale(new THREE.Vector3(p[3] || 1, p[3] || 1, 1)).setPosition(0, p[0], p[1]); }
+// both plates as parts of a motorcycle that is drawn by itself
+export function pelat(k, mesh) { for (const d of [0, 1]) { const m = platMatrix(k, d); if (!m) continue; const o = new THREE.Mesh(platGeo(), platMat()); o.matrixAutoUpdate = false; o.matrix.copy(m); o.receiveShadow = true; o.name = d ? 'platDepan' : 'plat'; mesh.add(o); } }

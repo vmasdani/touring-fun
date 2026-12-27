@@ -6,7 +6,7 @@ const ISI = [
   [['Berkendara', [
     ['Gas', '[W] [\u2191]', ['[RT]', '[Stik kanan \u2191]'], 'jempol kanan ke atas'],
     ['Rem, mundur', '[S] [\u2193]', ['[LT]', '[Stik kanan \u2193]'], 'jempol kanan ke bawah'],
-    ['Rebah', '[A] [D] [\u2190] [\u2192]', '[Stik kiri]', 'jempol kiri ke samping'],
+    ['Rebah', '[A] [D] [\u2190] [\u2192]', '[Stik kiri]', 'jempol kiri, atau [GYRO] dan miringkan ponsel'],
     ['Lihat sekitar', 'geser mouse', ['[Stik kanan]', '[LT] kiri, [RT] kanan'], ''],
     ['Lihat belakang', '[V]', ['[Stik kanan] ke bawah', '[LT] + [RT]'], ''],
     ['Kamera', '[C]', '[Y]', '[Kamera]'],

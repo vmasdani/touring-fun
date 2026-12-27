@@ -1,7 +1,6 @@
-// Music from YouTube while riding. It is YouTube's own embedded player (IFrame Player API) in a small box at the right of the screen:
-// YouTube asks that its player stays visible and is at least 200 x 200. Nothing is fetched from YouTube before the rider has entered a link and asked for music.
-// Below the player are the title and three buttons: previous, play or pause, next (user's wish; the player itself takes no clicks while riding).
-// On a phone the picture took too much of the screen (user's wish): there the box is only a bar with the title and the three buttons, and the player is in the page unseen (index.html, .touch #yt).
+// Music from YouTube while riding. It is YouTube's own embedded player (IFrame Player API). Nothing is fetched from YouTube before the rider has entered a link and asked for music.
+// The rider sees no picture (user's wish, on every screen: it took too much of the view): only a bar with the title and three buttons, previous, play or pause, next. The player is in the page unseen (index.html, #yt iframe).
+// A title that does not fit the bar runs through it (judul).
 // The link, the volume and the shuffle switch are kept in the browser (store).
 import { tulis } from './bahasa.js';
 const $ = (id) => document.getElementById(id);
@@ -16,16 +15,18 @@ export class Musik {
     const q = parse(url); if (!q) { this.say('Tautan tidak dikenali. Tempel tautan playlist atau video YouTube.'); return false; } this.url = String(url).trim(); this.save(); this.say('Memuat…'); let YT; try { YT = await this.api(); } catch { this.say('YouTube tidak bisa dihubungi. Periksa sambungan internet.'); return false; }
     this.q = q; this.bad = 0; this.mixed = false; this.on = true; $('yt').classList.add('on');
     if (this.ready) { if (q.list) this.p.loadPlaylist({ list: q.list, listType: 'playlist' }); else this.p.loadVideoById(q.vid); return true; } if (this.p) return true; // the player is still being made: it starts by itself
-    this.p = new YT.Player('ytp', { width: 250, height: 200, host: 'https://www.youtube-nocookie.com', ...(q.vid ? { videoId: q.vid } : {}), playerVars: { playsinline: 1, rel: 0, loop: 1, origin: location.origin, ...(q.list ? { listType: 'playlist', list: q.list } : { playlist: q.vid }) }, events: {
+    this.p = new YT.Player('ytp', { width: 200, height: 200, host: 'https://www.youtube-nocookie.com', ...(q.vid ? { videoId: q.vid } : {}), playerVars: { playsinline: 1, rel: 0, loop: 1, origin: location.origin, ...(q.list ? { listType: 'playlist', list: q.list } : { playlist: q.vid }) }, events: {
       onReady: (e) => { this.ready = true; e.target.setVolume(this.vol); const now = this.q; if (now !== q) { if (now.list) e.target.loadPlaylist({ list: now.list, listType: 'playlist' }); else e.target.loadVideoById(now.vid); } else e.target.playVideo(); },
-      onStateChange: (e) => { const S = YT.PlayerState; if (e.data === S.PLAYING) { this.bad = 0; if (this.q.list && this.acak && !this.mixed) { this.mixed = true; this.p.setShuffle(true); } const t = this.p.getVideoData?.().title || ''; $('ytT').textContent = t; this.say(t ? ['Memutar: {0}', t] : 'Memutar'); } else if (e.data === S.PAUSED) this.say('Jeda'); else if (e.data === S.ENDED && !this.q.list) this.p.playVideo(); this.label(); },
+      onStateChange: (e) => { const S = YT.PlayerState; if (e.data === S.PLAYING) { this.bad = 0; if (this.q.list && this.acak && !this.mixed) { this.mixed = true; this.p.setShuffle(true); } const t = this.p.getVideoData?.().title || ''; this.judul(t); this.say(t ? ['Memutar: {0}', t] : 'Memutar'); } else if (e.data === S.PAUSED) this.say('Jeda'); else if (e.data === S.ENDED && !this.q.list) this.p.playVideo(); this.label(); },
       onError: (e) => { if (this.q.list && ++this.bad < 6) { this.say('Satu video tidak bisa diputar di sini, lanjut ke berikutnya'); this.p.nextVideo(); } else this.say(e.data === 2 ? 'Tautan salah.' : 'Tidak bisa diputar di luar YouTube: pemiliknya melarang, atau playlist ini pribadi.'); } } }); return true;
   }
+  // the title in the bar. One that is wider than the bar is written twice and slides by half its width without end, so the loop has no seam; the speed is the same for every length
+  judul(t = this.t || '') { this.t = t; const b = $('ytT'), s = b.firstChild; b.classList.remove('gulir'); s.textContent = t; if (!t || s.offsetWidth <= b.clientWidth) return; s.textContent = `${t}   \u2022   ${t}   \u2022   `; b.style.setProperty('--d', (s.offsetWidth / 2 / 34).toFixed(1) + 's'); b.classList.add('gulir'); }
   playing() { const s = this.ready ? this.p.getPlayerState() : -1; return s === 1 || s === 3; }
   toggle() { if (!this.on) { if (this.url) this.play(); else this.toast('Musik belum diatur', 'Buka Menu, lalu pilih Musik'); return; } if (!this.ready) return; if (this.playing()) this.p.pauseVideo(); else this.p.playVideo(); }
   next() { if (this.ready && this.on && this.q.list) this.p.nextVideo(); }
   prev() { if (this.ready && this.on && this.q.list) this.p.previousVideo(); }
-  stop() { if (this.ready) this.p.stopVideo(); this.on = false; $('yt').classList.remove('on'); $('ytT').textContent = ''; this.say('Musik mati'); this.label(); }
+  stop() { if (this.ready) this.p.stopVideo(); this.on = false; $('yt').classList.remove('on'); this.judul(''); this.say('Musik mati'); this.label(); }
   setVol(v) { this.vol = Math.round(v); if (this.ready) this.p.setVolume(this.vol); this.save(); }
   label() { const stop = this.on && this.ready && !this.playing(); tulis($('mkJeda'), stop ? 'Lanjut' : 'Jeda'); $('yt').classList.toggle('jeda', stop); $('yt').classList.toggle('satu', !this.q?.list); tulis($('mkAcak'), this.acak ? 'Acak: nyala' : 'Acak: mati'); }
   open(on = true) { $('musik').classList.toggle('on', on); if (on) { $('mkUrl').value = this.url; $('mkVol').value = this.vol; this.label(); $('mkUrl').focus(); } else $('mkUrl').blur(); }
@@ -33,6 +34,6 @@ export class Musik {
     $('musikBtn').onclick = () => this.open(); $('mkTutup').onclick = () => this.open(false); $('mkPutar').onclick = () => this.play($('mkUrl').value); $('mkUrl').onkeydown = (e) => { if (e.key === 'Enter') this.play($('mkUrl').value); };
     $('mkJeda').onclick = $('ytJeda').onclick = () => this.toggle(); $('mkNext').onclick = $('ytNext').onclick = () => this.next(); $('mkPrev').onclick = $('ytPrev').onclick = () => this.prev(); $('mkStop').onclick = () => this.stop(); for (const k of ['ytPrev', 'ytJeda', 'ytNext']) $(k).onmousedown = (e) => e.preventDefault(); /* a click must not take the keyboard away from the ride */ $('mkVol').oninput = (e) => this.setVol(+e.target.value);
     $('mkAcak').onclick = () => { this.acak = !this.acak; this.save(); if (this.ready && this.q?.list) this.p.setShuffle(this.acak); this.mixed = this.acak; this.label(); };
-    addEventListener('keydown', (e) => { if (e.code === 'Escape' && $('musik').classList.contains('on')) { e.stopPropagation(); this.open(false); } }, true); this.label(); // Escape closes this panel first, not the map behind it
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && $('musik').classList.contains('on')) { e.stopPropagation(); this.open(false); } }, true); addEventListener('resize', () => this.judul()); this.label(); // Escape closes this panel first, not the map behind it
   }
 }
