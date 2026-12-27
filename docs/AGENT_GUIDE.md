@@ -263,6 +263,7 @@ Small one-file fixes do not need any of this.
 - A small screen over the start menu (`#kontrol`, `#kopi`) is a `.screen`: add its id to the list in `show()`, its first button to `first` there, its state to the Escape branch of `press()` and to `diMenu`. Then keyboard, gamepad and B work without more code. `#musik` is not built this way and cannot be used with a gamepad.
 - `.fs` buttons switch the full screen; a child with `.fsT` gets the words, paths `.m` and `.k` are the two icons (body class `fson`). `body.nofs` (iPhone) hides them all.
 - The start menu's last row holds three buttons at most (128 px each at 1280 px).
+- The QR code of `#kopi` is a fixed SVG path in `index.html`, made once from the address with the Python library `segno` (version 3, level M, rows of modules as `M x y h n v1 h-n z`). When the address changes, make it again and read it back from a screenshot with `zxing-cpp` (`zxingcpp.read_barcodes(PIL image)`); both libraries install with `pip install --target` into `.work/tools/py`.
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.
