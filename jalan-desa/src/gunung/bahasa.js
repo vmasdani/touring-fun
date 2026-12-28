@@ -262,7 +262,7 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Pantai Kenjeran': 'Kenjeran Beach',
   // places: Sumatera Barat
   'Sumatera Barat': 'West Sumatra',
-  'Sumatera Utara': 'North Sumatra',
+  'Sumatera Utara': 'North Sumatra', 'Sumatera': 'Sumatra', 'Jawa, Bali, Lombok': 'Java, Bali, Lombok', 'Pilih pulau': 'Choose an island',
   'Jembatan layang bersusun di lembah sempit': 'Stacked viaducts in a narrow gorge',
   'Lembah Harau': 'Harau Valley',
   'Sawah datar di antara tebing tegak dan air terjun': 'Level rice fields between sheer cliffs and a waterfall',
