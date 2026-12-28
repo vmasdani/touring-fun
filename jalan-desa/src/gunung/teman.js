@@ -23,7 +23,7 @@ export class Teman {
       r.yaw = a.yaw + diff(b.yaw - a.yaw) * k; r.lean = a.lean + (b.lean - a.lean) * k; r.v = a.v + (b.v - a.v) * k; climb = b.y - a.y; run = Math.hypot(b.x - a.x, b.z - a.z) * Math.sign(r.v || 1);
     }
     const f = (r.flags = a.flags), ease = (x, to, q) => x + (to - x) * Math.min(1, dt * q), v = Math.abs(r.v); if (Math.abs(run) > 0.4) r.pitch = ease(r.pitch, Math.atan(climb / run), 6);
-    r.foot = ease(r.foot, f & 8 ? 1 : 0, 6); r.brk = ease(r.brk, f & 4 ? clamp(v * 0.1, 0, 1) : 0, 7); r.steer = ease(r.steer, clamp(r.lean / 0.75, -1, 1), 8); r.tuck = ease(r.tuck, f & 4 ? 0 : clamp((v / this.g.bikes[r.as.bike].top - 0.35) * 1.8, 0, 1), 4); return r.p;
+    r.foot = ease(r.foot, f & 8 ? 1 : 0, 6); r.brk = ease(r.brk, f & 4 ? clamp(v * 0.1, 0, 1) : 0, 7); r.rem = ease(r.rem || 0, f & 4 ? 1 : 0, f & 4 ? 16 : 9); /* brake lamp: on or off, with a short fade */ r.steer = ease(r.steer, clamp(r.lean / 0.75, -1, 1), 8); r.tuck = ease(r.tuck, f & 4 ? 0 : clamp((v / this.g.bikes[r.as.bike].top - 0.35) * 1.8, 0, 1), 4); return r.p;
   }
 
   // called once per picture, with the camera's position and direction and the player's position
