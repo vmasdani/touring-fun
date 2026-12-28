@@ -17,6 +17,8 @@ export function buildHarbour(host, L, at, yaw, add, board) {
 }
 // Every crossing uses an open landing craft (model by Sea Land Air, see CREDITS.md), each route with its own ship name. lct.bin: vertex count, positions in 1/400 m, colours (square root).
 const SHIP = { Ketapang: 'KMP NUSANTARA II', Gilimanuk: 'KMP NUSANTARA II', Padangbai: 'KMP SELAT LOMBOK', Lembar: 'KMP SELAT LOMBOK', Jangkar: 'KMP LAUT BALI' }; let craft;
+Object.assign(SHIP, { Merak: 'KMP SELAT SUNDA', Bakauheni: 'KMP SELAT SUNDA' });
+Object.assign(SHIP, { 'Ulee Lheue': 'KMP TELUK SABANG', Balohan: 'KMP TELUK SABANG' });
 const loadCraft = () => (craft ||= fetch('assets/models/lct.bin').then((r) => r.arrayBuffer()).then((b) => {
   const n = new Uint32Array(b, 0, 1)[0], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(b, 4, n * 3), (v) => v / 400), 3)); g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(new Uint8Array(b, 4 + n * 6, n * 3), (v) => (v / 255) ** 2), 3)); g.computeVertexNormals(); return g; }));
 function landingCraft(P, L, at, yaw, add, sign, solid) {

@@ -21,6 +21,11 @@ import { merbabu, HENTI_MERBABU } from './merbabu.js';
 import { ciletuh, HENTI_CILETUH } from './ciletuh.js';
 import { pacitan, HENTI_PACITAN } from './pacitan.js';
 import { suramadu, HENTI_SURAMADU } from './suramadu.js';
+import { lampung, HENTI_LAMPUNG } from './lampung.js';
+import { toba, HENTI_TOBA } from './toba.js';
+import { sumbar, HENTI_SUMBAR } from './sumbar.js';
+import { sabang, HENTI_SABANG } from './sabang.js';
+import { aceh, HENTI_ACEH } from './aceh.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), c3 = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const CAT = ['#c9a227', '#2f6b3a', '#2a5b94', '#b8b2a2', '#9c2f24', '#5e6b52', '#e4e0d4', '#d0702a'].map(c3), TERANG = ['#d8412f', '#f0b429', '#2a7fc4', '#2f9d6a', '#e8e4da', '#e2722c', '#8a4fb0'].map(c3), KURSI = ['#c22f28', '#2a66b0', '#2f8f56', '#e6e2d8'].map(c3), BUNGA = ['#d63a7a', '#f0b429', '#e8e4da', '#e2502c', '#b04fc0'].map(c3), SAYUR = ['#6fae3a', '#c8542a', '#e0b030', '#8fc060'].map(c3), BATU = c3('#8f887b'), KAYU = c3('#6e4d30');
 
@@ -171,4 +176,9 @@ Object.assign(stop, HENTI_MERBABU); REGION.merbabu = (q) => { merbabu(q); batuan
 Object.assign(stop, HENTI_CILETUH); REGION.ciletuh = (q) => { ciletuh(q); batuan(q, 900, [0.38, 0.34, 0.3], (e, n) => n < 100 && e > -700); }; // Ciletuh dan Pelabuhan Ratu, see ciletuh.js
 Object.assign(stop, HENTI_PACITAN); REGION.pacitan = (q) => { pacitan(q); batuan(q, 1500, [0.92, 0.88, 0.78], (e, n) => e < 60); batuan(q, 500, [0.42, 0.4, 0.35], (e, n) => e > 600); }; // Pacitan, see pacitan.js
 Object.assign(stop, HENTI_SURAMADU); REGION.suramadu = (q) => { suramadu(q); batuan(q, 700, [0.62, 0.59, 0.5], (e, n) => n > 330 && e > -560); }; // Surabaya and Madura, see suramadu.js
+Object.assign(stop, HENTI_LAMPUNG); REGION.lampung = (q) => { lampung(q); batuan(q, 900, [0.34, 0.32, 0.3], (e, n) => n < 0 && Math.abs(e) > 300); }; // Lampung, see lampung.js
+Object.assign(stop, HENTI_TOBA); REGION.toba = (q) => { toba(q); batuan(q, 1400, [0.46, 0.43, 0.38], (e, n) => q.st.shore(e, n) < 60); puing(q, [0.4, 0.38, 0.35], 1500); }; // Danau Toba, see toba.js
+Object.assign(stop, HENTI_SUMBAR); REGION.sumbar = (q) => { sumbar(q); batuan(q, 800, [0.4, 0.38, 0.34], (e, n) => n > 380 || n < -480); }; // Sumatera Barat, see sumbar.js
+Object.assign(stop, HENTI_SABANG); REGION.sabang = (q) => { sabang(q); batuan(q, 700, [0.4, 0.38, 0.34], (e, n) => n < -500 || e < -500 || e > 850); }; // Sabang, see sabang.js
+Object.assign(stop, HENTI_ACEH); REGION.aceh = (q) => { aceh(q); batuan(q, 900, [0.5, 0.47, 0.41], (e, n) => n < -340 || (e < -400 && n > -100)); }; // Banda Aceh, see aceh.js
 void bentar; void shrine; void meru; void penjor; void lumbung; void letters; void gazebo; void nearestAny; void placeAt; void locate; void W; void Y; void H; void BATU;

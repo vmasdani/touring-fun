@@ -119,3 +119,4 @@ export const HENTI_PACITAN = {
   goagong(q, p) { for (let i = 0; i < 3; i++) { const o = q.at(p, 14 + i * 5, 3); q.cart(o); } q.row('keranjang', p, -24, 7, 0.85, 1.7, 1, { col: AKIK, r: 0.3 }); q.folk(p, -22, -14, 4, 2.8, 1); q.table(q.at(p, -14, 9), true); for (let i = 0; i < 7; i++) q.bike(q.at(p, -3 + i * 0.95, 2.6, -1), Math.PI + 0.25); q.folk(p, -6, 8, 5, 8, 1); return false; }, // the baskets hold polished agate, the craft of Pacitan
   maron(q, p) { for (let i = 0; i < 2; i++) q.cart(q.at(p, 14 + i * 5, 3)); q.row('keranjang', p, -18, 5, 0.85, 1.7, 1, { col: KELAPA, r: 0.3 }); for (let i = 0; i < 6; i++) q.bike(q.at(p, -4 + i * 0.95, 2.6, -1), Math.PI + 0.25); q.folk(p, -8, 8, 4, 5, 1); return false; },
 };
+export { balikBukit }; // for toba.js and sumbar.js

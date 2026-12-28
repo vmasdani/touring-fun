@@ -66,6 +66,7 @@ export function weather(m) {
 }
 const FLAT = { white: 1, conc: 1, loreng: 1 }, DEKAT = 120, DPN = [[215, 291], [60, 136], [260, 340], [290, 410]]; // DEKAT: metres to which near detail is drawn; DPN: where the door is in each front picture (fac0..3, of 512)
 const v = new THREE.Vector3(), I4 = new THREE.Matrix4();
+export const GAYA = { pakai: null, st: null }; // house styles drawn elsewhere: name -> (props, w, l, options) => true when it has drawn the house; pakai: the style in use while town() of site.js builds the villages of the region st
 export class Props {
   constructor() { this.P = []; this.N = []; this.U = []; this.C = []; this.I = []; this.H = []; this.E = []; this.m = I4; this.wires = []; this.fine = null; }
   // near detail level: what is added to the Props this returns becomes a second mesh that build() marks with userData.far = DEKAT, so the far lists of world.js and site.js hide it beyond that
@@ -84,6 +85,7 @@ export class Props {
   }
   pole(x, z, r, y0, y1, reg, col) { const n = 6; this.clean = true; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (t, y, q) => [x + Math.sin(t) * q, y, z + Math.cos(t) * q]; this.quad(p(a, y0, r), p(b, y0, r), p(b, y1, r * 0.75), p(a, y1, r * 0.75), reg, col, [i / n, 0, (i + 1) / n, 1]); } this.clean = false; }
   house(q, w, l, o) { // front faces +z
+    if (GAYA[GAYA.pakai]?.(this, w, l, o)) return; /* a house style of its own (st.rumah), drawn by the file of its region */
     // no two houses alike without another random number (the callers' sequences place the houses): the variation comes from the size, which is random already
     const u = (k) => { const x = Math.sin(w * 127.1 + l * 311.7 + k * 74.7) * 43758.5453; return x - Math.floor(x); }, sh = 0.94 + 0.1 * u(1), gr = (o.col[0] + o.col[1] + o.col[2]) / 3, col = o.col.map((c, i) => Math.min(0.94, Math.max(0.05, gr + (c - gr) * 1.45) * sh * (0.97 + 0.06 * u(2 + i)))); // a stronger paint than the callers' pastels: the wall picture and the daylight wash them out
     const h = 2.9, ov = 0.75, rh = o.hip ? 1.9 : 1.7, tr = o.terrace ? 2 : 0; this.box(0, -0.6, tr / 2, w + 0.5, 0.75, l + tr + 0.4, 'conc', [0.8, 0.78, 0.74]);

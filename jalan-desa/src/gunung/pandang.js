@@ -15,6 +15,9 @@ Object.assign(JAUH, { ketepmb: [120, 20], joglomb: [80, 14], stasiunmb: [130, 30
 Object.assign(JAUH, { tpicl: [90, 18], cimarinjungcl: [80, 14], awangcl: [80, 16], cipanascl: [80, 22] }); // Ciletuh dan Pelabuhan Ratu
 Object.assign(JAUH, { gerbanggong: [100, 22], gentong: [70, 14] }); // Pacitan
 Object.assign(JAUH, { tugusm: [150, 24], surabaya: [120, 18], mercusuarsm: [170, 16], alunsm: [110, 28], aermata: [80, 16], merahsm: [90, 12] }); // Surabaya and Madura
+Object.assign(JAUH, { sigerlp: [200, 24], kaliandalp: [90, 14], bandarlp: [110, 18], dipanggalp: [110, 20] }); // Lampung
+Object.assign(JAUH, { istanosb: [130, 40], jamgadangsb: [150, 22], anaisb: [70, 16] }); // Sumatera Barat
+Object.assign(JAUH, { tugunolsg: [110, 30] }); // Sabang
 const C = 6, R = 1200, N = (2 * R) / C;
 function grid(site) {
   const st = site.st, G = new Uint8Array(N * N), x0 = st.cx - R, z0 = st.cz - R; for (const m of st.spots) { const [far, half] = JAUH[m.kind] || []; if (!far) continue; const i0 = m.i ?? nearestAny(m.x, m.z).i, n = Math.round(far / DS);

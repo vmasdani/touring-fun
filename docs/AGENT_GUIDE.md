@@ -86,7 +86,7 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 |---|---|
 | `id` * | Key used everywhere (`near`, `PORTS`, `TITIK`, saved state). The petrol station is named `ESPEBEU` plus the id with a capital. |
 | `name`, `isle` * | Name on the maps; the larger place shown with it. |
-| `cell` * | `[column, row]` of its 3 km cell. Used today: columns 0 to 3 in rows 0 to 3, and columns 0 to 2 in row 4. Rows 3 and 4 needed no change in the code; `[3, 4]` is free. |
+| `cell` * | `[column, row]` of its 3 km cell. Used today: columns 0 to 3 in rows 0 to 5 (Sumatra has `[3, 4]` and row 5). A new row needed no change in the code. |
 | `kind` * | `'road'` or `'track'` (circuit). |
 | `route` * | `[e, n, corner radius]`, a closed line that must not cross itself. Circuits can use `pts` (a traced centre line) instead. |
 | `land(e, n)` * | Height of the natural ground. Helpers: `bump`, `n2` (noise), `smooth`, `terrace`, `cone`, `gunung`, `coast(dc)`, `caldera`, `karst`. |
@@ -95,10 +95,11 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 | `titian(e, n)` | Height of the road where it is on a bridge, `null` elsewhere. The road keeps that height and `prepare()` leaves the land below alone (sea, a river). The deck, piers and rails are built by the region's own file. |
 | `gate` * | `[e, n]`: default start of the search for side roads without a `near` entry. |
 | `lurus` | Points where the road gets no extra bends. |
-| `sea`, `shore`, `laut` | `sea: true` draws the sea at y = 0. `shore` is your own function used by `land`: `isle(polygon, wobble)` gives metres inland from a coast polygon. `laut` moves the sea plane further out. The horizon and the minimap assume sea in the south; `utara: true` says there is open sea in the north as well, `lautN: 1` that the sea is in the north instead. |
+| `sea`, `shore`, `laut` | `sea: true` draws the sea at y = 0. `shore` is your own function used by `land`: `isle(polygon, wobble)` gives metres inland from a coast polygon. `laut` moves the sea plane further out. The horizon and the minimap assume sea in the south; `utara: true` says there is open sea in the north as well, `lautN: 1` that the sea is in the north instead, `lautB: 1` that it is in the north and the west (`aceh`: no far mountains in the west, uniform `uBar` in `world.js`), `keliling: true` that it is an island with sea on every side (`sabang`). |
 | `towns` * | `[e, n, radius, text of the welcome gate]`: villages. The text is optional. |
 | `city` | `[e, n, radius]`: the one town with street blocks (`urban()` in `site.js`). `lapang(e, n)` keeps a lawn free in it. |
 | `houses` * | Style: `sunda`, `jawa`, `tengger`, `bali`, `sasak`. |
+| `rumah`, `gerbang` | `rumah: '<name>'`: a house style drawn by the region's own file. The file registers `GAYA.<name> = (props, w, l, options) => true or false` (`GAYA` from `props.js`); `false` leaves that house an ordinary one of the `houses` style. `town()` in `site.js` switches it on while it builds the villages, and `GAYA.st` is the region. Examples: `bolon` in `toba.js`, `gadang` in `sumbar.js`. `gerbang: 'polos'`: plain plastered pillars for the welcome gates of the villages, in place of the temple-stone towers of Java and Bali (`gapura()` in `tanda.js`). |
 | `trees` * | Kinds picked at random: `wide1`, `wide2`, `wide3`, `slim`, `palm1`, `palm2`, `banana`, `bush`. Near a coast palms take over. |
 | `bald(e, n)` | 0 to 1: share of trees left out (open ground, views). `pandang([...])` builds one for look-outs. `sparse` thins the whole region. |
 | `hutan(e, n)` | 0 to 1: forest. Dense tall trees close to both sides of the road with crowns over it, thick undergrowth, a dark forest floor, a yellow centre line with leaf shade on the road, black-and-yellow posts on bends. Above 0.3 it switches `rice`, `tea` and `farm` off; no stalls or village props stand in it. Shown dark green on the area map. |
@@ -109,6 +110,7 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 | `lantai` | `[[e0, e1, n0, n1, kind]]`: paved ground beside the road that can be ridden onto without a step (streets of an estate, car parks). Only on `datar` land. `lantai()` in `terrain.js` gives the distance, `groundAt()` its height, `paved()` counts it as road; barriers and bend signs are left out where it meets the road. |
 | `beton(e, n)`, `tanah(e, n)`, `rumput` | `beton` 0 to 1: concrete road (only in a region that also has `hutan`, the shader variant is shared). `tanah` 0 to 1: bare red earth on slopes. `rumput`: brightness of the grass tufts on open ground (default 1.1). |
 | `lakes` | `[e, n, radius, colour]`. The basin is dug by `prepare()`. |
+| `danau` | `true`: the land below y = 0 is a lake of any shape that the region draws itself (one plane with `site.waterMat(colour, null)`), without `sea`. The area map then paints it as water (`toba`). |
 | `gunung`, `cones` | `gunung: [[e, n, radius]]` marks real peaks of the land for the ground shader. `cones` are the far mountains painted on the horizon (`skyline()` in `site.js`). |
 | `vents`, `smoke` | Bare ground around a vent; a plume `[e, n, height, size]`. |
 | `tone`, `sand`, `batu` | Colour factors of ground, sand and rock. |
@@ -142,12 +144,13 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 1. `sites.js`: append the entry at the **end** of `DEFS` (existing regions then keep their sample numbers) with a free `cell`.
 2. `terrain.js`, last lines: for a tunnel to a region that exists, add both directions as pairs to the list of the last loop ("The six regions that complete Java"); a pair is skipped while one of its regions is not in `DEFS`. The older ways still work: the chain `C`, or an extra pair and a `spur(null, 'puncak', ...)` line for the main map. Add harbours to `PORTS` in both directions.
 3. Neighbours: add a `cabang.<new id>` point in their definitions, not a `near` point (that would change the neighbour's road). The road check must then show the neighbour with the same hash and one more link; if it prints `no room for the road`, try another point (a level, straight stretch outside a village with 130 m of free land to one side).
-4. `dunia.js`: a `TITIK` entry (longitude, latitude, label side) and, for a ferry, a `LAUT` entry keyed by the two ids in alphabetical order. Check the map screen for overlapping labels.
+4. `dunia.js`: a `TITIK` entry `[longitude, latitude, label x, label y, align, badge offset]` and, for a ferry, a `LAUT` entry keyed by the two ids in alphabetical order (the points of its sea lane and where the ship is drawn). A region without a `TITIK` entry stops the game from loading (`main.js` sorts the areas by it); a `TITIK` id that is not in `DEFS` is left out. Then run the map test (chapter 6, `tools/cek_dunia.js`): it must report no problems, and look at its picture.
 5. Tables keyed by region id: `rias.js` (`REGION` and `stop`; without a `REGION` entry `rias()` returns early), `toko.js` (`LOCAL`), `suasana.js` (`WOODS`, `BUSY`), the ship name in `harbour.js`. Search for `'bromo'` to find others.
-6. `main.js`: colours of the area map (`siteMap`), sea side of the minimap. `index.html`: `#isle` has six columns (one button per area). Seventeen areas fill three rows; a fourth row needs about 30 px, to be taken from the world map (the `338px` in the width of `#map aside`): measure the lowest button of the map screen at 1280 x 720 afterwards.
+6. `main.js`: colours of the area map (`siteMap`), sea side of the minimap. `index.html`: `#isle` has six columns (one button per area). Twenty-two areas fill four rows, which is all that fits at 1280 x 720: the fourth row was paid for with smaller paddings and gaps in the right column (the last rule for `#isle button` in `index.html`). Do not make the world map narrower than `338px`: the rows with two buttons then wrap and the column grows instead of shrinking. A fifth row needs another idea. Measure the lowest button of the map screen at 1280 x 720 afterwards (it must end above the panel's lower edge, 680). A long name gets `short` in its entry for the button.
 7. New landmark kinds go into `LANDMARKS` in `landmarks.js`. A `marks` kind without an entry there stops the game from loading. Larger sets can live in a file of their own, as `paiton.js`, `tapal.js` and `banten.js` do.
 8. Texts: `README.md` and `DEVELOPER_NOTES.md` name the regions and their number; the table `AREAS` in `server/stats_page.js` names them for the statistics page. The travel book counts the new places, links and the region by itself.
 9. Run the checklist above, then jump to every place and ride every link in both directions: `python tools/shot.py --port 8101 --path "/?daerah=<id>&tautan=<id>-<neighbour>" --js @tools/cek_daerah.js --load 90` reports `ok` or what went wrong for each.
+10. Test the lanes and ride the loop: `--path "/?d=<id>" --js @tools/cek_halang.js` must report `"hits": 0` (nothing solid in a lane at road height), and `--path "/?d=<id>" --js @tools/cek_putaran.js`, then again with `&balik=1`, must come back with empty `air`, `down` and `still` (one lap with auto steer each way, about two minutes each). Numbers from the offline road check do not show a pier or rail in the road.
 
 ### Adding a landmark built in code
 
@@ -189,6 +192,10 @@ Only with a free licence, after reading its Sketchfab page. Convert vehicles wit
 - Run one headless browser at a time per agent, and at most three on the machine: with four, loads time out for no real reason.
 - Temp files go to `.work/tmp` on drive D: (`shot.py` does that itself). For other scripts set `TEMP` and `TMP` there.
 - Look at every picture you save. A probe that returns numbers is not a check of how it looks.
+- The world map: `python tools/shot.py --port 8101 --path "/?lihat=lawu" --js @tools/cek_dunia.js --load 90 --out .work/shots/dunia.png` draws the map for every area as "here" in both languages and reports labels, dots, circuit badges, ships, leader lines, sea names and "Kamu di sini" that touch each other; the picture shows the map for `lihat` (`&sel=<id>` selects another area, `&geser=x,y` moves the crop). To lay out labels without a browser, draw them with PIL and the real font (Barlow Condensed 700, 34 px on a 1560 px wide canvas): text widths from another font are wrong by a quarter.
+- A `//` comment added in the middle of a long line removes the rest of that line: in a source file the code after it is gone without an error, in a `--js` probe the result is "Unexpected end of input". Use `/* */`. `node --check` does not accept a probe file (it has a top-level `return`); test it with `new (Object.getPrototypeOf(async function () {}).constructor)(text)`.
+- `sed -i` in Git Bash writes LF line endings into a CRLF file. Edit with the Edit tool, or with Python and `newline=''`.
+- Cost of several places on a quiet machine: a probe that jumps to each place in turns for four rounds, draws 70 pictures with `__g.G.manual = true`, `__g.draw(0)` and `gl.readPixels` of one pixel, and returns the lowest and the middle value with `renderer.info.render.calls`. Set `__g.opt.cars = 0` first.
 
 ## 7. Large jobs: subagents in worktrees
 
@@ -202,6 +209,7 @@ The user wants big build work done by subagents (model `opus`), planned and merg
 6. Agents do not commit, push or deploy. The main session merges: the first agent's work with `git diff > x.patch` in its worktree and `git apply x.patch` in the main folder; the next ones file by file. A file only they changed is copied. A file both changed is merged with `python tools/gabung.py <file> <base> <their file>`, which merges long lines word by word; take the base with `git cat-file --filters HEAD:<path>`. Then `node --check` every file, the road check against the baseline, the crossings between the areas that were touched, and the pictures again in the merged copy. Only then report to the user.
    For region agents that only add lines, `python tools/gabung_daerah.py <name> [folder with the base files]` does the merge of `.work/wt-<name>`: new files are copied, and every block of lines the agent inserted is put before the base line that followed it, so that it lands after what earlier merges put at the same spot. It lists what it could not place (a changed line, an anchor that is not unique: the helper block above `DEFS` in `sites.js` is one) for merging by hand.
    A second batch starts from the merged state, which is not committed: make the worktree, apply `git diff HEAD --binary` of the main folder in it, copy the untracked files, and keep copies of the shared files as the base for its merges (`.work/cek/<job>/base2/`).
+   Leave a shared file out of the base folder when the main session rewrites it during the job (`dunia.js` in the Sumatra job): the tool then skips the agents' lines in it. Two agents that each need the same new hook (a house style, an export line) each build their own: say in the brief who builds it, or join them at the merge.
 7. Ask every agent to end its report with what a guide would have saved it, and put that into this file.
 8. Give every agent its own port and its own temp folder, and tell it to check that the port is free first: on Windows two servers can listen on one port without an error, and the other agent is then served the wrong files. A server is stopped by the process id noted when it was started, never by a search for the port or the program name.
 9. Tell the agents not to edit this guide; their notes come in their reports and the main session writes them in at the merge. Otherwise every merge conflicts here.
@@ -356,7 +364,7 @@ Code
 - Rails typed as straight lines block a road that bends at a bridge abutment. Take them from the built samples, then test every sample of the road with `boxHit`.
 - A place's stand must be on level ground, or the bike rolls after a map jump. For probes set `__g.opt.cars = 0` before `teleport`: stopping `traffic.update` leaves parked cars on the road.
 - The twin decks of Suramadu are one loop: `titian` gives both the same height, their centre lines are 24.3 m apart and they are drawn as one bridge. The closest-parts warning of the road check (24 m) is those two decks.
-- The world map (`dunia.js`): to test the labels, record `fillText` on the `#world` context in a probe and compare the boxes with each other and with the dots; the fifth value of a `TITIK` entry moves "Kamu di sini" clear of the neighbours. A `TITIK` id that is not in `DEFS` crashes the map screen.
+- The world map (`dunia.js`): labels have fixed positions in `TITIK` and a leader line to their dot; "Kamu di sini" finds a free spot by itself (`sini()`). Test with `tools/cek_dunia.js` (chapter 6).
 
 Tools
 - A command that runs longer than about two minutes moves to the background, and a browser command started after it overlaps with it. Keep sheets small (nine pictures take 70 to 120 s) or wait for the first to end.
@@ -365,6 +373,39 @@ Tools
 - Cost: measure spots in turns within one page, several rounds, and report the lowest and the middle value of each; other agents load the machine.
 - Positions: Nominatim refuses after a handful of queries, and Overpass answers 406 to a browser-like user agent. One Overpass query (`overpass-api.de`, a short plain user agent, `out center tags`) for the whole area gets every position. Geotagged photos on Wikimedia Commons (`list=geosearch`) help where OpenStreetMap has no name.
 - `tools/gabung_daerah.py <id> <base folder>` skips files that are not in the base folder and keeps untracked files that the main folder already has: a second-batch worktree carries an older `index.html` and older region files, and an earlier version of the tool copied them over the main folder's. A line that an agent added to another region's file (an export line) is then added by hand.
+
+### Found while taking the game to Sumatra
+
+Land, water and views
+- `terr()` gives the raw `st.land()` until `prepare(st)` has run. An offline script must call `prepare(st)` first, or look-out pads and road banks are missing.
+- A look-out pad is levelled to the built height of the road (`PLACES[..].y`). From a flat pad the camera sees only what lies above about 20 degrees below the horizon: the land must fall right behind the fence. The `lihat` point lies between the lay-by and the rail. Print the ground along the line of sight to see what hides the view.
+- The land beside the road is limited to a slope of about 0.56 within 72 m: a real cliff is a mesh of its own in front of the slope.
+- `lakes` with `fix` digs only relative to the land: on high land the lake is much smaller than its radius, so lower `land()` round it as well. `datar` runs after the lakes are dug and fills them again.
+- Fog hides everything beyond about 1500 m, `smoke` plumes too. A far island or shore needs a material of its own with `fog: false` that mixes in `vegU.uFogC` (`selat()` in `lampung.js`). A lake seen from high above disappears in the haze in the same way (`sumbar.js` lays a thin sheet of the lake's colour over it by day).
+- `hutan` ignores `bald`: multiply it by `1 - pandang(...)` to keep a view open. Weeds grow through paving unless it is covered with `site.bareL` circles.
+- A `towns` circle at a harbour makes the road there `VIL`, and the harbour is then built elsewhere without a warning. Keep the harbour's side road outside every town.
+- A harbour in a region without `sea` becomes a round bay with its own water. `carve()` once left a 5 m bank behind such a basin where the side road ended in land (fixed with a `Math.min(1, ...)`); if a harbour looks walled in, look there.
+- `site.spot(x, z, m)` also asks `petak` with the margin: inside your own `petak` areas it is true, and houses or trees placed through it go missing without a warning (a margin of 3 emptied a whole beach, 1 brought the trees back).
+- A `marks` entry with pad 0 takes the ground height; a pad at a cliff edge turns the cliff into a 0.55 slope. Level the land in `land()` instead.
+- Steep ground looks like stretched grass: `karang()` in `sabang.js` lays a rock skin over steep land and can be reused.
+- `smoke` is almost invisible by day over pale ground; sizes of 0.12 to 0.2 and the small shader change in `jaboi()` (`sabang.js`) make it read as steam without more draw calls.
+- `spur()` may send a tunnel to the inside of the loop and away from its neighbour (`sumbar` to `toba` points south). It works; the direction of a tunnel is not shown anywhere.
+
+Code
+- `site.solid(x, z, r)` and the tree trunks have no height: a pier made solid with it stops a rider on the deck above (Kelok Sembilan, three falls in one lap). Under a deck use `addObb(x, z, w, l, yaw, top)` with `top` below the deck; without `top` a box is a wall of endless height, which is right for a parapet and wrong where another road passes above or below.
+- A `lihat` point on a slope lets the rider roll away after a map jump (31 km/h at Puncak Geurutee): keep it on the level part of the pad. The stock stalls of a lay-by stand on the pad too: look at the resting view of every `lihat` point; a probe that tests `trunkHit()` round the stand, the camera 5.5 m behind it and the ground in front finds a clear spot a few metres away.
+- Bright `pju` lamps right in front of coloured letters wash them out: strength 0.2 and an `emissiveIntensity` of about 0.3 work better.
+- Wide lattice or bands in front of glass: a plain one-sided material with `renderOrder = -1` (Museum Tsunami: 21.0 to 17.9 ms).
+- The material from `malang.js` is double sided and turns the normals of back faces: smoothed normals must point to the side the face is seen from, or walls go dark.
+- `q.folk(p, a0, a1, ...)` in a `stop` entry puts people along the lay-by, also where a map jump puts the rider and the camera, and one of them then fills the picture. The jump spot is not at `a = 0` when the place has a `lihat` row: find the person with a probe (`site.stand` near `__g.camera.position`) and leave a gap there.
+- In a hilly region most of the 289 ground tiles are drawn. `balikBukit` (`pacitan.js`), larger cliff chunks and fewer people brought Istano Basa Pagaruyung from 588 to about 420 draw calls. Measured on 2026-12-28 with no other load: views with 450 to 490 draw calls took 16 to 19 ms, `tugumalang` with 207 took 18 ms. Draw calls in that range are not what costs the time.
+
+Tools
+- A stub region for a ferry test needs `sea: true`, `cones: []`, `tone` and a `TITIK` line; without `cones` the crossing fails in the game with "L is not iterable" although the offline road check passes.
+- In `jalan.mjs` a place with a `lihat` row prints the stand's position, not the road's.
+- `lihat:<area>:e,n,m,deg` in `banyak.py`: the camera stands m metres from the point in compass direction deg. For a tunnel mouth or a harbour take the point 70 to 110 m along the side road (`a + u * 70` from `spurs` in `.work/offline/<id>/road.json`) and the direction opposite to its heading, or the camera stands in the trees.
+- A tool call that times out keeps running in the background with its browser. Start long picture runs in the background and wait for them, or two browsers of one agent overlap and one page ends with "Target crashed".
+- Coastlines for the world map: Overpass refuses one query for the whole box; `make_pulau.py` fetches it in tiles into a `--raw` folder and keeps them.
 
 ## 9. Keeping this guide
 

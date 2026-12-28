@@ -40,6 +40,11 @@ LOCAL.merbabu = ['kayu', 'warung', 'toko', 'bakso'];
 LOCAL.ciletuh = ['warung', 'bakso', 'toko', 'kayu'];
 LOCAL.pacitan = ['warung', 'bakso', 'kayu', 'toko'];
 LOCAL.suramadu = ['bakso', 'warung', 'toko', 'lele'];
+LOCAL.lampung = ['warung', 'bakso', 'toko', 'kayu'];
+LOCAL.toba = ['kayu', 'warung', 'toko', 'padang'];
+LOCAL.sumbar = ['padang', 'warung', 'toko', 'padang'];
+LOCAL.sabang = ['warung', 'kayu', 'toko', 'warung'];
+LOCAL.aceh = ['warung', 'kayu', 'bakso', 'toko'];
 // Puts one beside the road with its front `off` metres from the shoulder. Returns false where the ground is too uneven or taken; the caller then builds a plain stall.
 const shops = []; // [x, z, yaw, width, depth] of every warung placed so far
 // true inside a warung and on the ground in front of it, where nothing should grow

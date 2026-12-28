@@ -107,3 +107,4 @@ export const HENTI_CILETUH = {
   curugawang(q, p) { motor(q, p, 9, 6); q.cart(q.at(p, -10, 3)); q.table(q.at(p, -14, 7), true); q.row('keranjang', p, -28, 6, 0.85, 1.7, 1, { col: BUAH, r: 0.3 }); q.folk(p, -8, 7, 5, 6, 1); return false; },
   cipanascisolok(q, p) { motor(q, p, 20, 7); for (let i = 0; i < 3; i++) q.cart(q.at(p, -30 + i * 4.8, 3.2)); q.table(q.at(p, -24, 8), true); q.row('keranjang', p, 22, 6, 0.85, 1.7, -1, { col: BUAH, r: 0.3 }); q.folk(p, -10, 12, 5, 4, 1); return false; },
 };
+export { kapal }; // for lampung.js

@@ -24,6 +24,12 @@ import { MERBABU_L } from './merbabu.js'; Object.assign(LANDMARKS, MERBABU_L); /
 import { CILETUH_L } from './ciletuh.js'; Object.assign(LANDMARKS, CILETUH_L); // Ciletuh dan Pelabuhan Ratu
 import { PACITAN_L } from './pacitan.js'; Object.assign(LANDMARKS, PACITAN_L); // Pacitan
 import { SURAMADU_L } from './suramadu.js'; Object.assign(LANDMARKS, SURAMADU_L); // Surabaya and Madura
+import { LAMPUNG_L } from './lampung.js'; Object.assign(LANDMARKS, LAMPUNG_L); // Lampung
+import { TOBA_L } from './toba.js'; Object.assign(LANDMARKS, TOBA_L); // Danau Toba
+import { GAYA } from '../props.js';
+import { SUMBAR_L } from './sumbar.js'; Object.assign(LANDMARKS, SUMBAR_L); // Sumatera Barat
+import { SABANG_L } from './sabang.js'; Object.assign(LANDMARKS, SABANG_L); // Sabang
+import { ACEH_L } from './aceh.js'; Object.assign(LANDMARKS, ACEH_L); // Banda Aceh
 Object.assign(LANDMARKS, TAPAL, BANTEN_L); // landmarks of the east tip of Java
 Object.assign(LANDMARKS, MALANG_L); // Malang and Batu
 
@@ -118,6 +124,7 @@ export class Site {
   town() {
     const st = this.st, r = rng(st.b % 977), end = st.b + st.n, pick = (a) => a[Math.floor(r() * a.length)], style = st.houses; let P = new Props(), G = new Geo(), n = 0; const flush = () => { for (const o of P.build()) this.add(o, 900); if (G.p.length) this.add(stoneMesh(G.build()), 900); P = new Props(); G = new Geo(); };
     const cs = { sunda: [[1, 0.97, 0.9], [0.8, 0.93, 0.86], [0.98, 0.86, 0.68], [0.82, 0.9, 0.98], [0.62, 0.84, 0.8], [0.96, 0.78, 0.66], [0.7, 0.8, 0.94], [0.92, 0.9, 0.6], [0.74, 0.72, 0.69]], jawa: [[0.98, 0.95, 0.86], [0.95, 0.88, 0.7], [0.72, 0.85, 0.76], [0.98, 0.98, 0.95], [0.66, 0.8, 0.9], [0.95, 0.83, 0.52], [0.93, 0.7, 0.6], [0.6, 0.84, 0.7], [0.74, 0.72, 0.69], [0.86, 0.78, 0.9], [0.5, 0.74, 0.76]] /* village paint: cream and white, and the greens, blues, yellow and pink of the paint shop; grey is bare cement */, tengger: [[0.55, 0.78, 0.92], [0.98, 0.82, 0.4], [0.6, 0.86, 0.62], [0.95, 0.6, 0.55], [0.5, 0.8, 0.78], [0.78, 0.62, 0.86], [0.96, 0.94, 0.86]], bali: [[0.86, 0.56, 0.4], [0.92, 0.68, 0.5], [0.95, 0.9, 0.8], [0.8, 0.5, 0.36], [0.9, 0.8, 0.62]], sasak: [[0.96, 0.92, 0.82], [0.9, 0.84, 0.7], [0.75, 0.9, 0.85], [0.68, 0.8, 0.9], [0.94, 0.8, 0.58]] }[style];
+    GAYA.pakai = st.rumah || null; GAYA.st = st; // a house style drawn by the region's own file, see props.js
     const free = (x, z, m) => this.info(x, z) > m && !(st.id !== 'bromo' && (st.id === 'lombok' ? wide(this, x, z) : this.open(x, z))) && !this.spot(x, z, m) && !placeAt(x, z, m) && !this.lake(x, z, m) && terr(x, z) > 2.6;
     const stall = (s, side, off = 3.2, w = 4.4) => { const p = pos(s, side * (halfW(s) + SH + off)); P.at(v3(p.x, terr(p.x, p.z), p.z), head(s) + (side * Math.PI) / 2).stall(Math.floor(r() * 60), w); this.solid(p.x, p.z, 1.8); this.items.push({ type: 'lampu', p: v3(p.x, 0, p.z), m: new THREE.Matrix4().makeRotationY(head(s) + (side * Math.PI) / 2).setPosition(p.x, terr(p.x, p.z), p.z) }); }, person = (s, d) => { const p = pos(s, d); this.stand.push([p.x, p.z]); }, rw = rng(st.b + 5), kinds = LOCAL[st.id] || LOCAL.puncak, shop = (list, s, side, off) => warung(list[Math.floor(rw() * list.length)], s, side, off, { items: this.items, solid: (x, z, q) => this.solid(x, z, q), free, P });
     for (const side of [-1, 1]) for (let i = st.b; i < end; i++) {
@@ -132,6 +139,7 @@ export class Site {
       if (r() < 0.62) { const back = side * (e + 20 + l / 2 + r() * 9), q = pos(s + w / 2 + r() * 3, back), y2 = terr(q.x, q.z); if (free(q.x, q.z, l / 2 + 3) && this.info(q.x, q.z) > 15 && Math.abs(y2 - y) < 5) { if (style === 'sasak' && r() < 0.5) sasak(G, q.x, y2, q.z, yaw, 0.95); else P.at(v3(q.x, y2, q.z), yaw + (r() - 0.5) * 0.5).house(0, 7 + r() * 3, l, { col: pick(cs), f: Math.floor(r() * 4), hip: r() < 0.6, terrace: r() < 0.4, zinc: r() < 0.2 }); this.solid(q.x, q.z, l / 2 + 0.8); } }
       this.solid(p.x, p.z, l / 2 + 0.8); if (r() < 0.3) this.item(pick(['avanza', 'ace', 'shvan', 'carter']), s + w / 2, side * (e + 2.5), head(s), { parked: true, tint: pick([0xffffff, 0xb9bec4, 0x23262b, 0x7d1a1c]) }); i += Math.ceil((w + 4 + r() * 7) / DS);
     }
+    GAYA.pakai = null;
     // a prayer house and a welcome arch in every village, banners along the road
     const gates = (I, name) => { if (name) for (const [q, o] of [[I[0], -1], [I[I.length - 1], 1]]) for (let k = 3; k < 60; k += 3) { const i = wrap(q + o * k), p = pos(i * DS, 0), u = pos(i * DS, W[i] + 9), w = pos(i * DS, -W[i] - 9); if (Math.abs(K[i]) > 0.007 || this.info(u.x, u.z) < 5 || this.info(w.x, w.z) < 5 || this.spot(p.x, p.z, 7) || masuk(st, p.x, p.z, 14) || placeAt(p.x, p.z, 14) || st.spurs.some((L) => Math.hypot(L.ax - p.x, L.az - p.z) < 40)) continue; gapura(this, i, name); break; } };
     for (const [a, c, R, name] of st.towns) { const I = []; for (let i = st.b; i < end; i++) if (Math.hypot(st.cx - X[i] - a, Z[i] - st.cz - c) < R) I.push(i); if (!I.length) continue; { const k = I.findIndex((v, j) => j && v - I[j - 1] > 1); if (k > 0) I.push(...I.splice(0, k)); } /* the village may lie across the start of the road line */ if (st.city && st.city[0] === a && st.city[1] === c) { gates(I, name); continue; }
