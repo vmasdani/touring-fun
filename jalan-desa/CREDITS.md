@@ -16,6 +16,12 @@ Third-party models were scaled, merged into one texture atlas each and simplifie
 | R15 | Yamaha R15 | Nieve5677 (@niev) | https://sketchfab.com/3d-models/4d15543f73334cf280fe1c2a42b3b428 |
 | RX-King | YAMAHA RX KING 2 STROKE | haryaabima_visualgarage | https://sketchfab.com/3d-models/fa9bad342a264ff4bd9974bce2e9521d |
 | CB125 (stood upright, side stand left out, triangles reduced, pictures packed into one; mirrors and number plates added in code) | Honda CB 125 1972ish (Custom Engine) | drcrazzie | https://sketchfab.com/3d-models/honda-cb-125-1972ish-custom-engine-f3b98e8cac7c4480b053f20160341fc7 |
+| Honda PCX 160 (triangles reduced, pictures packed into one; maker's badges and the number plate left out, number plates added in code) | Honda PCX | DevanirGrau | https://sketchfab.com/3d-models/honda-pcx-cb4b2c153e204b88bd3848af1157eb47 |
+| Suzuki Skywave 250 (triangles reduced, pictures packed into one; number plates added in code) | Suzuki Skywave | sassuscus | https://sketchfab.com/3d-models/suzuki-skywave-e1bcfc1ee51b4aab8417b00ab90f89fc |
+| Yamaha YBR 125 (ground, stand and number plate left out, front wheel set on the ground, triangles reduced; number plates added in code) | 125cc Naked Motorcycle | drydoctoregg | https://sketchfab.com/3d-models/125cc-naked-motorcycle-c8c2a4c00c464c99969b1fc7503b14d2 |
+| Honda NXR Bros (repainted plain parts, triangles reduced; number plates added in code) | Honda NXR Bros 2003 | Anderson Fogaça | https://sketchfab.com/3d-models/honda-nxr-bros-2003-2e88ff65e98e4d0c802242bdeccaf28d |
+| Listrik 2 (stood upright, handlebar and wheels set straight, stand left out, letters painted over, triangles reduced; number plates added in code) | S.I.A.M. - N4 | S.York-Designs | https://sketchfab.com/3d-models/siam-n4-d693dadcb0e6470ab804544a8721fc5e |
+| Listrik 3 (triangles reduced, pictures packed into one; number plates added in code) | Delivery Electric Scooter | Neakster | https://sketchfab.com/3d-models/delivery-electric-scooter-65e88714036047dfbab7ef981e670b63 |
 | Helmet | Motorcycle_helmet | zakyora the clown | https://sketchfab.com/3d-models/6c4c23305d8148ef9717799274bdde85 |
 | Helmet in Touring Fun (simplified, recoloured) | Motor Helmet | Tom Verbeeck (VerbeeckTom), CC BY 4.0 | https://sketchfab.com/3d-models/43e1596b7548478ab4a12ee433cedd5d |
 | All jackets: "Balap", "Pelindung", "Biasa", "Kulit hitam", "Kulit cokelat" (one shape, all but "Balap" repainted; refitted, simplified) | Motorcycle Jacket | doublesob (ssorpeg), **CC BY-NC 4.0: non-commercial use only**; marked by the author as made with AI | https://sketchfab.com/3d-models/536986836dcb45ef8484e95d010573b9 |
@@ -27,7 +33,7 @@ Third-party models were scaled, merged into one texture atlas each and simplifie
 | Pajero | Mitsubishi Pajero 4WD | rileylane | https://sketchfab.com/3d-models/bec38f586d9349ee9c1f295b6f5569cb |
 | Bus | Indonesia Ecolin Bus | Aditya Graphical | https://sketchfab.com/3d-models/08d4c1b35f82404e9f6b50e970baadb9 |
 | Super Cub C70 (traffic and rider's bike) | Honda Super Cub C70 Custom | drcrazzie | https://sketchfab.com/3d-models/4d05b4cd14c04bfbaccfbca6e59fcc14 |
-| Ola S1 electric scooter (traffic and rider's bike) | OLA Electric Scooter (Red Color) | neshallads | https://sketchfab.com/3d-models/9d9562bbef324044aec841b463d9570f |
+| Ola S1 electric scooter (traffic and rider's bike, "Listrik 1" in the menu) | OLA Electric Scooter (Red Color) | neshallads | https://sketchfab.com/3d-models/9d9562bbef324044aec841b463d9570f |
 | Box truck, older | LCT 3000 '95 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa |
 | Box truck, newer | LCT 3000 '07- Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/3be03b6a43aa41898c9ca806b8787052 |
 | Dump truck | Japanese Dump Truck | Pavel Gorbachev (paul_sawyer_11) | https://sketchfab.com/3d-models/bdd68dcc73be430dbffff61017c95fb8 |

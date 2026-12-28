@@ -7,7 +7,8 @@
 --hand: metres outward, up and forward. The arm follows: a corner moves by a share that falls from 1 at the hand to 0 at the shoulder, measured along the surface of the
 rider, so the body and the legs stay where they are. The jackets (jk_<shape>_<bike>.bin) and the rider of the first small game (r_<bike>.glb, if there is one) get the
 same change; a jacket corner takes the share of the nearest corner of the rider. All poses move alike, because the poses are stored as differences from the first one.
---scale and --up are applied first, to everything. Needs numpy and scipy.
+--foot: metres outward, up and forward for the feet, in the same way: the leg follows up to the hip. In the poses where a foot stands on the ground (foot down, walking) it stays on the ground.
+--scale, --up and --back (metres to the rear) are applied first, to everything. Needs numpy and scipy.
 """
 import argparse, glob, json, os, struct
 import numpy as np
@@ -33,14 +34,20 @@ def hands(V):
     for s in (1, -1): m = (V[:, 0] * s > 0.15) & (V[:, 1] > 0.8); z = V[m][:, 2].max(); out.append(np.nonzero(m & (V[:, 2] > z - 0.09))[0])
     return out
 
-def share(V, F, arm):
+def share(V, F, arm, ends=None):
     """Per corner and side (right, left): 1 at the hand, falling to 0 at `arm` metres from it along the surface."""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra; from scipy.spatial import cKDTree
     _, inv = np.unique(np.round(V / 0.001).astype(np.int64), axis=0, return_inverse=True); inv = inv.ravel(); n = int(inv.max()) + 1; P = np.zeros((n, 3)); P[inv] = V; e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = inv[e]
     near = cKDTree(P).query_pairs(0.012, output_type='ndarray'); e = np.vstack([e, near]) if len(near) else e  # the glove is a piece of its own: neighbours count as joined
     G = coo_matrix((np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1) + 1e-9, (e[:, 0], e[:, 1])), shape=(n, n)); W = []
-    for h in hands(V): t = dijkstra(G, directed=False, indices=np.unique(inv[h]), min_only=True)[inv] / arm; W.append(np.where(t < 0.16, 1.0, np.where(t < 1, 0.5 + 0.5 * np.cos(np.pi * np.clip((t - 0.16) / 0.84, 0, 1)), 0.0)))
+    for h in ends or hands(V): t = dijkstra(G, directed=False, indices=np.unique(inv[h]), min_only=True)[inv] / arm; W.append(np.where(t < 0.16, 1.0, np.where(t < 1, 0.5 + 0.5 * np.cos(np.pi * np.clip((t - 0.16) / 0.84, 0, 1)), 0.0)))
     return W
+
+def feet(V):
+    """The corners of the right and the left foot: the lowest 9 cm of each side."""
+    out = []
+    for s in (1, -1): m = V[:, 0] * s > 0.03; out.append(np.nonzero(m & (V[:, 1] < V[m][:, 1].min() + 0.09))[0])
+    return out
 
 def move(W, hand): dx, dy, dz = hand; return W[0][:, None] * np.array([dx, dy, dz]) + W[1][:, None] * np.array([-dx, dy, dz])
 
@@ -51,12 +58,21 @@ def look(names):
         for x0 in np.arange(0.15, g[:, 0].max() if len(g) else 0, 0.04): q = g[(g[:, 0] >= x0) & (g[:, 0] < x0 + 0.04)]; print(f'          bike at x {x0:.2f}..{x0 + 0.04:.2f}: {len(q):5d} corners, y {np.percentile(q[:, 1], 5):.3f}..{np.percentile(q[:, 1], 95):.3f} (median {np.median(q[:, 1]):.3f}), z {np.percentile(q[:, 2], 5):.3f}..{np.percentile(q[:, 2], 95):.3f} (median {np.median(q[:, 2]):.3f})') if len(q) else None
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('names', nargs='*'); ap.add_argument('--hand', nargs=3, type=float, default=[0, 0, 0]); ap.add_argument('--scale', type=float, default=1); ap.add_argument('--up', type=float, default=0); ap.add_argument('--look', action='store_true'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('names', nargs='*'); ap.add_argument('--hand', nargs=3, type=float, default=[0, 0, 0]); ap.add_argument('--scale', type=float, default=1); ap.add_argument('--up', type=float, default=0); ap.add_argument('--back', type=float, default=0); ap.add_argument('--foot', nargs=3, type=float, default=[0, 0, 0]); ap.add_argument('--look', action='store_true'); a = ap.parse_args()
     if a.look: look(a.names); raise SystemExit
-    src, dst = a.names; k, up, arm = a.scale, a.up, ARM * a.scale; fit = lambda X, base: X * k + (np.array([0, up, 0]) if base else 0)
-    G = Glb(os.path.join(D, f'rl_{src}.glb')); V = fit(G.get(G.base), True); W = share(V, G.F, arm); G.put(G.base, V + move(W, a.hand)); [G.put(t, fit(G.get(t), False)) for t in G.targets]; G.save(os.path.join(D, f'rl_{dst}.glb')); print(f'rl_{dst}.glb: {int((W[0] > 0).sum() + (W[1] > 0).sum())} of {len(V)} corners moved, {len(G.targets)} poses kept')
+    src, dst = a.names; k, up, arm = a.scale, a.up, ARM * a.scale; fit = lambda X, base: X * k + (np.array([0, up, -a.back]) if base else 0)
+    G = Glb(os.path.join(D, f'rl_{src}.glb')); V = fit(G.get(G.base), True); W = share(V, G.F, arm)
+    if any(a.foot) or up:
+        K = feet(V); L = share(V, G.F, 0.8 * k, K); T = [fit(G.get(t), False) for t in G.targets]
+        for t in T:
+            for s, i, w in zip((1, -1), K, L):
+                if np.abs(t[i][:, 1]).mean() + np.abs(t[i][:, 2]).mean() > 0.06: t -= w[:, None] * (np.array([s * a.foot[0], a.foot[1], a.foot[2]]) + [0, up, 0])  # a foot that leaves its peg in this pose: on the ground it stands where it stood
+        for t, X in zip(G.targets, T): G.put(t, X)
+        G.put(G.base, V + move(W, a.hand) + move(L, a.foot))
+    else: G.put(G.base, V + move(W, a.hand)); [G.put(t, fit(G.get(t), False)) for t in G.targets]
+    G.save(os.path.join(D, f'rl_{dst}.glb')); print(f'rl_{dst}.glb: {int((W[0] > 0).sum() + (W[1] > 0).sum())} of {len(V)} corners moved, {len(G.targets)} poses kept')
     from scipy.spatial import cKDTree; tree = cKDTree(V)
     for f in sorted(glob.glob(os.path.join(D, f'jk_*_{src}.bin'))):  # header: corners, indices; then indices, uv, 10 poses of positions as (y - 1) * 20000, normals
-        b = bytearray(open(f, 'rb').read()); nv, ni = struct.unpack('<II', b[:8]); at = 8 + ni * 2 + nv * 4; p = np.frombuffer(b, np.int16, nv * 30, at).reshape(10, nv, 3).astype(np.float64) / 20000; p[:, :, 1] += 1; p = p * k; p[:, :, 1] += up
+        b = bytearray(open(f, 'rb').read()); nv, ni = struct.unpack('<II', b[:8]); at = 8 + ni * 2 + nv * 4; p = np.frombuffer(b, np.int16, nv * 30, at).reshape(10, nv, 3).astype(np.float64) / 20000; p[:, :, 1] += 1; p = p * k; p[:, :, 1] += up; p[:, :, 2] -= a.back
         i = tree.query(p[0])[1]; p += move([W[0][i], W[1][i]], a.hand)[None]; p[:, :, 1] -= 1; q = np.round(p * 20000); assert np.abs(q).max() < 32767, 'jacket does not fit its number range'; b[at:at + nv * 60] = q.astype(np.int16).tobytes(); out = os.path.basename(f)[:-len(src) - 4] + dst + '.bin'; open(os.path.join(D, out), 'wb').write(b); print(out + f': {nv} corners')
     if os.path.exists(os.path.join(D, f'r_{src}.glb')): G = Glb(os.path.join(D, f'r_{src}.glb')); V = fit(G.get(G.base), True); W = share(V, G.F, arm); G.put(G.base, V + move(W, a.hand)); G.save(os.path.join(D, f'r_{dst}.glb')); print(f'r_{dst}.glb: {int((W[0] > 0).sum() + (W[1] > 0).sum())} of {len(V)} corners moved')

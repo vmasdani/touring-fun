@@ -20,6 +20,11 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Klasik 70-an, satu silinder': 'Seventies classic single',
   'Bebek klasik, santai dan irit': 'Classic underbone, relaxed and thrifty', 'Skuter retro, paling lincah': 'Retro scooter, the most nimble', 'Skuter listrik, senyap dan sigap': 'Electric scooter, silent and quick', 'Nyaman dan stabil': 'Comfortable and stable',
   'Tenaga cukup buat tanjakan': 'Enough power for the climbs', 'Neo retro satu silinder': 'Neo-retro single', 'Bodi MT-07': 'MT-07 body', 'Tiga silinder, lampu bulat': 'Triple with a round headlamp', 'Dua tak, enteng': 'Two-stroke, light', 'Sport 155 cc': '155 cc sport bike', 'Rebah paling dalam': 'Leans the furthest',
+  'Skuter besar, halus dan irit': 'Large scooter, smooth and thrifty', 'Paling besar, tenang di jalan panjang': 'The largest, calm on long roads', 'Motor kerja, irit dan gampang': 'A working bike, thrifty and easy', 'Trail ringan, posisi duduk tinggi': 'Light trail bike, tall riding position', 'Skuter listrik kecil, paling gesit': 'Small electric scooter, the quickest to turn', 'Skuter listrik pengantar paket': 'Electric scooter for deliveries',
+  'Listrik 1': 'Electric 1', 'Listrik 2': 'Electric 2', 'Listrik 3': 'Electric 3',
+  // bike selection
+  'Ganti motor': 'Change', 'Pilih jenis motor': 'Choose the kind of bike', 'Motor sebelumnya': 'Previous bike', 'Motor berikutnya': 'Next bike', 'Pilih motor ini': 'Take this bike', 'motor': 'bike', 'jenis': 'kind', 'Kecepatan puncak': 'Top speed', 'Tarikan': 'Acceleration', 'Kelincahan': 'Agility', 'Transmisi': 'Gearbox', 'Otomatis': 'Automatic', '{0} gigi': '{0} gears', 'Motor ini belum bisa dimuat': 'This bike cannot be loaded yet',
+  'Bebek': 'Underbone', 'Skuter': 'Scooter', 'Skuter maxi': 'Maxi scooter', 'Listrik': 'Electric', 'Harian': 'Commuter', 'Klasik': 'Classic', 'Sport naked': 'Naked sport', 'Sport fairing': 'Faired sport', 'Trail': 'Trail',
   // loading, phone
   'Memanaskan mesin': 'Warming up the engine', 'Memuat…': 'Loading…', 'Gagal memuat: {0}. Jalankan lewat serve.ps1.': 'Loading failed: {0}. Start the game with serve.ps1.',
   'Putar ponsel': 'Turn your phone', 'Touring Fun dimainkan dengan layar mendatar.': 'Touring Fun is played in landscape.', 'Layar penuh mendatar': 'Full screen, landscape',
