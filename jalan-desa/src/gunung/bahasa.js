@@ -66,7 +66,7 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Online penuh ({0}/{1})': 'Online is full ({0}/{1})', '{0} pemain sedang main, {1} online': '{0} playing now, {1} online', 'Online, sisa {0}': 'Online, {0} left', 'Online mulai saat berkendara': 'Online starts when you ride', 'Kembali offline': 'Back offline', 'Tetap offline': 'Still offline',
   '{0} ({1} pemain online), {2}': '{0} ({1} players online), {2}', '({0} pemain online)': '({0} players online)', 'Pengendara {0}': 'Rider {0}', 'Nama pengendara': 'Rider name', 'Pengendara lain melihat nama ini saat kamu online.': 'Other riders see this name while you are online.', 'Nama acak': 'Random name', 'Batal': 'Cancel', 'Nama paling sedikit 2 huruf atau angka': 'A name needs at least 2 letters or digits',
   // photo mode
-  'Mode Foto': 'Photo mode', 'Mode foto': 'Photo mode', 'Tidak bisa saat balapan': 'Not during a race', 'Jam {0}': 'Time {0}', 'Gagal menyimpan': 'Could not save', 'Tersimpan: {0}': 'Saved: {0}',
+  'Mode Foto': 'Photo mode', 'Mode foto': 'Photo mode', 'Tidak bisa saat balapan': 'Not during a race', 'Jam {0}': 'Time {0}', 'Gagal menyimpan': 'Could not save', 'Lampu motor mati': 'Bike lamps off', 'Lampu motor nyala': 'Bike lamps on', 'lampu motor': 'bike lamps', 'Lampu': 'Lamps', 'Tersimpan: {0}': 'Saved: {0}',
   'terbang': 'fly', 'naik, turun': 'up, down', 'cepat': 'fast', 'Geser mouse': 'Drag the mouse', 'lihat': 'look', 'atau': 'or', 'roda': 'wheel', 'zum': 'zoom', 'miring': 'tilt', 'tegak': 'level', 'atur jam': 'time of day', 'sembunyikan tulisan': 'hide the text', 'simpan gambar': 'save picture', 'kembali': 'back', 'zum, miring': 'zoom, tilt',
   'Maju': 'Forward', 'Mundur': 'Back', 'Jam −': 'Time −', 'Jam +': 'Time +', 'Sembunyikan': 'Hide', 'Simpan': 'Save',
   // music
