@@ -94,6 +94,8 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Bulevar palem di tepi Teluk Jakarta': 'Palm boulevard on Jakarta Bay',
   'Pagoda, lampion dan kuliner di Pecinan PIK': 'Pagoda, lanterns and food in PIK’s Chinatown',
   'Gedung tinggi dan Monas': 'High-rises and Monas',
+  'Jembatan ke pulau, lapangan golf dan jalan di tepi laut': 'A bridge to the island, a golf course and a road along the sea',
+  'Jalan di antara bakau, titian kayu dan menara pandang': 'A road between mangroves, a wooden boardwalk and a look-out tower',
   'Tugu 132 meter dengan lidah api berlapis emas': '132 metre monument with a gilded flame',
   'Jalan layang melingkar, keluar ke empat arah': 'Looping flyovers, exits in four directions',
   'Terowongan di samping mal': 'Underpass beside the mall',
@@ -164,6 +166,14 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Rumah adat Sasak': 'Traditional Sasak houses',
   'Jalan pantai berkelok, teluk demi teluk': 'Winding coast road, bay after bay',
   'Kaki Gunung Rinjani': 'Foot of Mount Rinjani',
+  // places: Bali Timur
+  'Lembah sawah berundak yang tenang': 'Quiet valley of rice terraces',
+  'Pura terbesar di Bali, di lereng Gunung Agung': 'Largest temple of Bali, on the slope of Mount Agung',
+  'Taman air dengan kolam dan air mancur': 'Water garden with ponds and a fountain',
+  'Gerbang belah dengan Gunung Agung di tengahnya': 'Split gate with Mount Agung in the middle',
+  'Pasir hitam dan perahu jukung': 'Black sand and outrigger boats',
+  'Pantai batu hitam di kaki Gunung Agung': 'Beach of black stones at the foot of Mount Agung',
+  'Laguna teratai di tepi laut': 'Lotus lagoon by the sea',
   // places: Banten
   'Jalan perimeter, tempat menonton pesawat': 'Perimeter road, a spot to watch the planes',
   'Jalan beton di tepi kali': 'Concrete road along the canal',
@@ -172,6 +182,16 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Negeri di atas awan, paling bagus pagi hari': 'Land above the clouds, best in the morning',
   'Kelokan rapat di hutan, turun ke arah Sukabumi': 'Tight bends in the forest, down towards Sukabumi',
   'Air terjun di tepi jalan': 'Waterfall beside the road',
+  // places: Malang and Batu
+  'Malang dan Batu': 'Malang and Batu',
+  'Bianglala dan apel raksasa di kota sejuk': 'Ferris wheel and giant apple in a cool hill town',
+  'Candi dan arca penjaga kerajaan lama': 'Temple and guardian statues of an old kingdom',
+  'Kolam bundar teratai di depan balai kota': 'Round lotus pond before the town hall',
+  'Rumah penuh warna di tepi Kali Brantas': 'Houses in every colour on the Brantas river',
+  'Tirai air terjun di jurang, Semeru di belakangnya': 'A curtain of waterfalls in a gorge, Semeru behind it',
+  'Pura di pulau karang, naik lewat jembatan': 'Temple on a rock islet, reached by a footbridge',
+  'Air terjun di hutan pinus': 'Waterfall in a pine forest',
+  'Tempat terbang di atas kota Batu': 'Paragliding launch above the town of Batu',
 };
 const asal = new WeakMap(), asalA = new Map(), dengar = new Set(), ATR = ['title', 'aria-label', 'placeholder', 'alt'];
 export let bahasa = 'id'; try { if (JSON.parse(localStorage.getItem(KEY))?.bahasa === 'en') bahasa = 'en'; } catch { /* private mode */ } // saved by main.js with the other options

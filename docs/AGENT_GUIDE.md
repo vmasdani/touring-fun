@@ -35,7 +35,7 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Landmarks | `landmarks.js` (built in code, `LANDMARKS`), `monumen.js` (loaded models), `boro.js`, `tanda.js` (name signs, gates), `toko.js` (ESPEBEU, MAMPIRMART), `pass.js`, `gerbang.js` |
 | Links between areas | `harbour.js` (harbour and ferry), tunnels in `site.js`, `dunia.js` (world map: `TITIK`, `LAUT`), `pulau.js` (coastline data, generated) |
 | Scenery of the main map | `world.js`, `city.js`, `lampu.js` |
-| Jakarta and PIK | `kota.js`, `kota_data.js` (generated), `blok.js`, `ruko.js`, `rakit.js`, `simpang.js`, `simpul.js`, `jakarta.js`, `pik.js`, `arus.js` |
+| Jakarta and PIK | `kota.js`, `kota_data.js` (generated), `blok.js`, `ruko.js`, `rakit.js`, `simpang.js`, `simpul.js`, `jakarta.js`, `pik.js`, `arus.js`; land outside the height field (Pulau Golf, the mangrove): `pantai.js` (data and heights), `golf.js` (scenery) |
 | Time, sky, weather, light | `waktu.js`, `langit.js`, `rain.js`, `tapak.js`, `pasca.js`, `rinci.js`, `../awan.js` |
 | Traffic, people, vehicles | `traffic.js`, `people.js`, `../fleet.js` (model loading, instancing, lamps) |
 | Sound | `sound.js` (engine), `suasana.js` (sounds of the place), `musik.js` (YouTube; the player is in the page unseen, the rider sees a bar with the running title), `../audio.js` |
@@ -44,6 +44,8 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Texts and languages | `bahasa.js` (dictionary `KAMUS` keyed by the Indonesian text, `t()`, `tulis()`, `simpul()`, `atribut()`), `tombol.js` (button prompts), `kontrol.js` (controls page `#kontrol`) |
 | Phone | touch sticks and full screen at the end of `main.js`; `gyro.js` (leaning by tilting the phone, `setGyro` in `main.js`) |
 | Number plates | `../plat.js` (`PLAT`: one row per bike), drawn by `pelat()` in `main.js` and as one instanced mesh in `../fleet.js` |
+| Malang dan Batu | `malang.js` (all sights, plants and life at the stops) |
+| Bali Timur | `balitimur.js` (Besakih, Tirta Gangga, Lempuyang, the stops, dry coast and lotus) |
 | Plain of Banten | `banten.js` (Kota Sutera, Cadas-Kukun, Grand Batavia, airport), `orang.js` (people kinds 4 and 5, made from the four models) |
 | Shared building blocks | `../road.js` (`noise`, `smooth`, `lerp`, `rng`), `../props.js` (houses, poles, rails), `../veg.js` (plant cards), `../world.js` (base sky, light, materials), `kolam.js` (instance pools) |
 
@@ -81,7 +83,7 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 |---|---|
 | `id` * | Key used everywhere (`near`, `PORTS`, `TITIK`, saved state). The petrol station is named `ESPEBEU` plus the id with a capital. |
 | `name`, `isle` * | Name on the maps; the larger place shown with it. |
-| `cell` * | `[column, row]` of its 3 km cell. Used today: columns 0 to 3 in rows 0 and 1, `[0, 2]` and `[2, 2]`. |
+| `cell` * | `[column, row]` of its 3 km cell. Used today: columns 0 to 3 in rows 0, 1 and 2, and `[0, 3]`. Row 3 needed no change in the code. |
 | `kind` * | `'road'` or `'track'` (circuit). |
 | `route` * | `[e, n, corner radius]`, a closed line that must not cross itself. Circuits can use `pts` (a traced centre line) instead. |
 | `land(e, n)` * | Height of the natural ground. Helpers: `bump`, `n2` (noise), `smooth`, `terrace`, `cone`, `gunung`, `coast(dc)`, `caldera`, `karst`. |
@@ -251,6 +253,32 @@ Small one-file fixes do not need any of this.
 - Number plates: `PLAT` (rear) and `DEPAN` (front) in `plat.js` hold height, z, lean and scale of the plates per bike; a new bike needs a row in both, found with close pictures from straight on, from the side and at an angle. A front plate between the fork tubes must sit in front of them, or the tubes cut through the text. The Super Cub model has plates baked into its texture at the rear and on the basket, which ours cover. Fleet plates are one instanced mesh, drawn for motorcycles nearer than 36 m.
 - Kota Sutera is typed with its boulevard at e = -620 and moved as a whole by `GESER` in `sites.js` (`geser()` in `banten.js` wraps the context `C`). Code of the estate must place everything through `C` and take its numbers from the typed frame; the kerbs of the boulevard follow the built road, so the route must move by the same number.
 - The estate carries no name in the game, by the user's rule: no row in `places` or `jalan`, no letters on its gapura, and the cluster gates read BLOSSOM and ALBI. Do not add its name back to a map, board, sign or toast. For pictures use coordinates: `lihat:banten:-77,588,34,180` (gapura), `lihat:banten:-96,790,24,90` (cluster gate).
+- New land on the main map outside the height field goes into `pantai.js`: `terr`, `groundAt` and `paved` ask it first for z > 4281, and `mulut(x, z)` marks the mouths of its roads in the sea front. Anything placed along the sea front (lamps, rails, benches, walls, kerbs, traffic lanes) must leave the mouths free. `HT`, `kota_data.js` and `kota_utama.json` stay untouched.
+- The city uses one shared random stream. To leave out a plant, sink it to y = -60 instead of skipping its `r()` calls, or every later tree moves.
+- A `VegList` mesh needs its bounding sphere set by hand. Far trees in cells of 160 to 240 m; cells of 80 to 120 m added about 20 draw calls at the wave bridge.
+- A road strip a few centimetres above painted ground needs `polygonOffset`, or it flickers from far away.
+- `winding()` switches the sway of the road off within 170 m of any `near` or `lurus` point. A new `near` point in an existing region therefore changes its road hash unless it lies more than 170 m from the road; `nearestAny` still finds the right stretch from there.
+- Add a new tunnel after all existing `spur` calls at the end of `terrain.js`, so the existing side roads keep their places.
+- The built road lies about 1.6 % further out than the typed `route` (it is rescaled after smoothing). Take the positions of places and landmarks from `jalan.mjs <id>`, not from the typed numbers.
+- A mountain in `land`: subtract its foot from the control heights and add the mountain afterwards, or the blend counts it twice.
+- A look-out place: give `view = 1` in its row, or a stall may stand in the view.
+- While other agents have browsers open, one cost measurement is worthless (the same spot varied by 1.8 times). Measure in interleaved rounds, or switch the new objects on and off within one page.
+- A world map label can be moved per region in `dunia.js`; a new dot between two others needs it (Bali, Bali Timur, Lombok).
+- A side road for a new neighbour on a finished region: use `cabang: { <id>: [e, n] }` in its definition instead of a new `near` entry (Bromo has one for Malang); it does not stop the sway of the road.
+- The land within 72 m of the road is held close to road height. A gorge or cliff must lie at least 75 m from the road.
+- A region with `hutan` uses the heavier forest road material on its whole road, not only in the forest.
+- `petak` is called with a margin `m`: return true only for `m > 0.5` to keep trees out without changing the colour of the ground.
+- Two agents that add a region both invent helper names in `sites.js` (`TITIK3`, `tinggi3` clashed at the merge): give each agent a suffix of its own in the brief. `gabung.py` fails on two insertions at the same place; put those lines in by hand after the base line that stood before them.
+- After the merge of a region, test a map jump to every place: a look-out (`lihat`) on a slope lets the bike roll away (Jodipan did). Move the point to level ground beside the road.
+- Region buttons (`#isle` in `index.html`): six columns, eleven areas in two rows. A second petrol station in a region needs a name of its own (last lines of the place loop in `terrain.js`).
+- Bikes: a row in `BIKES` (`main.js`), its kind in `siluet.js` (`JENIS`), plates in `plat.js`, a line in `CREDITS.md`, and the files `p_<key>.glb/.jpg`, `rl_<key>.glb`, `jk_balap_<key>.bin`. All jackets use the shape `balap`, so no other `jk_` file is needed. The bike selection screen is `pilih.js` (state `pilih`); only its button "Pilih" stores the choice.
+- The electric bikes carry no maker's name in the game: "Listrik 1" (key `ola`), "Listrik 2" (`siam`), "Listrik 3" (`kurir`). `namai()` in `siluet.js` adds the lightning mark.
+- Rider poses of the six bikes of December 2026, to repeat a fit: `python -P tools/lengan.py ola pcx --up 0.03 --back 0.0 --hand -0.025 -0.085 -0.12 --foot 0.09 -0.035 -0.09`; `ola skywave --up -0.02 --back 0.02 --hand 0.02 -0.075 0.065 --foot 0.14 0.05 -0.05`; `ola siam --up -0.015 --back 0.1 --hand -0.022 -0.07 0.05 --foot 0 0.035 0.0`; `ola kurir --up 0.08 --back 0.03 --hand 0.005 -0.12 0.015 --foot 0 0 -0.1`; `cb125 ybr --up 0.015 --hand -0.02 0.0 0.025 --foot 0 -0.035 0.07`; `cb125 bros --up 0.11 --hand 0.075 -0.005 -0.022 --foot 0 -0.1 0.09`.
+- Every new kind of material side or mirror on a bike compiles a shader once, about 0.2 s. Compile ahead with `renderer.compileAsync(bikeRoot, camera, scene)` while `pasca.main` is the render target; the target is part of the shader.
+- `riderRoot.visible` is set to true in every `draw()`: hide the rider after that line. Headlamps are skipped when `__g.camera` is behind the bike, so check them in the selection screen and not with a camera override.
+- `tail` of a bike is both the lamp position and the anchor of the top box. Give `rak` (z of the rack) when the lamp hangs on the mudguard.
+- A wheel cut out of a model by radius takes the mudguard with it: test the texture colour too, and look at the result with `material.spin.value` at about 2.
+- The source files have CRLF line endings. A Python or node text replacement with `\n` in the search text silently changes nothing.
 - The map screen must never call `prepare()`: it takes 0.6 to 3.8 s per region (Bali most) and froze the menu on the first look at each region. `siteMap()` in `main.js` paints the land picture in slices of 10 ms (`todo`), from `terr()`, which gives the land without the road for a region not yet visited. The minimap finishes the picture of the rider's own region at once. A map jump prepares the region in `world.enter()`, behind the fade.
 - A place taken out of `places` stays in the saved list `found` of old players; `main.js` drops unknown ids at start so the count "x dari y" stays right.
 - `PETAK2` rectangles keep chance trees and houses out. When a built area grows, grow its rectangle too, or trees stand in the streets.

@@ -16,7 +16,10 @@ import { loadSebar } from './sebar.js';
 import { wide, masuk } from './pandang.js';
 import { TAPAL } from './tapal.js';
 import { BANTEN_L } from './banten.js';
+import { MALANG_L } from './malang.js';
+import { TIMUR_L } from './balitimur.js'; Object.assign(LANDMARKS, TIMUR_L); // East Bali
 Object.assign(LANDMARKS, TAPAL, BANTEN_L); // landmarks of the east tip of Java
+Object.assign(LANDMARKS, MALANG_L); // Malang and Batu
 
 const { G: C, N } = SGRID, T = 47, TS = 17, GR = 45, v3 = (x, y, z) => new THREE.Vector3(x, y, z); // 17 x 17 tiles of 47 cells
 // trees of a forest road: metres from the verge (from, to), mean step in road samples, kinds, height from and to

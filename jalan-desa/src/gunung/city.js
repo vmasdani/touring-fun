@@ -14,6 +14,8 @@ import { shopSheet, Details, COLS, ROWS, SHOPS } from './ruko.js';
 import { fillBlocks } from './blok.js';
 import { Kolam } from './kolam.js';
 import { buildPik } from './pik.js';
+import { buildGolf } from './golf.js';
+import { mulut, BUKAAN } from './pantai.js';
 
 export const night = { value: 0 }; // lit windows
 export const boxes = new Map(); // solid rectangles by 32 m cell: { x0, x1, z0, z1, top }; turned ones also have { x, z, a, b, c, s }: centre, half sizes, cosine and sine
@@ -102,6 +104,7 @@ export function buildCity(world, add) {
     }
     if (any) for (const o of P.build()) world.far.push(add(o)); }
   toll(world, add); monas(world, add, tree); gantries(world, add); promenade(world, add, tree, r);
+  buildGolf(world, { add, addObb, trunk, lamp });
   for (const L of veg.values()) if (L.p.length) { const m = add(L.build()), n = L.p.length / 3; let a = 0, b = 0; for (let i = 0; i < n; i++) { a += L.p[i * 3] / n; b += L.p[i * 3 + 2] / n; } m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(a, 10, b), 260); m.frustumCulled = true; world.far.push(m); }
 }
 const lamp = (w, x, y, z) => w.items.push({ type: 'pju', p: new THREE.Vector3(x, y, z), m: new THREE.Matrix4().makeTranslation(x, y, z) });
@@ -128,8 +131,8 @@ function monas(world, add, tree) {
 }
 // seaside walk of PIK between the boulevard and the sea wall
 function promenade(world, add, tree, r) {
-  for (let x = -880; x < 700; x += 90) { const P = new Props(), at = (px, pz) => P.at(new THREE.Vector3(px, terr(px, pz), pz), 0); for (let k = 0; k < 90; k += 3) { at(x + k + 1.5, WALL - 1.2); P.box(0, 0, 0, 3, 0.35, 0.5, 'conc', [1, 0.98, 0.94]); P.box(-1.4, 0.35, 0, 0.09, 0.75, 0.09, 'white', [0.3, 0.33, 0.35]); P.box(0, 1.05, 0, 3, 0.07, 0.1, 'white', [0.35, 0.38, 0.4]); P.box(0, 0.7, 0, 3, 0.04, 0.05, 'white', [0.35, 0.38, 0.4]); } for (const k of [12, 52]) { at(x + k, WALL - 6); P.box(0, 0.1, 0, 2.2, 0.36, 0.6, 'wood', [0.8, 0.65, 0.5]); at(x + k + 14, WALL - 3); P.pole(0, 0, 0.07, 0, 4.2, 'white', [0.2, 0.22, 0.24]); P.box(0, 4.2, 0, 0.4, 0.4, 0.4, 'white', [1, 0.96, 0.85]); lamp(world, x + k + 14, terr(x, WALL - 3) + 4.4, WALL - 3); } for (const o of P.build()) world.far.push(add(o)); for (let k = 0; k < 90; k += 11) tree(k % 2 ? 'palm1' : 'palm2', x + k + r() * 3, WALL - 12 - (k % 3) * 3, 8 + r() * 3); }
-  addBox(XA, XB, WALL - 1.5, WALL - 0.9);
+  for (let x = -880; x < 700; x += 90) { const P = new Props(), at = (px, pz) => P.at(new THREE.Vector3(px, terr(px, pz), pz), 0); for (let k = 0; k < 90; k += 3) { if (BUKAAN.some(([a, w]) => Math.abs(x + k + 1.5 - a) < w + 1)) continue; at(x + k + 1.5, WALL - 1.2); P.box(0, 0, 0, 3, 0.35, 0.5, 'conc', [1, 0.98, 0.94]); P.box(-1.4, 0.35, 0, 0.09, 0.75, 0.09, 'white', [0.3, 0.33, 0.35]); P.box(0, 1.05, 0, 3, 0.07, 0.1, 'white', [0.35, 0.38, 0.4]); P.box(0, 0.7, 0, 3, 0.04, 0.05, 'white', [0.35, 0.38, 0.4]); } for (const k of [12, 52]) { if (mulut(x + k + 14, WALL - 3) < 2 || mulut(x + k, WALL - 6) < 2) continue; at(x + k, WALL - 6); P.box(0, 0.1, 0, 2.2, 0.36, 0.6, 'wood', [0.8, 0.65, 0.5]); at(x + k + 14, WALL - 3); P.pole(0, 0, 0.07, 0, 4.2, 'white', [0.2, 0.22, 0.24]); P.box(0, 4.2, 0, 0.4, 0.4, 0.4, 'white', [1, 0.96, 0.85]); lamp(world, x + k + 14, terr(x, WALL - 3) + 4.4, WALL - 3); } for (const o of P.build()) world.far.push(add(o)); for (let k = 0; k < 90; k += 11) { const p = x + k + r() * 3, q = WALL - 12 - (k % 3) * 3; tree(k % 2 ? 'palm1' : 'palm2', p, q, 8 + r() * 3, mulut(p, q) < 1.5 ? -60 : terr(p, q)); } }
+  { let a = XA; for (const [x, w] of [...BUKAAN, [XB + 9, 9]]) { addBox(a, x - w, WALL - 1.5, WALL - 0.9); a = x + w; } } // the wall along the sea, open at the streets of pantai.js
 }
 // ---------- sea ----------
 export async function buildSea(world, add) {

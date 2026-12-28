@@ -7,6 +7,7 @@ import { COURTS } from './kota.js';
 import { Rakit, bahan, dua, atur, nyala, NAMA } from './rakit.js';
 import { Kolam } from './kolam.js';
 import { gerbang, gerak } from './gerbang.js';
+import { JX } from './pantai.js';
 const G = 5, WARM = [1.5, 0.85, 0.34], AMBER = [1.6, 0.72, 0.2], WHITE = [2, 2.1, 2.2], GREEN = [0.15, 3, 1.1], RED = [1.5, 0.16, 0.06], NO = [0, 0, 0];
 // Parking courts: x and z limits of the paving, rows of bays [middle z, heading of the cars, from x, to x]. The ground shader paints them (world.js), parkir() fills them.
 export const PLAZA = [...COURTS.map(([, a, b]) => ({ x: [a - 15, b + 15], z: [4224, 4247.4], rows: [[4231.6, Math.PI, a - 10, b + 10], [4244.7, 0, a + 9, b - 9]] })),
@@ -167,9 +168,9 @@ function gapura(P, x, z) {
 }
 // ---------- sea front ---------- lamps, warm line along the wall, kiosks, a pier and a marina; and the small things shared by all of PIK
 function seafront({ world, r, K, trunk, glow, solid, tree }) {
-  for (let x = -872; x < 700; x += 24) { LAMPS.push([x, WALL - 4.2]); trunk(world, x, WALL - 4.2, 0.14); if (Math.round(x / 24) % 2 === 0) glow(x, G + 4.3, WALL - 4.2, 0.9); }
-  for (let x = -860; x < 660; x += 58) { const z = WALL - 3.4 - r() * 1.6; K.walks.push([x, z, x + 34, z]); if (r() < 0.7) for (const q of [0, 1.1]) if (r() < 0.75) K.stand.push([x + 40 + q, WALL - 2.2, r() * 0.8 - 0.4, pick(r, ['idle', 'text', 'talk', 'breathe'])]); }
-  dua(world, (P) => { P.at(0, terr(0, WALL - 3), 0); for (let x = -880; x < 700; x += 12) { P.quad([x + 11.6, 0.42, WALL - 1.5], [x, 0.42, WALL - 1.5], [x, 0.5, WALL - 1.5], [x + 11.6, 0.5, WALL - 1.5], 'putih', 0xffe2a8, WARM); P.quad([x, -1.6, WALL + 0.35], [x + 11.6, -1.6, WALL + 0.35], [x + 11.6, -1.45, WALL + 0.35], [x, -1.45, WALL + 0.35], 'putih', 0xffe2a8, WARM); } }, null, 1e9, 700);
+  for (let x = -872; x < 700; x += 24) { if (Math.abs(x - JX) < 8) continue; LAMPS.push([x, WALL - 4.2]); trunk(world, x, WALL - 4.2, 0.14); if (Math.round(x / 24) % 2 === 0) glow(x, G + 4.3, WALL - 4.2, 0.9); }
+  for (let x = -860; x < 660; x += 58) { const z = WALL - 3.4 - r() * 1.6; K.walks.push(x < JX + 9 && x + 34 > JX - 9 ? [x, z, JX - 9, z] : [x, z, x + 34, z]); if (r() < 0.7) for (const q of [0, 1.1]) if (r() < 0.75) K.stand.push([x + 40 + q, WALL - 2.2, r() * 0.8 - 0.4, pick(r, ['idle', 'text', 'talk', 'breathe'])]); }
+  dua(world, (P) => { P.at(0, terr(0, WALL - 3), 0); for (let x = -880; x < 700; x += 12) { if (x + 12 > JX - 6 && x < JX + 6) continue; P.quad([x + 11.6, 0.42, WALL - 1.5], [x, 0.42, WALL - 1.5], [x, 0.5, WALL - 1.5], [x + 11.6, 0.5, WALL - 1.5], 'putih', 0xffe2a8, WARM); P.quad([x, -1.6, WALL + 0.35], [x + 11.6, -1.6, WALL + 0.35], [x + 11.6, -1.45, WALL + 0.35], [x, -1.45, WALL + 0.35], 'putih', 0xffe2a8, WARM); } }, null, 1e9, 700);
   { const L = []; for (let x = -872; x < 700; x += 24) L.push([x + r() * 3, WALL + 16 + r() * 5, 2.2 + r(), 20 + r() * 12, r() < 0.8 ? [0.75, 0.42, 0.15] : [0.5, 0.52, 0.55]]); streaks(world, L, 700); }
   // kiosks with a counter, tables beside them
   for (const [x, n] of [[-640, 0], [-330, 1], [-30, 2], [120, 3], [300, 4], [470, 5]]) { const z = 4300, c = [0xc8452e, 0x2f7f7a, 0xd9a03a, 0x3a5f9a, 0xc8452e, 0x2f7f7a][n]; dua(world, (P) => { P.at(x, G, z, 0); P.box(0, 0, 0, 4.6, 2.7, 2.6, 0xeae4d6, { front: 'kios', top: false }); P.box(0, 2.7, 0.35, 5.4, 0.16, 4, 0xf4efe4, { under: [1.4, 0.85, 0.35] }); P.quad([-2.7, 2.35, 2.36], [2.7, 2.35, 2.36], [2.7, 2.86, 2.36], [-2.7, 2.86, 2.36], 'strip', c); P.quad([-1.8, 2.9, 1.8], [1.8, 2.9, 1.8], [1.8, 3.65, 1.8], [-1.8, 3.65, 1.8], 'nm' + [0, 4, 2, 6, 9, 13][n]); }, null, 400, 300); solid(x, z, 4.6, 2.6); for (let k = 0; k < 4; k++) { const p = x - 7.5 + (k % 2) * 15 + (k > 1 ? 2.5 : 0), q = z + 2 + (k % 2) * 1.5; TABLES.push([p, q, r()]); trunk(world, p, q, 0.42); for (const s of [-1, 1]) if (r() < 0.75) K.stand.push([p, q + s * 0.92, s > 0 ? Math.PI : 0, 'sit']); } K.stand.push([x + 0.8, z + 2.9, Math.PI, 'idle']); glow(x, G + 3, z + 2.4, 0.9); for (const q of [-1.5, 0, 1.5]) PARK.push([x + q, z - 4]); }

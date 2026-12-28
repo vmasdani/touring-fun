@@ -6,6 +6,7 @@ import { noise, smooth, lerp } from '../road.js';
 import { DEFS, DATAR, rolling } from './sites.js';
 import { surface, dig } from './simpang.js';
 import { streetE } from './kota.js';
+import { DARAT0, pantaiY, pantaiKeras, mulut } from './pantai.js'; // the new land of PIK in the sea: Pulau Golf and the mangrove road
 
 export const CELL = 3, NX = 913, NZ = 2497, XA = -1368, ZA = -2736, XB = XA + (NX - 1) * CELL, ZB = ZA + (NZ - 1) * CELL, SH = 0.9, HW = 3.55;
 export const MED_W = 1.3, LANE = 3.2, CITY0 = 2150, CANAL = [3895, 4025], WALL = 4322; // half median, lane width, edges of the city
@@ -39,6 +40,8 @@ export const PLACES = [
   { id: 'layang', name: 'Jalan Layang Antasari', note: 'Naik flyover ke arah utara', at: [-900, 2850], side: 1, r: 0 },
   { id: 'pik', name: 'Pantai Indah Kapuk', note: 'Bulevar palem di tepi Teluk Jakarta', at: [0, 4275], side: -1, r: 0 },
   { id: 'pantjoran', name: 'Pantjoran PIK', note: 'Pagoda, lampion dan kuliner di Pecinan PIK', at: [180, 4275], side: -1, r: 0, free: [178.8, 4249, Math.PI] },
+  { id: 'pulaugolf', name: 'Pulau Golf PIK', note: 'Jembatan ke pulau, lapangan golf dan jalan di tepi laut', at: [-540, 4275], side: 1, r: 0, free: [-537.6, 4440, 0] },
+  { id: 'mangrove', name: 'Hutan Mangrove Angke Kapuk', note: 'Jalan di antara bakau, titian kayu dan menara pandang', at: [720, 4275], side: 1, r: 0, free: [1122, 4418.2, Math.PI / 2] },
   { id: 'sudirman', name: 'Sudirman', note: 'Gedung tinggi dan Monas', at: [720, 3420], side: 1, r: 0 },
   { id: 'monas', name: 'Monas', note: 'Tugu 132 meter dengan lidah api berlapis emas', at: [720, 3240], side: 1, r: 0, free: [616.5, 3042, 0.05] },
   { id: 'lingkar', name: 'Simpang Susun Cawang', note: 'Jalan layang melingkar, keluar ke empat arah', at: [0, 2340], side: 1, r: 0, free: [2, 3050, 0] },
@@ -135,7 +138,7 @@ for (const p of PLACES) { p.isle = 'Jakarta dan Puncak'; let b = 1e9; for (let i
   dig(XA, ZA, CELL, (a, b, y) => { const q = b * NX + a; HT[q] = Math.min(HT[q], y); });
   for (const p of PLACES) if (p.r) { const n2 = Math.ceil((p.r + 16) / CELL), cx = Math.round(gx(p.x)), cz = Math.round(gz(p.z)); for (let a = -n2; a <= n2; a++) for (let b = -n2; b <= n2; b++) { const q = (cz + b) * NX + cx + a, d = Math.hypot((cx + a) * CELL + XA - p.x, (cz + b) * CELL + ZA - p.z), on = NI[q] >= 0 && DM[q] < W[NI[q]] + SH + 2.6; if (!on) HT[q] = lerp(p.y - 0.14, HT[q], smooth(p.r, p.r + 15, d)); } }
 }
-export function terr(x, z) { if (x > FAR) return siteTerr(x, z); const a = Math.min(NX - 1.001, Math.max(0, gx(x))), b = Math.min(NZ - 1.001, Math.max(0, gz(z))), i = a | 0, j = b | 0, u = a - i, v = b - j, q = j * NX + i; return (HT[q] * (1 - u) + HT[q + 1] * u) * (1 - v) + (HT[q + NX] * (1 - u) + HT[q + NX + 1] * u) * v; }
+export function terr(x, z) { if (x > FAR) return siteTerr(x, z); if (z > DARAT0) { const y = pantaiY(x, z); if (y !== null) return y; } const a = Math.min(NX - 1.001, Math.max(0, gx(x))), b = Math.min(NZ - 1.001, Math.max(0, gz(z))), i = a | 0, j = b | 0, u = a - i, v = b - j, q = j * NX + i; return (HT[q] * (1 - u) + HT[q + 1] * u) * (1 - v) + (HT[q + NX] * (1 - u) + HT[q + NX + 1] * u) * v; }
 export const eye = { y: null }; // height of the rider: someone below a flyover is not on it
 // nearest road point: { s, d, dist } with d positive to the right, or null when far from the road
 export function locate(x, z, o = {}) {
@@ -144,12 +147,13 @@ export function locate(x, z, o = {}) {
   if (eye.y !== null && LIFT[k] > 0 && Y[k] - eye.y > 2.4) return null; const h = H[k], dx = x - X[k], dz = z - Z[k]; o.s = mod(k * DS + Math.sin(h) * dx + Math.cos(h) * dz); o.d = -Math.cos(h) * dx + Math.sin(h) * dz; o.i = k; return o;
 }
 export function nearestAny(x, z) { let b = 1e12, k = 0; const t = siteAt(x, z), i0 = t ? t.b : 0, i1 = t ? t.b + t.n : M; for (let i = i0; i < i1; i += 2) { const q = (X[i] - x) ** 2 + (Z[i] - z) ** 2; if (q < b) { b = q; k = i; } } return { i: k, s: k * DS, dist: Math.sqrt(b) }; }
-export const paved = (x, z) => (x > FAR ? lantai(siteAt(x, z), x, z) < 0.2 || inPit(x, z) || (spurAt(siteAt(x, z), x, z)?.d ?? 9) < 0.3 : (z > CITY0 + 25 && z < WALL && !(z > CANAL[0] && z < CANAL[1])) || linkInfo(x, z) < 0);
+export const paved = (x, z) => (x > FAR ? lantai(siteAt(x, z), x, z) < 0.2 || inPit(x, z) || (spurAt(siteAt(x, z), x, z)?.d ?? 9) < 0.3 : (z > CITY0 + 25 && z < WALL && !(z > CANAL[0] && z < CANAL[1])) || linkInfo(x, z) < 0 || pantaiKeras(x, z));
 export const WALK = 3; // width of the city pavements, raised by one kerb
-const CR = [new Uint8Array(M), new Uint8Array(M)]; for (let i = 0; i < M; i++) if (Z[i] > 2170) for (const q of [0, 1]) CR[q][i] = LIFT[i] < 0.22 && joins(i, q ? 1 : -1) < 1.2 ? 1 : 0;
+const CR = [new Uint8Array(M), new Uint8Array(M)]; for (let i = 0; i < M; i++) if (Z[i] > 2170) for (const q of [0, 1]) CR[q][i] = LIFT[i] < 0.22 && Math.min(joins(i, q ? 1 : -1), q && Z[i] > 4200 && X[i] < 0 ? mulut(X[i], Z[i] + W[i] + SH + 1.7) : 14) < 1.2 ? 1 : 0;
 export const crossing = (i, side) => i < M && CR[side > 0 ? 1 : 0][i] > 0; // no pavement here: a street joins on this side
 const _l = {}; export function groundAt(x, z) {
   if (x > FAR) return siteGround(x, z);
+  if (z > DARAT0) { const y = pantaiY(x, z); if (y !== null) return y; }
   if (z > 2500 && z < 3900 && x > -700 && x < 560) { const y = surface(x, z, eye.y); if (y !== null) return y; }
   const t = terr(x, z), l = locate(x, z, _l), sp = spurAt(null, x, z); if (sp && sp.d < 1.4 && !(l && Math.abs(l.d) < halfW(l.s) + SH)) return lerp(spurTop(sp.L, x, z, sp.t), t, Math.max(0, sp.d / 1.4)); const k = z < 700 ? linkInfo(x, z) : 99; if (!l) { if (k < 0) for (const L of LINKS) if (linkDist(L, x, z) < L.hw) return L.y; return t; }
   const e = halfW(l.s) + SH, a = Math.abs(l.d), y = elev(l.s) - (Z[l.i] > 2100 ? 0.004 : 0.012) * a; if (a < e) return y; if (DK[l.i]) return a < e + 0.35 ? y : t; if (k < 0) for (const L of LINKS) if (linkDist(L, x, z) < L.hw) return lerp(y, L.y, Math.min(1, (a - e) / 3));
@@ -237,6 +241,7 @@ for (const st of SITES) {
   for (const [text, at, side, shift, o] of st.signs || []) { const i = wrap(nearIdx(st, ...at) + shift), sd = toSide(i, side), p = pos(i * DS, sd * (W[i] + (o?.off || 11))); st.spots.push({ kind: 'sign', text, pad: 9, ...o, x: p.x, z: p.z, y: Y[i], yaw: Math.atan2(X[i] - p.x, Z[i] - p.z), i, side: sd }); }
   { const i = nearIdx(st, ...st.gate); st.gateI = i; }
 }
+for (const p of PLACES) if (p.id.startsWith('spbu_balitimur')) p.name = 'ESPEBEU Bali Timur'; for (const p of PLACES) if (p.id.startsWith('spbu_malang') && p.z < p.site.cz) p.name = 'ESPEBEU Malang Selatan'; // two stations in one region: the southern one says so
 // ---------- side roads between the regions ----------
 const clearBars = (st) => { for (const L of spursOf(st)) for (const B of BAR) for (let j = -9; j <= 9; j++) B[wrap(L.i + j)] = 0; };
 function spur(st, id, to, i0, ease = 0) { const port = PORTS[id + '>' + to], sea = port && (!st || st.sea), bay = port && !sea, BR = 78; // finds a spot near sample i0 where a straight side road fits: clear of other roads, water, villages and landmarks
@@ -248,6 +253,8 @@ function spur(st, id, to, i0, ease = 0) { const port = PORTS[id + '>' + to], sea
   if (!best && st && !ease) return spur(st, id, to, i0, 1); /* second try with looser limits */ if (!best) { console.warn('no room for the road', id, to); return; } used.push(best); SPURS.push(best); if (bay) { const t = TUN + BR * 0.8, x = best.ax + best.ux * t, z = best.az + best.uz * t; (st.lakes ||= []).push(Object.assign([st.cx - x, z - st.cz, BR, 0x1b5360], { fix: best.y1 - 2.2 })); }
 }
 for (const st of SITES) st.spurs = []; { const k = (x, z) => nearestAny(x, z).i, T = Object.fromEntries(SITES.map((s) => [s.id, s])); spur(null, 'puncak', 'subang', k(-170, 1900)); spur(null, 'puncak', 'sentul', k(690, 1640)); const C = ['puncak', 'subang', 'dieng', 'jogja', 'bromo', 'banyuwangi', 'bali', 'lombok']; for (let j = 1; j < C.length; j++) { const s = T[C[j]]; const i = (to, d) => (s.near?.[to] ? nearIdx(s, ...s.near[to]) : d); if (C[j + 1]) spur(s, s.id, C[j + 1], i(C[j + 1], s.gateI)); spur(s, s.id, C[j - 1], i(C[j - 1], s.gateI + (s.n >> 1))); } for (const [a, b] of [['subang', 'gerymang'], ['lombok', 'mandalika'], ['banyuwangi', 'lombok'], ['lombok', 'banyuwangi'], ['banten', 'puncak']]) spur(T[a], a, b, nearIdx(T[a], ...T[a].near[b])); spur(null, 'puncak', 'banten', k(0, -2157)); /* near: where each side road should start, in sites.js */ }
+for (const [a, b] of [['malang', 'bromo'], ['bromo', 'malang']]) { const s = SITES.find((q) => q.id === a); spur(s, a, b, nearIdx(s, ...(s.cabang || s.near)[b])); } // Malang hangs on Bromo, off the chain
+for (const [a, b] of [['bali', 'balitimur'], ['balitimur', 'bali']]) { const s = SITES.find((q) => q.id === a); spur(s, a, b, nearIdx(s, ...s.near[b])); } // the tunnel between Bali and Bali Timur, after all the others so that theirs stay where they are
 carve(null, HT, DM, NI, XA, ZA, CELL, NX, NZ); clearBars(null);
 export const spurTo = (id, to) => SPURS.find((L) => L.id === id && L.to === to), placeName = (id) => (id === 'puncak' ? 'Puncak dan Jakarta' : SITES.find((s) => s.id === id).name), parentOf = (id) => SPURS.find((L) => L.to === id)?.id;
 export const tujuan = (L) => (L.id === 'banten' && L.to === 'puncak' ? 'Sukabumi' : placeName(L.to)); // the name on the signs of a side road: this one comes out on the coast of Sukabumi

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { locate, head, halfW, pos, MED, MED_W, SH, FAR, CITY0, siteAt, spurAt, linkInfo, paved } from './terrain.js';
 import { streetsNear, streetE, onStreet, AT, leave, nodeAt } from './kota.js';
 import { near, ISLES } from './simpang.js';
+import { ruasDekat } from './pantai.js';
 const G9 = 9.81, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, ang = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const loc = {}, V = new THREE.Vector3(), A = { key: null, d: 0 }; export const HELP = A; // the road followed now and the place across it that the bike is steered to
 // Roads near the bike, each in its own direction: { key, d (metres to the right of the centre line), hw (half width the wheels may use), out (metres outside the surface), on (0 inside a junction .. 1),
@@ -17,12 +18,14 @@ function ways(P) { const O = []; if (P.x > FAR || P.z < CITY0) return O; for (co
 // true when a street or a way goes on from node n for someone who arrives there over street e
 const goesOn = (e, n) => { const h = leave(e, n) + Math.PI, [x, z] = nodeAt(n); return AT[n].some((f) => f !== e && Math.cos(leave(f, n) - h) > 0.8) || near(x, z).some((q) => Math.abs(Math.cos(q.w.h[q.i] - h)) > 0.8); };
 function streets(P) { const O = []; if (P.x > FAR || P.z < CITY0) return O; for (const q of streetsNear(P.x, P.z, 24, (e) => !e.main)) { const e = q.e, t = q.t; O.push({ key: 'k' + e.k, d: q.d, hw: e.hw - 0.7, out: q.dist - e.hw, on: smooth(0, 5, Math.min(t - e.ja, e.L - t - e.jb)), med: 0, at: (a) => onStreet(e, clamp(t + a, 0, e.L)).h, open: () => false, stop: (dir) => ((e.go ||= [goesOn(e, e.a), goesOn(e, e.b)])[dir > 0 ? 1 : 0] ? 1e9 : dir > 0 ? e.L - t - e.jb : t - e.ja) }); } return O; }
+// the streets of Pulau Golf and of the mangrove (pantai.js)
+function pantai(P) { if (P.x > FAR || P.z < CITY0) return []; const L = ruasDekat(P.x, P.z, true); return L.filter((q) => q.out < 2).map((q) => { const R = q.R, m = (i) => (R.closed ? ((i % R.n) + R.n) % R.n : clamp(i, 0, R.n - 1)); return { key: 'p' + R.k, d: q.d, hw: R.hw - 0.5, out: q.out, on: R.closed ? 1 : smooth(4, 13, Math.min(q.t, R.len - q.t)), med: 0, at: (a) => R.h[m(q.i + Math.round(a / R.step))], open: (side, a) => [0, a].some((b) => { const i = m(q.i + Math.round(b / R.step)), w = side * (R.hw + 2); return ruasDekat(R.x[i] - Math.cos(R.h[i]) * w, R.z[i] + Math.sin(R.h[i]) * w, true).some((o) => o.R !== R && o.out < 0); }), ...(R.closed ? {} : { stop: (dir) => (dir > 0 ? R.len - q.t : q.t) }) }; }); }
 function spur(P) { const q = spurAt(siteAt(P.x, P.z), P.x, P.z); if (!q || q.d > 1) return null; const h = Math.atan2(q.L.ux, q.L.uz); return { key: 's', d: q.w, hw: q.hw - 0.8, out: q.d, on: smooth(2, 12, q.t - q.L.e), med: 0, at: () => h, open: () => false }; }
 // metres straight ahead to the island of a roundabout, or 1e9
 function isle(P) { let r = 1e9; if (P.x > FAR || P.z < CITY0) return r; const ux = Math.sin(P.yaw), uz = Math.cos(P.yaw); for (const [x, z, R] of ISLES) { const dx = x - P.x, dz = z - P.z, t = dx * ux + dz * uz, q = Math.abs(dx * uz - dz * ux); if (t > 0 && t < 200 && q < R + 1) r = Math.min(r, t - Math.sqrt((R + 1) ** 2 - q * q)); } return r; }
 // the road the bike is on: of the roads under the wheels, the one that runs most like the bike does; the road of the moment before is kept when in doubt
 function road(P) {
-  let F = null, best = -9; for (const c of [main(P), ...ways(P), ...streets(P), spur(P)]) { if (!c) continue; const sc = (c.out < 0.3 ? 2 : -0.25 * c.out) + Math.abs(Math.cos(P.yaw - c.at(0))) + (A.key && A.key.slice(0, -1) === c.key ? 0.3 : 0); if (sc > best) { best = sc; F = c; } }
+  let F = null, best = -9; for (const c of [main(P), ...ways(P), ...streets(P), ...pantai(P), spur(P)]) { if (!c) continue; const sc = (c.out < 0.3 ? 2 : -0.25 * c.out) + Math.abs(Math.cos(P.yaw - c.at(0))) + (A.key && A.key.slice(0, -1) === c.key ? 0.3 : 0); if (sc > best) { best = sc; F = c; } }
   if (!F || F.out > 6) return null; F.dir = Math.cos(P.yaw - F.at(0)) >= 0 ? 1 : -1; return F;
 }
 // Changes the rider's input I = { x, g, b }. lean: the lean this bike may use here, gain: its turning force (both from main.js). Returns how much it helped, 0..1.

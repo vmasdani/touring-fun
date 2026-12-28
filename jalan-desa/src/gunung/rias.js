@@ -13,6 +13,8 @@ import { PETAK } from './landmarks.js';
 import { kotaBawah } from './pandang.js';
 import { HENTI, tapal } from './tapal.js';
 import { banten, HENTI_BANTEN } from './banten.js';
+import { malang, HENTI_MALANG } from './malang.js';
+import { timur, HENTI_TIMUR } from './balitimur.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), c3 = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const CAT = ['#c9a227', '#2f6b3a', '#2a5b94', '#b8b2a2', '#9c2f24', '#5e6b52', '#e4e0d4', '#d0702a'].map(c3), TERANG = ['#d8412f', '#f0b429', '#2a7fc4', '#2f9d6a', '#e8e4da', '#e2722c', '#8a4fb0'].map(c3), KURSI = ['#c22f28', '#2a66b0', '#2f8f56', '#e6e2d8'].map(c3), BUNGA = ['#d63a7a', '#f0b429', '#e8e4da', '#e2502c', '#b04fc0'].map(c3), SAYUR = ['#6fae3a', '#c8542a', '#e0b030', '#8fc060'].map(c3), BATU = c3('#8f887b'), KAYU = c3('#6e4d30');
 
@@ -155,4 +157,6 @@ function parkiran(q) {
 }
 Object.assign(stop, HENTI, HENTI_BANTEN); REGION.banten = banten; // the east tip of Java, see tapal.js; Tangerang and Citorek, see banten.js
 REGION.banyuwangi = (q) => { tapal(q); batuan(q, 900, [0.42, 0.39, 0.35], (e, n) => !st0(q, e, n)); puing(q, [0.4, 0.37, 0.33], 2500); }; const st0 = (q, e, n) => q.st.petak(e, n, 6) || q.st.sabana(e, n) > 0.2;
+Object.assign(stop, HENTI_MALANG); REGION.malang = (q) => { malang(q); batuan(q, 700, [0.42, 0.39, 0.35], (e, n) => n > 200 || n < -700); puing(q, [0.36, 0.33, 0.29], 1500); }; // Malang and Batu, see malang.js
+Object.assign(stop, HENTI_TIMUR); REGION.balitimur = (q) => { timur(q); batuan(q, 1500, [0.27, 0.26, 0.26], (e, n) => q.st.sabana(e, n) > 0.2); puing(q, [0.3, 0.28, 0.27], 2200); }; // East Bali, see balitimur.js
 void bentar; void shrine; void meru; void penjor; void lumbung; void letters; void gazebo; void nearestAny; void placeAt; void locate; void W; void Y; void H; void BATU;

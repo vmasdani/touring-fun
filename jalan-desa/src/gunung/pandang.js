@@ -7,6 +7,8 @@ import { trunks, tkey } from './world.js';
 import { Geo } from './landmarks.js';
 import { night } from './city.js';
 const JAUH = { borobudur: [300, 58], arjuna: [190, 24], gedungSate: [125, 30], tugu: [80, 7], prambanan: [230, 50], tanahLot: [260, 24], gwk: [420, 18], ulunDanu: [330, 18], pura: [130, 22], masjid: [150, 30], sade: [120, 27] };
+Object.assign(JAUH, { alunbatu: [170, 32], tugumalang: [120, 26], singosari: [90, 14] }); // Malang and Batu
+Object.assign(JAUH, { besakih: [170, 40], tirta: [130, 34], lempuyang: [110, 24] }); // East Bali
 const C = 6, R = 1200, N = (2 * R) / C;
 function grid(site) {
   const st = site.st, G = new Uint8Array(N * N), x0 = st.cx - R, z0 = st.cz - R; for (const m of st.spots) { const [far, half] = JAUH[m.kind] || []; if (!far) continue; const i0 = m.i ?? nearestAny(m.x, m.z).i, n = Math.round(far / DS);
