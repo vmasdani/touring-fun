@@ -9,6 +9,12 @@ import { night } from './city.js';
 const JAUH = { borobudur: [300, 58], arjuna: [190, 24], gedungSate: [125, 30], tugu: [80, 7], prambanan: [230, 50], tanahLot: [260, 24], gwk: [420, 18], ulunDanu: [330, 18], pura: [130, 22], masjid: [150, 30], sade: [120, 27] };
 Object.assign(JAUH, { alunbatu: [170, 32], tugumalang: [120, 26], singosari: [90, 14] }); // Malang and Batu
 Object.assign(JAUH, { besakih: [170, 40], tirta: [130, 34], lempuyang: [110, 24] }); // East Bali
+Object.assign(JAUH, { cetho: [150, 40], sukuh: [130, 28], pasarlawu: [90, 24], grojogan: [70, 12] }); // Gunung Lawu
+Object.assign(JAUH, { marlin: [120, 14], gerbangcagar: [70, 16], kepalahiu: [90, 14], dermaga: [80, 14], portal: [80, 14] }); // Pangandaran
+Object.assign(JAUH, { ketepmb: [120, 20], joglomb: [80, 14], stasiunmb: [130, 30], nagamb: [90, 12], kopengmb: [90, 18] }); // Merbabu and Merapi
+Object.assign(JAUH, { tpicl: [90, 18], cimarinjungcl: [80, 14], awangcl: [80, 16], cipanascl: [80, 22] }); // Ciletuh dan Pelabuhan Ratu
+Object.assign(JAUH, { gerbanggong: [100, 22], gentong: [70, 14] }); // Pacitan
+Object.assign(JAUH, { tugusm: [150, 24], surabaya: [120, 18], mercusuarsm: [170, 16], alunsm: [110, 28], aermata: [80, 16], merahsm: [90, 12] }); // Surabaya and Madura
 const C = 6, R = 1200, N = (2 * R) / C;
 function grid(site) {
   const st = site.st, G = new Uint8Array(N * N), x0 = st.cx - R, z0 = st.cz - R; for (const m of st.spots) { const [far, half] = JAUH[m.kind] || []; if (!far) continue; const i0 = m.i ?? nearestAny(m.x, m.z).i, n = Math.round(far / DS);

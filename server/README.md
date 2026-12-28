@@ -5,7 +5,8 @@ A Cloudflare Worker with one Durable Object (`worker.js`). The game works withou
 What it does:
 
 - Every open game page holds one WebSocket to it. The server tells all pages how many players there are, also the offline ones.
-- A rider who switches to online is shown to the other online riders as a ghost: riders see each other but never collide. There are no names and no chat.
+- A rider who switches to online is shown to the other online riders as a ghost: riders see each other but never collide. Each rider has a name, chosen in the game before going online; it travels in the look under the key `n` (spaces as `_`) and the game shows it above the bike and on the map. There is no chat.
+- It keeps visit statistics, which only the owner can see on a page of their own (chapter *Statistics*).
 
 ## Limits (Workers Free plan)
 
@@ -19,6 +20,9 @@ The free plan allows 100,000 Durable Object requests and 13,000 GB-s a day. Twen
 | `MAX_SOCKETS` | 300 | open game pages |
 | `IDLE_SEC` | 90 | an online rider who sends nothing for this long is put offline when another page comes, goes or asks for a place |
 | `ORIGINS` | the game's site | pages that may connect |
+| `STATS_VISITS` | 1,000 | new visits recorded a day |
+| `STATS_WRITES` | 30,000 | rows the statistics write a day; after that `st` messages are dropped until 00:00 UTC |
+| `STATS_READS` | 1,500,000 | rows the statistics page may read a day |
 
 One object serves everybody, so even awake all day it uses 11,059 GB-s. It has no timers: it sleeps when no online rider is sending. The game adds its own limit of 30 online minutes a day for each player.
 
@@ -27,13 +31,47 @@ One object serves everybody, so even awake all day it uses 11,059 GB-s. It has n
     npm install
     npm run dev          # ws://localhost:8787/touring-fun-mp/ws, pages on localhost may connect
 
-Open the game with `?mp=ws://localhost:8787/touring-fun-mp/ws` to use it. To run the test, start a fresh server with small limits and run `node test.mjs` (see the first lines of `test.mjs`).
+Open the game with `?mp=ws://localhost:8787/touring-fun-mp/ws` to use it. To run the test, start a fresh server with small limits and run `node test.mjs` (see the first lines of `test.mjs`). `stats_test.mjs` does the same for the statistics.
 
 ## Deploy
 
     npm run deploy       # cf deploy, with the login of the Cloudflare CLI (cf auth login)
 
 `cloudflare.config.ts` puts the server on the route `vmasdani.my.id/touring-fun-mp/*`, on the same host as the game, which looks for it at `wss://<host>/touring-fun-mp/ws`. For another site, change the route and `ORIGINS`.
+
+## Statistics
+
+The code is in `stats.js` (storage, login, rate limits) and `stats_page.js` (the page). They use the object's own SQLite storage, no other database.
+
+| Route | Answer |
+| --- | --- |
+| `GET /touring-fun/stats` | the login form, or the dashboard with a valid session |
+| `POST /touring-fun/stats/login` | form field `key`; sets the session cookie (30 days) |
+| `POST /touring-fun/stats/logout` | clears the cookie |
+| `GET /touring-fun/stats/api` | the numbers as JSON; 401 without a session |
+
+The key is the Worker secret `STATS_KEY`. Without it all these routes answer 404. Use a long random one, for example from `node -e "console.log(crypto.randomUUID())"`. Either upload it with a deploy, from a JSON file outside the repository that holds `{"STATS_KEY":"..."}`:
+
+    npx cf deploy --secrets-file <file>
+
+or set it on the server that is already there (the value then stays in the history of the shell):
+
+    npx cf workers secrets update STATS_KEY --worker touring-fun-mp --type secret_text --text <key>
+
+Later deploys keep it. A new key ends all sessions. For a local server put `STATS_KEY=<any key>` in `server/.dev.vars` (ignored by git).
+
+The session is checked in the Worker, so a stranger never reaches the Durable Object. Rate limits: 5 logins in 10 minutes and 60 requests a minute for the page and the API, per client (an IPv6 /64 counts as one client), then 429 with `Retry-After`. The counters are in the Cache API under a keyed hash of the address, so they count per Cloudflare data centre and can let a few more through when requests arrive at the same moment. They do not replace a long key.
+
+What it costs of the free plan (100,000 rows written and 5 million rows read a day): a new visit writes 2 rows and an `st` message 2, so a page that is ridden for an hour writes about 42. The limits above keep a day under about 35,000 rows written, also when old visits are cleared away. There are no timers. When the budget is used up, online mode goes on as usual.
+
+To see the page with sample data, run a local server with an empty database and fill it:
+
+    npx cf dev -- --port 8787 --var DEV:1 --var STATS_VISITS:5000 --var STATS_WRITES:100000 --persist-to <an empty folder>
+    node ../tools/stats_contoh.mjs http://localhost:8787
+
+### What is collected
+
+One row for each visit (each time the game is loaded): the first and the last time, country and city as Cloudflare reports them, device class (phone, tablet, computer), browser family, language, a random visitor id that the game keeps in the browser's local storage, the online name if one was set, area and bike with the time ridden in each, time and distance ridden, the number of places found, the hours of the day in which the page was active, and whether the player went online. IP addresses and the User-Agent text are not stored, and the game sets no cookies; only the owner's statistics page has one, for its login. After 90 days the visits of a day are replaced by one row of totals (visits, players, time, distance, online visits). This clearing happens when a game or the statistics page is next used on a new day, three days' worth at a time.
 
 ## Messages
 
@@ -59,6 +97,8 @@ From the page:
 | `ping` | keep-alive; answered without waking the object |
 | `{"t":"on","look":{...}}` | go online, or change the look while online. `look` holds up to 8 short values (keys of 1 to 8 lower-case letters; values of 1 to 24 letters, digits, `_`, `.` or `-`); anything else is dropped. |
 | `{"t":"off"}` | go offline |
+| `{"t":"hi","v":"5ac1...","s":"9eed...","l":"id","m":1}` | statistics, once after connecting: visitor id and visit id (12 to 40 lower-case letters or digits; a reconnect sends the same ones), language, 1 for a touch screen |
+| `{"t":"st","a":"bromo","b":"r3","m":5200,"s":410,"f":7,"n":"Budi","o":0}` | statistics: area, bike, metres and seconds ridden in this visit, places found, online name or `""`, 1 while online. Every 180 s while the page is visible and something changed, and when the page is hidden or left. The server takes one in 20 s and drops the others silently. |
 | binary, 4 to 48 bytes | a position frame, at most 12 a second. The server does not read it. |
 
 The position frame is the game's own business (`jalan-desa/src/gunung/net.js`). It is little-endian:

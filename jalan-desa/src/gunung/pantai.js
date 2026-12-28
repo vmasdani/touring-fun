@@ -29,6 +29,14 @@ export const TX = -392, RZ = [4536, 4636]; ruas('jembatan', 5, [[JX, 4285], [JX,
 ruas('tengah', 3.8, [[TX, potong(TX, false) + 2.5], [TX, potong(TX, true) - 2.5]], rataG); for (const z of RZ) ruas('rumah' + z, 3.5, [[TX + 2, z], [potongX(z) - 2.5, z]], rataG);
 export const HENTI = { x: 1150, z: 4420, l: 30, w: 8.5 }; // the stop on the mangrove road: paved ground along its north side, where the boardwalk begins
 const bakauY = (x, z) => lerp(5 + NAIK * smooth(4281, 4287, z), GB, smooth(4321, 4374, z)); ruas('bakau', 3.6, [[1006, 4281], [1006, 4420, 62], [1292, 4420, 62], [1292, 4281]], bakauY);
+// The road to the airport leaves the mangrove road where that one bends south: straight on to a tunnel (side road 'bandara' of terrain.js: it is measured from x and the tunnel begins 96 m further, at MULUT.x).
+// `sambung` joins it with the west leg, so that nobody has to turn back in the bend. baru: added later, see kosongLama. terus: [start, end] where the road goes on without a junction (auto steer).
+export const BANDARA = { x: 1225, z: 4420, y: GB }, MULUT = { x: BANDARA.x + 96, z: BANDARA.z };
+Object.assign(ruas('bandara', 4.2, [[BANDARA.x, BANDARA.z], [MULUT.x + 0.5, MULUT.z]], () => GB, { buka: [-0.12, 0] }), { baru: true, terus: [1, 1] }); Object.assign(ruas('sambung', 3.6, [[1292, 4352], [1292, BANDARA.z - 2.5]], bakauY, { buka: [0, 1] }), { baru: true, terus: [1, 0] });
+export const PAPAN = [[1186, BANDARA.z - 5.9, Math.PI / 2, '↑'], [1297.4, 4368, 0, '↑'], [1292, BANDARA.z + 6.6, 0, '←']]; // signs: [x, z, heading of the rider who reads it, arrow]
+export const depanPapan = (x, z) => PAPAN.some(([a, b, h]) => { const f = (a - x) * Math.sin(h) + (b - z) * Math.cos(h), w = -(x - a) * Math.cos(h) + (z - b) * Math.sin(h); return f > -2.5 && f < 20 && Math.abs(w) < 4; }); // no trees in front of them
+// the hill over the tunnel, metres above the sea; only drawn (golf.js), the rider never gets there
+export const bukit = (x, z) => { const u = x - MULUT.x, w = Math.abs(z - MULUT.z); return -1 + 13.4 * smooth(0.6, 6 + Math.max(0, w - 13) * 1.2, u) * (1 - smooth(13, 44, w + 3 * noise(x / 9, z / 9))) * (1 - smooth(44, 86, u + 5 * noise(x / 11 + 4, z / 11))); };
 // ---------- which street is under a point ----------
 const C = 16, kotak = new Map(), key = (a, b) => a * 4096 + b; for (const R of RUAS) for (let i = 0; i < R.n; i++) { const k = key(Math.floor(R.x[i] / C), Math.floor(R.z[i] / C)); (kotak.get(k) || kotak.set(k, []).get(k)).push([R, i]); }
 // the nearest street, one entry per street with `semua`: { R, i, d (metres to the right), out (metres outside its edge, negative on it), t (metres from its start), y, h }
@@ -52,6 +60,8 @@ const tanah = (x, z) => { const a = Math.min(TN[0] - 1.001, Math.max(0, (x - T0[
 export const hutanBakau = (x, z) => { const dx = (x - 1152) / 200, dz = (z - 4432) / 118, r = Math.pow(Math.abs(dx) ** 3 + Math.abs(dz) ** 3, 1 / 3) + (noise(x / 30, z / 30) - 0.5) * 0.24; return z < 4326 || x > 1353 ? -9 : (1 - r) * 118; };
 export const TITIAN = { y: 2.75, w: 1.15, p: [[1150, 4431.8], [1150, 4448], [1131, 4462], [1131, 4482], [1150, 4500], [1176, 4494], [1180, 4470], [1164, 4452], [1150, 4448]] }, MENARA = { x: 1131, z: 4493, y: 8.6, s: 2.7 };
 export const kosongBakau = (x, z) => { const r = ruasDekat(x, z), a = r ? r.out : 14; return Math.min(a, henti(x, z), keGaris(TITIAN.p, x, z) - TITIAN.w, Math.hypot(x - MENARA.x, z - MENARA.z) - 4); }; // metres of free ground around a point
+// the same without the road to the airport: what grew there before keeps its random numbers (golf.js)
+export const kosongLama = (x, z) => { let a = 14; for (const q of ruasDekat(x, z, true)) if (!q.R.baru) a = Math.min(a, q.out); return Math.min(a, henti(x, z), keGaris(TITIAN.p, x, z) - TITIAN.w, Math.hypot(x - MENARA.x, z - MENARA.z) - 4); };
 // ---------- answers for terrain.js ----------
 // height of the new ground, or null where there is none (the sea, or the old land beside a mouth)
 export function pantaiY(x, z) {

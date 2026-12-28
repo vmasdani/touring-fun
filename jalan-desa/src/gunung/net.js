@@ -1,7 +1,7 @@
 // Online mode, the network side: one WebSocket to the server in server/ (its README has the message format), the rules of online mode and the other riders' positions.
-// The socket is there for every player, also offline, for the player count; it then sends nothing but a ping every 100 s. Without a server the game simply stays offline.
+// The socket is there for every player, also offline, for the player count; it then sends nothing but a ping every 100 s and a few numbers for the visit statistics (see kabari). Without a server the game simply stays offline.
 // Knows nothing about drawing: main.js calls ride() while riding and rest() otherwise, reads why(), count(), left() and riders, and gets change() and end(reason) back.
-const VERSION = '1', SEND = 195, STILL = 2000, AWAY = 60000, PING = 100000, DAY = 30 * 60000, WAITS = [5000, 20000, 60000, 300000], GIVEUP = 4, TICK = 8; // ms; DAY: online time per player per UTC day; GIVEUP: attempts of a page that never reached a server (there may be none on this site)
+const VERSION = '1', SEND = 195, STILL = 2000, AWAY = 60000, PING = 100000, DAY = 30 * 60000, WAITS = [5000, 20000, 60000, 300000], GIVEUP = 4, TICK = 8, STAT = 180000, STAT_MIN = 21000; // ms; STAT: between two statistics messages, STAT_MIN: the server drops them when they come faster; DAY: online time per player per UTC day; GIVEUP: attempts of a page that never reached a server (there may be none on this site)
 const LOCAL = /^(localhost|.*\.localhost|.*\.local|127\..*|10\..*|192\.168\..*|169\.254\..*|172\.(1[6-9]|2\d|3[01])\..*|0\.0\.0\.0|\[.*\]|)$/, today = () => new Date().toISOString().slice(0, 10), wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // (texts with values are lists for t() in bahasa.js) why online mode cannot be chosen, and why it ended
 const WHY = { lokal: 'Online tidak tersedia di versi lokal', tunggu: 'Menghubungkan…', putus: 'Server online tidak terjangkau', kuota: 'Kuota server hari ini habis', jatah: 'Jatah online hari ini habis', ver: 'Muat ulang halaman untuk versi terbaru' };
@@ -15,8 +15,10 @@ function address() {
 // the time of the picture being drawn: steadier than the time at which the code runs
 export const frameTime = () => document.timeline?.currentTime ?? performance.now();
 
+const acak = () => [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, '0')).join(''); // a random id
+
 export class Net {
-  // on: { change() when anything shown to the player may have changed, end(text) when online mode stopped by itself or could not start }
+  // on: { change() when anything shown to the player may have changed, end(text) when online mode stopped by itself or could not start, stat() (optional) the numbers for kabari() }
   constructor(store, on) {
     this.store = store; this.on = on; this.url = address(); this.ws = null; this.link = this.url ? 'tunggu' : 'lokal'; // lokal, tunggu (first attempt), buka, putus
     this.n = null; // last count from the server
@@ -25,7 +27,8 @@ export class Net {
     this.riders = new Map(); // id -> { id, look, S: snapshots, ... }, see frame(); teman.js keeps its own values here too
     this.old = false; this.shut = ''; this.tries = 0; this.due = 0; this.sent = 0; this.pend = 0; this.resting = this.still = true;
     this.buf = new DataView(new ArrayBuffer(20)); this.log = { frames: 0, opens: [] }; // log: for tests
-    addEventListener('visibilitychange', () => { if (document.hidden) this.rest(); else this.connect(); }); addEventListener('pagehide', () => this.save());
+    this.sid = acak(); this.statAt = 0; this.statQ = ''; // this visit: the same after a reconnect
+    addEventListener('visibilitychange', () => { if (document.hidden) { this.rest(); this.kabari(true); } else this.connect(); }); addEventListener('pagehide', () => { this.save(); this.kabari(true); });
     addEventListener('pageshow', (e) => { if (e.persisted) this.connect(); });
   }
 
@@ -35,18 +38,30 @@ export class Net {
     const rest = this.due - Date.now(); if (rest > 0) { this.timer = setTimeout(() => this.connect(), rest); return; }
     let ws; this.log.opens.push(Date.now()); try { ws = this.ws = new WebSocket(this.url); } catch { return this.lost(null); } ws.binaryType = 'arraybuffer';
     this.slow = setTimeout(() => this.lost(ws), 15000);
-    ws.onopen = () => { clearTimeout(this.slow); this.link = 'buka'; this.ever = true; this.since = Date.now(); this.alive = true; this.pinger = setInterval(() => { if (!this.alive) return this.lost(ws); this.alive = false; this.send('ping'); this.on.change(); }, PING); this.on.change(); };
+    ws.onopen = () => { clearTimeout(this.slow); this.link = 'buka'; this.ever = true; this.since = Date.now(); this.alive = true; this.pinger = setInterval(() => { if (!this.alive) return this.lost(ws); this.alive = false; this.send('ping'); this.on.change(); }, PING); this.halo(); this.on.change(); };
     ws.onmessage = (e) => { if (ws !== this.ws) return; this.alive = true; if (typeof e.data !== 'string') return this.frame(new DataView(e.data)); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') this.message(m); };
     ws.onclose = () => this.lost(ws);
   }
 
   lost(ws) { // the connection is gone, or was never made: offline, and another try later
-    if (ws !== this.ws && ws) return; this.ws = null; clearTimeout(this.slow); clearInterval(this.pinger); if (ws) { ws.onclose = ws.onmessage = ws.onopen = null; try { ws.close(); } catch { /* already closed */ } }
+    if (ws !== this.ws && ws) return; this.ws = null; clearTimeout(this.slow); clearInterval(this.pinger); clearInterval(this.kabarer); if (ws) { ws.onclose = ws.onmessage = ws.onopen = null; try { ws.close(); } catch { /* already closed */ } }
     if (this.link === 'buka' && Date.now() - this.since > 60000) this.tries = 0; // only a connection that lasted starts the waits from the beginning
     this.link = 'putus'; this.n = null; this.due = Date.now() + WAITS[Math.min(this.tries++, WAITS.length - 1)]; this.stop('lost'); this.on.change(); this.connect();
   }
 
   send(m) { if (this.ws?.readyState === 1) this.ws.send(m); }
+
+  // ---------- visit statistics (server/README.md says what is kept) ----------
+  halo() { // who this page is: a random visitor id kept in this browser and the id of this visit
+    let vid = this.store.get('vid', null); if (!/^[a-z0-9]{12,40}$/.test(vid)) this.store.set('vid', vid = acak());
+    this.send(JSON.stringify({ t: 'hi', v: vid, s: this.sid, l: document.documentElement.lang || '', m: matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1 ? 1 : 0 }));
+    clearInterval(this.kabarer); this.kabarer = setInterval(() => this.kabari(), STAT);
+  }
+
+  kabari(akhir) { // how the visit goes, only when something changed: every STAT while the page is visible, and when it is hidden or left (akhir)
+    if (!this.on.stat || this.ws?.readyState !== 1 || (document.hidden && !akhir) || Date.now() - this.statAt < STAT_MIN) return;
+    try { const q = this.on.stat(); if (!q) return; const m = JSON.stringify({ t: 'st', a: q.a, b: q.b, m: Math.round(q.m) || 0, s: Math.round(q.s) || 0, f: q.f | 0, n: q.n || '', o: q.o ? 1 : 0 }); if (m === this.statQ) return; this.statQ = m; this.statAt = Date.now(); this.send(m); } catch { /* statistics never disturb the game */ }
+  }
 
   message(m) {
     if (m.t === 'n') { this.n = { n: m.n | 0, on: m.on | 0, max: m.max | 0 }; this.shut = m.open === false ? today() : ''; }

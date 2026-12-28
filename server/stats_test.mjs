@@ -1,0 +1,45 @@
+// Checks the visit statistics (stats.js) against a local run with small limits, on a fresh database:
+//   server/.dev.vars holds STATS_KEY=<any key>; then
+//   npx cf dev -- --port 8787 --var DEV:1 --var STATS_GAP_SEC:1 --var STATS_VISITS:6 --var STATS_WRITES:50 --persist-to <an empty folder>
+//   node stats_test.mjs [http://localhost:8787] [key]        (or: node stats_test.mjs <address> tanpa, on a server without STATS_KEY)
+// Needs Node 22 or newer. It uses up the day's statistics budget and the logins of 10 minutes; run it on a fresh server.
+import { readFileSync } from 'node:fs';
+const BASE = process.argv[2] || 'http://localhost:8787', S = BASE + '/touring-fun/stats', WS = BASE.replace('http', 'ws') + '/touring-fun-mp/ws?v=1&negara=ID&kota=Bandung';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms)); let failed = 0; const ok = (c, what) => { console.log((c ? 'ok   ' : 'FAIL ') + what); if (!c) failed++; }, end = () => { console.log(failed ? failed + ' failed' : 'all passed'); process.exit(failed ? 1 : 0); };
+const get = (path, cookie, more = {}) => fetch(S + path, { redirect: 'manual', ...more, headers: { ...(cookie ? { Cookie: cookie } : {}), ...more.headers } }), post = (path, body, cookie, headers) => get(path, cookie, { method: 'POST', body: new URLSearchParams(body), headers });
+if (process.argv[3] === 'tanpa') { for (const p of ['', '/api', '/login']) ok((await (p === '/login' ? post(p, { key: 'x' }) : get(p))).status === 404, 'without STATS_KEY: 404 for ' + (p || 'the page')); end(); }
+const key = process.argv[3] || /^STATS_KEY=(.*)$/m.exec(readFileSync(new URL('.dev.vars', import.meta.url), 'utf8'))[1].trim(), PHONE = 'Mozilla/5.0 (Linux; Android 14; SM-A546) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0 Mobile Safari/537.36', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+const open = (ua = PHONE, more = '') => new Promise((res, rej) => { const ws = new WebSocket(WS + more, { headers: { 'User-Agent': ua } }), c = { ws, text: [], say: (m) => ws.send(JSON.stringify(m)) }; ws.onmessage = (e) => c.text.push(e.data); ws.onerror = () => rej(new Error('cannot connect')); ws.onopen = () => res(c); });
+const id = (c) => c.repeat(20), hi = (v, s, more) => ({ t: 'hi', v: id(v), s: id(s), l: 'id', m: 1, ...more }), st = (more) => ({ t: 'st', a: 'bromo', b: 'r3', m: 900, s: 40, f: 3, n: 'Budi_01', o: 0, ...more });
+
+let r = await get('/api'); ok(r.status === 401 && (await r.json()).error === 'login', 'the API without a session: 401');
+r = await get(''); let t = await r.text(); ok(r.status === 200 && t.includes('name="key"') && !t.includes('/touring-fun/stats/api'), 'the page without a session is the login form');
+ok(r.headers.get('cache-control') === 'no-store' && /noindex/.test(r.headers.get('x-robots-tag')) && r.headers.get('x-frame-options') === 'DENY' && /default-src 'none'.*nonce-/.test(r.headers.get('content-security-policy')) && !/unsafe/.test(r.headers.get('content-security-policy')), 'the headers against caching, indexing, framing and foreign scripts');
+ok((await get('/login')).status === 405 && (await get('/other')).status === 404, 'other methods and paths are refused');
+ok((await post('/login', { key }, '', { 'Sec-Fetch-Site': 'cross-site' })).status === 403, 'a login form on another site is refused');
+r = await post('/login', { key: 'wrong' }); ok(r.status === 401 && !r.headers.get('set-cookie'), 'a wrong key: 401, no cookie');
+r = await post('/login', { key }); const set = r.headers.get('set-cookie') || '', cookie = set.split(';')[0]; ok(r.status === 303 && ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/touring-fun/stats', 'Max-Age=2592000'].every((x) => set.includes(x)), 'the right key: a session cookie');
+const api = async () => { await wait(1100); return (await get('/api', cookie)).json(); }; t = await (await get('', cookie)).text(); ok(t.includes('/touring-fun/stats/api') && !t.includes('name="key"'), 'with the session the page is the dashboard');
+const [exp, sig] = cookie.split('=')[1].split('.'); ok((await get('/api', `tf_stats=${+exp + 1}.${sig}`)).status === 401 && (await get('/api', `tf_stats=${exp}.${'0'.repeat(64)}`)).status === 401, 'a changed expiry or signature is refused');
+
+const a = await open(); a.say(st()); a.say(hi('a', 'b', { v: 'x<script>' })); await wait(100); let d = await api(); ok(d.totals.today.visits === 0 && d.now.open === 1, 'st before hi and a hi with a bad id store nothing; one page is open');
+a.say(hi('a', 'b')); a.say(hi('a', 'c')); await wait(100); d = await api(); let v = d.last[0]; ok(d.totals.today.visits === 1, 'hi counts once per socket');
+ok(v.country === 'ID' && v.city === 'Bandung' && v.device === 'phone' && v.browser === 'Samsung Internet' && v.language === 'id' && v.name === '', 'country, city, device, browser and language of the visit');
+a.say(st()); a.say(st({ s: 50, m: 1000 })); await wait(100); d = await api(); v = d.last[0]; ok(v.seconds === 40 && v.metres === 900 && v.places === 3 && v.name === 'Budi_01' && v.bike === 'r3' && v.area === 'bromo' && !v.online, 'st is stored, and a second one too soon is dropped');
+a.say(st({ n: '<b>x</b>', a: '../x', b: { x: 1 }, s: 1e12, m: 1e15, f: -5 })); await wait(100); d = await api(); v = d.last[0]; ok(v.name === 'Budi_01' && v.area === 'bromo' && v.bike === 'r3' && v.seconds < 120 && v.metres <= v.seconds * 100 + 1000 && v.places === 3, 'bad values are refused, times and distances cannot run ahead of the clock');
+a.say(st({ s: 'NaN', m: null, n: 'x'.repeat(17), f: '7' })); await wait(100); d = await api(); ok(d.last[0].name === 'Budi_01' && d.last[0].seconds >= v.seconds && d.last[0].places === 3, 'wrong types change nothing');
+a.ws.close(); const b = await open(); b.say(hi('a', 'b')); b.say({ t: 'on', look: {} }); await wait(100); b.say({ t: 'off' }); b.say(st({ a: 'bali', s: 58, m: 1500 })); await wait(150); d = await api(); v = d.last[0]; ok(d.totals.today.visits === 1 && v.online && v.area === 'bali', 'a reconnect updates the same visit, and going online is remembered');
+ok(d.ranges[30].areas.reduce((n, x) => n + x[1], 0) === v.seconds, 'the time per area adds up to the time ridden');
+const z = await open(); z.say(hi('z', 'b')); z.say(st({ n: 'Orang lain' })); await wait(100); d = await api(); ok(d.last.length === 1 && d.last[0].name === 'Budi_01', 'another visitor cannot write to a visit whose id was guessed'); z.ws.close();
+const c = await open(MAC); c.say(hi('c', 'd', { l: 'en' })); await wait(100); d = await api(); ok(d.totals.today.visits === 2 && d.totals.today.players === 2 && d.last[0].device === 'tablet', 'a Mac with a touch screen is an iPad');
+const lama = await open(PHONE, '&geser=' + 95 * 864e5); lama.say(hi('e', 'e')); await wait(100); d = await api(); ok(d.totals.today.visits === 2 && d.totals.all.visits === 3 && !d.last.some((x) => x.last < Date.now() - 90 * 864e5), 'a visit older than 90 days is folded into the day summary');
+ok(d.days.length === 90 && d.days[89][1] === 2 && d.days[89][2] === 2 && [7, 30, 90].every((n) => ['countries', 'devices', 'languages', 'bikes', 'areas'].every((k) => Array.isArray(d.ranges[n][k])) && d.ranges[n].hours.length === 24) && d.usage.writes.length === 2 && ['today', 'd7', 'd30', 'all'].every((k) => Number.isFinite(d.totals[k].seconds)), 'the shape of the API answer');
+ok(!/127\.0\.0\.1|::1|Mozilla/.test(JSON.stringify(d)), 'no address and no User-Agent in the answer');
+for (let i = 0; i < 6; i++) { const s = await open(); s.say(hi('f', 'ghjkmn'[i])); await wait(30); s.ws.close(); } d = await api(); ok(d.usage.visits[0] === 6 && d.totals.all.visits === 6, 'no more than STATS_VISITS new visits a day');
+for (let i = 0; i < 30 && d.usage.writes[0] < 50; i++) { await wait(1050); c.say(st({ s: 60, m: i, f: i })); await wait(50); if (i % 4 === 3) d = await api(); } const n0 = (await api()).last.find((x) => x.device === 'tablet').places; await wait(1050); c.say(st({ f: 1999 })); await wait(100); d = await api(); ok(d.usage.writes[0] >= 50 && d.last.find((x) => x.device === 'tablet').places === n0, 'st is dropped when the budget of writes is used up');
+b.text.length = 0; b.say({ t: 'on', look: { b: 'r3' } }); await wait(150); ok(b.text.some((m) => m.startsWith('{"t":"ok"')), 'online mode still works then');
+
+r = await post('/logout', {}, cookie); ok(r.status === 303 && /tf_stats=;.*Max-Age=0/.test(r.headers.get('set-cookie')), 'logout clears the cookie');
+let codes = []; for (let i = 0; i < 5; i++) { r = await post('/login', { key: 'wrong' + i }); codes.push(r.status); } ok(codes.join() === '401,401,401,429,429' && +r.headers.get('retry-after') > 0, 'the sixth login in 10 minutes: 429 with Retry-After'); ok((await post('/login', { key })).status === 429, 'then also with the right key');
+codes = (await Promise.all(Array.from({ length: 70 }, () => get('/api')))).map((x) => x.status); ok(codes.includes(429) && !codes.includes(200), 'more than 60 requests in a minute: 429');
+b.ws.close(); c.ws.close(); lama.ws.close(); await wait(200); end();

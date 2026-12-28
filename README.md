@@ -2,7 +2,7 @@
 
 ![A rider on a sport bike passes the Puncak Pass rest stop at dusk](docs/img/touring-fun.jpg)
 
-A free motorcycle touring game in the browser: twisty Indonesian roads in West Java, Tangerang and Citorek, Subang and Bandung, Dieng, Jogja, Malang and Batu, Bromo, Baluran and Banyuwangi, Bali, East Bali and Lombok, plus three circuits. Free roam, no goals.
+A free motorcycle touring game in the browser: twisty Indonesian roads in West Java, Tangerang and Citorek, Ciletuh and Pelabuhan Ratu, Subang and Bandung, Pangandaran, Dieng, Merbabu and Merapi, Jogja, Lawu, Pacitan, Surabaya and Madura, Malang and Batu, Bromo, Baluran and Banyuwangi, Bali, East Bali and Lombok, plus three circuits. Free roam: nothing is locked, and a travel book keeps the places, tunnels and circuits you have found.
 
 Play it in the browser: https://vmasdani.my.id/touring-fun
 
@@ -14,7 +14,7 @@ It has no build step, but it needs a web server. The page loads three.js and a f
 
 Then open http://localhost:8080/. Keyboard and gamepad both work. On a phone two sticks appear under the thumbs (left leans, right is throttle up and brake down), with small buttons for the horn and the turn signals; the game asks for landscape and offers a full-screen button. The game starts with auto steer on: the bike follows the road, holds the line the rider steered to, keeps away from the edges and slows down before bends and street ends (`jalan-desa/src/gunung/bantu.js`). A green AUTO STEER ON indicator shows it while riding; a click or tap on it turns auto steer off and the indicator grey, as do B on the keyboard, the right stick button on a gamepad (R3, RS on an Xbox pad) and the start menu.
 
-The game starts offline, and everything works that way. When its server can be reached, the start menu and the riding screen show how many people are playing, and the menu (row Mode) and the map have a switch to online. Online, the other riders are on the road as ghosts: you see them, also as light blue dots on the maps, but cannot collide with them, and there are no names and no chat. The limits keep the server inside a free plan: 12 riders online at a time and 30 online minutes per player a day (UTC). When the server is missing, full or out of its daily quota, Online cannot be selected and the menu says why. A local copy has no server; the one in `server/` can be run locally, see [server/README.md](server/README.md).
+The game starts offline, and everything works that way. When its server can be reached, the start menu and the riding screen show how many people are playing, and the menu (row Mode) and the map have a switch to online. Online, the other riders are on the road as ghosts: you see them, also as light blue dots on the maps, but cannot collide with them. Before going online you pick a rider name (or take a random one); it is shown above your bike and beside your dot, and the riding screen says how many riders are in your area. There is no chat. The limits keep the server inside a free plan: 12 riders online at a time and 30 online minutes per player a day (UTC). When the server is missing, full or out of its daily quota, Online cannot be selected and the menu says why. A local copy has no server; the one in `server/` can be run locally, see [server/README.md](server/README.md).
 
 - `index.html`: Touring Fun (code in `jalan-desa/src/gunung`)
 - `jalan-desa/index.html`: the first small game

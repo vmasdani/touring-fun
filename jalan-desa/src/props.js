@@ -11,7 +11,16 @@ export async function initProps(tex, extra) {
   const c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'); g.fillStyle = '#888'; g.fillRect(0, 0, W, W);
   const reg = (n, x, y, w, h, f) => { R[n] = [x + 2, y + 2, w - 4, h - 4]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h); g.restore(); };
   const img = (i, col) => (w, h) => { if (i) g.drawImage(i, 0, 0, w, h); if (col) { g.globalCompositeOperation = 'multiply'; g.fillStyle = col; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } };
-  const wall = (w, h) => { g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, w, h); if (pl) { g.globalAlpha = 0.55; g.drawImage(pl, 0, 0, w, h); g.globalAlpha = 1; } const k = g.createLinearGradient(0, h * 0.7, 0, h); k.addColorStop(0, 'rgba(90,75,50,0)'); k.addColorStop(1, 'rgba(80,62,40,.55)'); g.fillStyle = k; g.fillRect(0, 0, w, h); const t = g.createLinearGradient(0, 0, 0, h * 0.25); t.addColorStop(0, 'rgba(0,0,0,.4)'); t.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = t; g.fillRect(0, 0, w, h); };
+  // a painted wall that has stood in the weather: the colour of the house is multiplied over it, so all of this is light and dark only. Blotches of faded paint, drips below the eaves, splash and moss at the foot, hairline cracks, a patch of newer plaster
+  const acak = (() => { let r = 91; return () => (r = (r * 16807) % 2147483647) / 2147483647; })();
+  const wall = (w, h) => { g.fillStyle = '#f6f3ea'; g.fillRect(0, 0, w, h); if (pl) { g.globalAlpha = 0.6; g.drawImage(pl, 0, 0, w, h); g.globalAlpha = 1; }
+    for (let k = 0; k < 26; k++) { const x = acak() * w, y = acak() * h, r = 30 + acak() * 90, q = g.createRadialGradient(x, y, 0, x, y, r), d = acak() < 0.6; q.addColorStop(0, d ? 'rgba(70,62,48,.16)' : 'rgba(255,255,250,.2)'); q.addColorStop(1, d ? 'rgba(70,62,48,0)' : 'rgba(255,255,250,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    for (let k = 0; k < 46; k++) { const x = acak() * w, l = h * (0.12 + acak() * 0.42), b = 1.5 + acak() * 5, y = acak() < 0.25 ? 0 : h * 0.27 /* the wall of a house shows the lower 72 % of this picture: most drips start at its eaves */, q = g.createLinearGradient(0, y, 0, y + l); q.addColorStop(0, `rgba(52,46,36,${0.1 + acak() * 0.2})`); q.addColorStop(1, 'rgba(52,46,36,0)'); g.fillStyle = q; g.fillRect(x, y, b, l); }
+    { const x = w * (0.1 + acak() * 0.6), y = h * (0.25 + acak() * 0.3); g.fillStyle = 'rgba(255,252,244,.22)'; g.fillRect(x, y, 60 + acak() * 70, 34 + acak() * 40); g.strokeStyle = 'rgba(60,52,40,.18)'; g.lineWidth = 1; g.strokeRect(x, y, 60, 34); }
+    g.strokeStyle = 'rgba(40,34,26,.3)'; g.lineWidth = 1; for (let k = 0; k < 5; k++) { let x = acak() * w, y = acak() * h * 0.7; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 7; j++) { x += (acak() - 0.5) * 16; y += 6 + acak() * 12; g.lineTo(x, y); } g.stroke(); }
+    const k = g.createLinearGradient(0, h * 0.66, 0, h); k.addColorStop(0, 'rgba(90,75,50,0)'); k.addColorStop(1, 'rgba(80,62,40,.6)'); g.fillStyle = k; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 3) { const a = h * (0.03 + 0.05 * acak() + 0.035 * Math.sin(x * 0.045) + 0.02 * Math.sin(x * 0.21)); g.fillStyle = `rgba(${52 + acak() * 16},${66 + acak() * 18},${36 + acak() * 10},${0.12 + acak() * 0.16})`; g.fillRect(x, h - a, 3, a); }
+    const t = g.createLinearGradient(0, 0, 0, h * 0.25); t.addColorStop(0, 'rgba(0,0,0,.4)'); t.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = t; g.fillRect(0, 0, w, h); };
   reg('plaster', 0, 0, 512, 512, wall); reg('roof', 512, 0, 512, 512, img(rf, '#d9a48c')); const grain = (w, h, n, a) => { for (let k = 0; k < n; k++) { g.fillStyle = Math.random() < 0.5 ? `rgba(0,0,0,${a * Math.random()})` : `rgba(255,255,255,${a * Math.random()})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 2 + Math.random() * 14); } };
   reg('conc', 1024, 0, 512, 512, (w, h) => { g.fillStyle = '#b9b6ac'; g.fillRect(0, 0, w, h); if (co) { g.globalAlpha = 0.25; g.drawImage(co, 0, 0, w, h); g.globalAlpha = 1; } grain(w, h, 2600, 0.1); });
   reg('wood', 1536, 0, 512, 512, (w, h) => { for (let x = 0; x < w; x += 42) { g.fillStyle = `hsl(${26 + Math.random() * 10},${22 + Math.random() * 16}%,${40 + Math.random() * 14}%)`; g.fillRect(x, 0, 42, h); g.fillStyle = 'rgba(20,10,0,.7)'; g.fillRect(x, 0, 3, h); } for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(30,18,8,${Math.random() * 0.22})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 20 + Math.random() * 90); } });
@@ -38,6 +47,9 @@ export async function initProps(tex, extra) {
   const big = (t, sub, col) => (w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); for (let i = 0; i < 6; i++) for (let j = 0; j < 12; j++) if ((i + j) % 2) { g.fillStyle = '#fff'; g.fillRect(i * 16, j * 16, 16, 16); g.fillRect(w - 96 + i * 16, j * 16, 16, 16); } text(t, w, 78, 96, '#fff', 900); text(sub, w, 156, 38, '#ffe9a0', 700); };
   reg('start', 0, 1712, 1024, 192, big('START SUKAMAJU', 'hati-hati, banyak truk', '#b51f1f')); reg('finish', 1024, 1712, 1024, 192, big('FINISH TIRTASARI', 'matur nuwun, selamat sampai tujuan', '#14633f'));
   reg('leaf', 1600, 1440, 256, 256, (w, h) => { g.fillStyle = '#7b6a45'; g.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { g.strokeStyle = `hsl(${35 + rnd() * 15},${25 + rnd() * 20}%,${22 + rnd() * 30}%)`; g.lineWidth = 2; const x = rnd() * w, y = rnd() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rnd() * 6 - 3, y + 30); g.stroke(); } });
+  // windows for side and back walls (the near detail of a house): two wings with a top light, and louvres of glass ("nako")
+  reg('jend0', 1024, 1904, 144, 144, (w, h) => { g.fillStyle = '#4a2f1b'; g.fillRect(0, 0, w, h); const k = g.createLinearGradient(0, 0, w, h); k.addColorStop(0, '#62767e'); k.addColorStop(0.5, '#1e272c'); k.addColorStop(1, '#3b4a50'); g.fillStyle = k; g.fillRect(9, 9, w - 18, h - 18); g.fillStyle = 'rgba(232,222,200,.6)'; g.fillRect(9, 44, (w - 18) * 0.3, h - 53); g.fillRect(w - 9 - (w - 18) * 0.26, 44, (w - 18) * 0.26, h - 53); g.fillStyle = '#5b3a22'; g.fillRect(w / 2 - 3, 9, 6, h - 18); g.fillRect(9, 38, w - 18, 6); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, h - 7, w, 7); });
+  reg('jend1', 1168, 1904, 144, 144, (w, h) => { g.fillStyle = '#d9d6cc'; g.fillRect(0, 0, w, h); g.fillStyle = '#20292e'; g.fillRect(8, 8, w - 16, h - 16); for (let y = 12; y < h - 14; y += 15) { const k = g.createLinearGradient(0, y, 0, y + 12); k.addColorStop(0, 'rgba(150,176,184,.85)'); k.addColorStop(1, 'rgba(60,78,86,.85)'); g.fillStyle = k; g.fillRect(10, y, w - 20, 11); } g.fillStyle = '#b9b6ac'; g.fillRect(w / 2 - 3, 8, 6, h - 16); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, h - 6, w, 6); });
   extra?.({ reg, g, text, wall });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   propMat = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.88, side: THREE.DoubleSide, envMapIntensity: 0.8 }); weather(propMat);
@@ -52,10 +64,12 @@ export function weather(m) {
         if(min(vE.z,vE.w)>.2){ float e=min(min(vE.x,vE.z-vE.x),min(vE.y,vE.w-vE.y)),w=(1.-smoothstep(.004,.03,e+.028*(cN(vPw.xz*14.+vPw.y*19.)-.35)))*clamp(1.2-fwidth(e)*40.,0.,1.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.27,.25,.22),w*.55); } }`); };
   return m;
 }
-const FLAT = { white: 1, conc: 1, loreng: 1 };
+const FLAT = { white: 1, conc: 1, loreng: 1 }, DEKAT = 120, DPN = [[215, 291], [60, 136], [260, 340], [290, 410]]; // DEKAT: metres to which near detail is drawn; DPN: where the door is in each front picture (fac0..3, of 512)
 const v = new THREE.Vector3(), I4 = new THREE.Matrix4();
 export class Props {
-  constructor() { this.P = []; this.N = []; this.U = []; this.C = []; this.I = []; this.H = []; this.E = []; this.m = I4; this.wires = []; }
+  constructor() { this.P = []; this.N = []; this.U = []; this.C = []; this.I = []; this.H = []; this.E = []; this.m = I4; this.wires = []; this.fine = null; }
+  // near detail level: what is added to the Props this returns becomes a second mesh that build() marks with userData.far = DEKAT, so the far lists of world.js and site.js hide it beyond that
+  rinci() { const d = (this.fine ||= new Props()); d.m = this.m; return d; }
   at(p, yaw, pitch = 0) { this.m = new THREE.Matrix4().makeRotationY(yaw); if (pitch) this.m.multiply(new THREE.Matrix4().makeRotationX(-pitch)); this.m.setPosition(p); return this; }
   quad(a, b, c, d, reg, col = [1, 1, 1], uv = [0, 0, 1, 1]) { // corners counter-clockwise from bottom left
     const i = this.P.length / 3, [x, y, w, h] = R[reg], e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
@@ -70,13 +84,26 @@ export class Props {
   }
   pole(x, z, r, y0, y1, reg, col) { const n = 6; this.clean = true; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, p = (t, y, q) => [x + Math.sin(t) * q, y, z + Math.cos(t) * q]; this.quad(p(a, y0, r), p(b, y0, r), p(b, y1, r * 0.75), p(a, y1, r * 0.75), reg, col, [i / n, 0, (i + 1) / n, 1]); } this.clean = false; }
   house(q, w, l, o) { // front faces +z
-    const h = 2.9, ov = 0.75, col = o.col, rh = o.hip ? 1.9 : 1.7, tr = o.terrace ? 2 : 0; this.box(0, -0.6, tr / 2, w + 0.5, 0.75, l + tr + 0.4, 'conc', [0.8, 0.78, 0.74]);
-    this.box(0, 0.15, 0, w, h, l, 'plaster', col, { front: 'fac' + o.f }); const y = h + 0.15, X = w / 2 + ov, F = l / 2 + ov + tr, B = -l / 2 - ov, yf = y - 0.35, yb = y - 0.2, rx = o.hip ? X - 2.2 : X, rc = o.zinc ? [0.8, 0.78, 0.76] : [1, 0.92, 0.88], rr = o.zinc ? 'zinc' : 'roof', top = y + rh, rz = 0;
+    // no two houses alike without another random number (the callers' sequences place the houses): the variation comes from the size, which is random already
+    const u = (k) => { const x = Math.sin(w * 127.1 + l * 311.7 + k * 74.7) * 43758.5453; return x - Math.floor(x); }, sh = 0.94 + 0.1 * u(1), gr = (o.col[0] + o.col[1] + o.col[2]) / 3, col = o.col.map((c, i) => Math.min(0.94, Math.max(0.05, gr + (c - gr) * 1.45) * sh * (0.97 + 0.06 * u(2 + i)))); // a stronger paint than the callers' pastels: the wall picture and the daylight wash them out
+    const h = 2.9, ov = 0.75, rh = o.hip ? 1.9 : 1.7, tr = o.terrace ? 2 : 0; this.box(0, -0.6, tr / 2, w + 0.5, 0.75, l + tr + 0.4, 'conc', [0.8, 0.78, 0.74]);
+    this.box(0, 0.15, 0, w, h, l, 'plaster', col, { front: 'fac' + o.f }); const y = h + 0.15, X = w / 2 + ov, F = l / 2 + ov + tr, B = -l / 2 - ov, yf = y - 0.35, yb = y - 0.2, rx = o.hip ? X - 2.2 : X, ra = u(5), rc = o.zinc ? [0.8, 0.78, 0.76].map((c) => c * (0.82 + 0.3 * ra)) : ra < 0.3 ? [0.78, 0.7, 0.66] : ra < 0.5 ? [0.88, 0.9, 0.78] : ra < 0.75 ? [1, 0.92, 0.88] : [1.08, 0.86, 0.76] /* tiles: old and dark, mossy, as they were, new */, rr = o.zinc ? 'zinc' : 'roof', top = y + rh, rz = 0;
     this.quad([-X, yf - 0.25, F], [X, yf - 0.25, F], [rx, top, rz], [-rx, top, rz], rr, rc); this.quad([X, yb, B], [-X, yb, B], [-rx, top, rz], [rx, top, rz], rr, rc);
     if (o.hip) { this.quad([X, yf - 0.25, F], [X, yb, B], [rx, top, rz], [rx, top, rz], rr, rc); this.quad([-X, yb, B], [-X, yf - 0.25, F], [-rx, top, rz], [-rx, top, rz], rr, rc); }
     else for (const k of [-1, 1]) this.quad([k * w / 2, y, l / 2], [k * w / 2, y, -l / 2], [k * w / 2, top - 0.15, 0], [k * w / 2, top - 0.15, 0], 'plaster', col, [0, 0.4, 1, 0.8]);
     this.quad([-X, yf - 0.5, F], [X, yf - 0.5, F], [X, yf - 0.22, F], [-X, yf - 0.22, F], 'wood', [0.6, 0.5, 0.4]);
     if (tr) for (const x of [-w / 2 + 0.2, -w / 6, w / 6, w / 2 - 0.2]) this.pole(x, l / 2 + tr - 0.2, 0.11, 0.1, yf - 0.2, 'conc', [1, 0.98, 0.94]);
+    // near detail (to DEKAT metres): a painted band along the foot of the walls, windows in the side and back walls, a ridge on the roof, a step at the door, pots with plants
+    const D = this.rinci(), jn = 'jend' + (u(8) < 0.55 ? 0 : 1), wy = 1.2 + 0.1 * u(9), wh = 1.05, ww = 1.0, F1 = [0, 0, 1, 1]; D.clean = true;
+    // the band: a darker shade of the wall, or grey cement; one house in six has none. In front it leaves the door free. It lies 3 cm over the wall, which would flicker from afar
+    const dk = u(6), e = 0.03, a = w / 2 + e, b = l / 2 + e, y0 = 0.15, y1 = 0.15 + 0.78 + 0.1 * u(7), dc = dk < 0.6 ? col.map((c) => c * 0.74) : [0.6, 0.58, 0.54], uv = (m) => [0, 0, Math.min(1, m / 5), 0.2];
+    if (dk > 0.17) { D.quad([a, y0, b], [a, y0, -b], [a, y1, -b], [a, y1, b], 'plaster', dc, uv(l)); D.quad([-a, y0, -b], [-a, y0, b], [-a, y1, b], [-a, y1, -b], 'plaster', dc, uv(l)); D.quad([a, y0, -b], [-a, y0, -b], [-a, y1, -b], [a, y1, -b], 'plaster', dc, uv(w));
+      const [p0, p1] = DPN[o.f] || DPN[0], d0 = ((p0 - 8) / 512 - 0.5) * w, d1 = ((p1 + 8) / 512 - 0.5) * w; D.quad([-a, y0, b], [d0, y0, b], [d0, y1, b], [-a, y1, b], 'plaster', dc, uv(d0 + a)); D.quad([d1, y0, b], [a, y0, b], [a, y1, b], [d1, y1, b], 'plaster', dc, uv(a - d1)); }
+    for (const k of [-1, 1]) for (const z of l > 7.4 ? [-l * 0.24, l * 0.2] : [-(k * 0.6 + 0.4) * l * 0.12]) { const x = k * (w / 2 + 0.03), z0 = z - (k * ww) / 2, z1 = z + (k * ww) / 2; D.quad([x, wy, z1], [x, wy, z0], [x, wy + wh, z0], [x, wy + wh, z1], jn, [1, 1, 1], F1); }
+    { const z = -l / 2 - 0.03, x = (u(10) - 0.5) * w * 0.5; D.quad([x + ww / 2, wy, z], [x - ww / 2, wy, z], [x - ww / 2, wy + wh, z], [x + ww / 2, wy + wh, z], jn, [1, 1, 1], F1); }
+    D.box(0, top - 0.06, rz, 2 * rx + 0.1, 0.13, 0.34, rr, rc.map((c) => c * 0.72)); { const [p0, p1] = DPN[o.f] || DPN[0], x = ((p0 + p1) / 1024 - 0.5) * w; D.box(x, -0.02, l / 2 + 0.4, 1.5, 0.18, 0.8, 'conc', [0.74, 0.72, 0.68]);
+      for (let k = 0; k < 3; k++) if (u(11 + k) < 0.6) { const px = x + (k - 1) * (1.15 + 0.5 * u(14 + k)) + (k === 1 ? 1.9 : 0), pz = l / 2 + (tr ? tr - 0.45 : 0.3), s = 0.24 + 0.12 * u(17 + k); D.box(px, 0.15, pz, s, s * 0.95, s, 'white', [0.58, 0.3, 0.2]); D.box(px, 0.15 + s * 0.95, pz, s * 1.7, s * (1.5 + u(20 + k)), s * 1.7, 'white', [0.16 + 0.1 * u(23 + k), 0.4 + 0.12 * u(26 + k), 0.14]); } }
+    D.clean = false;
   }
   stall(k, w = 4.4) { // roadside warung, front +z
     const wd = [0.75, 0.62, 0.48]; this.box(0, 0, -0.9, w, 2.4, 1.8, 'wood', wd, { front: 'shop' + (k % 4) }); this.quad([-w / 2 - 0.4, 2.15, 1.9], [w / 2 + 0.4, 2.15, 1.9], [w / 2 + 0.4, 2.85, -2], [-w / 2 - 0.4, 2.85, -2], k % 3 ? 'zinc' : 'leaf');
@@ -87,6 +114,7 @@ export class Props {
   diamond(reg, r, y) { this.pole(0, -0.06, 0.045, -0.5, y, 'conc', [0.6, 0.6, 0.6]); this.quad([0, y - r, 0], [r, y, 0], [0, y + r, 0], [-r, y, 0], reg); }
   build() {
     const out = []; if (this.P.length) { const g = new THREE.BufferGeometry(), A = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); A('position', this.P, 3); A('normal', this.N, 3); A('uv', this.U, 2); A('color', this.C, 3); A('aH', this.H, 1); A('aE', this.E, 4); g.setIndex(this.I); const m = new THREE.Mesh(g, propMat); m.castShadow = m.receiveShadow = true; out.push(m); }
+    if (this.fine) for (const o of this.fine.build()) { o.userData.far = DEKAT; o.castShadow = false; out.push(o); }
     if (this.wires.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.wires, 3)); out.push(new THREE.LineSegments(g, wireMat)); } return out;
   }
 }

@@ -10,6 +10,7 @@ How six parts of Touring Fun work, what they save, and which older games they bo
 - [6. The tools folder](#6-the-tools-folder)
 - [7. Making the pictures again](#7-making-the-pictures-again)
 - [8. Online mode](#8-online-mode)
+- [9. The travel book](#9-the-travel-book)
 
 Before you read:
 
@@ -107,9 +108,9 @@ In the Source engine every level is a separate map. The level change is a `trigg
 
 ### How it works here
 
-The areas are the main map, ten regions (Tangerang and Citorek, Subang, Dieng, Jogja, Malang and Batu, Bromo, Banyuwangi, Bali, Bali Timur, Lombok) and three circuits. They all have a place in one coordinate system. The regions and circuits lie beyond `FAR` (x > 4000), in cells of 3 by 3 km, and `siteAt()` tells which cell a point is in. No road joins them.
+The areas are the main map, sixteen regions (Tangerang and Citorek, Ciletuh and Pelabuhan Ratu, Subang, Pangandaran, Dieng, Merbabu and Merapi, Jogja, Lawu, Pacitan, Surabaya and Madura, Malang and Batu, Bromo, Banyuwangi, Bali, Bali Timur, Lombok) and three circuits. They all have a place in one coordinate system. The regions and circuits lie beyond `FAR` (x > 4000), in cells of 3 by 3 km, and `siteAt()` tells which cell a point is in. No road joins them.
 
-- `SPURS` in `terrain.js` holds the side roads. Each runs 96 m (`TUN`) from the main road to a tunnel of 34 m (`TLEN`). `spurAt()` finds the side road at a point, and `spurTo()` finds the matching one in the other area.
+- `SPURS` in `terrain.js` holds the side roads. Each runs 96 m (`TUN`) from the main road to a tunnel of 34 m (`TLEN`). `spurAt()` finds the side road at a point, and `spurTo()` finds the matching one in the other area. Two areas can have two links: the main map and Tangerang are joined at Cisiih and, since the airport road, by a tunnel at the mangrove of PIK that comes out past Soekarno-Hatta. The second pair of side roads carries `via: 'bandara'`, and `spurTo(id, to, via)` keeps the two apart. The Jakarta end is laid by hand as streets of `pantai.js`, because the search of `spur()` does not enter the city.
 - `action()` in `main.js` is the trigger. Once the rider is more than 3 m inside the tunnel and heading in, it calls `cross()`.
 - `cross()` fades a tunnel overlay in over the picture (`#lorong` in `index.html`, 0.25 s; the bike still rolls, about 3 m), builds the other area, puts the rider 9 m inside the matching tunnel facing **out**, at the same speed (held between 5 and 17 m/s), and fades the overlay out again.
 - While the other area is built the page cannot draw: the whole build is one long frame. So the last picture of the ride simply stays on screen, with the rider in the tunnel, and the overlay lays five rows of bright lamps over it that fly outward from the vanishing point, plus the word "Memuat…". The lamps are plain CSS animations of `transform` and `opacity`. The browser runs those on its compositor thread, so they keep moving although the page's own script is busy. It looks as if the bike rides on through the tunnel.
@@ -150,7 +151,7 @@ Measured while riding in at 12 m/s:
 | Jogja to Dieng, still in memory | 0.45 s | 0.75 s |
 | Dieng to Subang, thrown away before | 2.4 s | 3.1 s |
 
-Without this trick all of it would be added to the first loading screen, and all ten regions would have to stay in memory.
+Without this trick all of it would be added to the first loading screen, and all sixteen regions would have to stay in memory.
 
 The table was measured before the tunnel overlay existed, when the screen went black instead. The overlay does not change the build, so the times should hold; a recording of the main map to Subang with the overlay showed it for 6.4 s in headless Brave, with a new screen picture about every 0.1 s throughout.
 
@@ -418,4 +419,16 @@ After a lost connection the page tries again after 5 s, 20 s, 60 s and then ever
 
 The last byte of a frame is the sender's clock. Frames that arrive in bursts are put back at the times they were sent, so the ghosts do not jerk.
 
+Names: choosing Online first opens a small screen (`#nama`, `bukaNama()` in `main.js`) with the last name filled in, or a made-up one (an animal and a number) so that a gamepad needs no keyboard. The name is kept as `nama` in the stored settings and travels inside the look under the key `n`, with spaces as `_`, because the server only passes values of letters, digits, `_`, `.` and `-`. A name from another player is cleaned again by `rapi()` and only ever written as text: on the large map beside the rider's dot, and above the nearest riders within 90 m as spans in `#tanda` that get nothing but a transform (`tanda()`). `diArea(id)` counts the riders whose position lies in an area, the player included; the line in the HUD and the title of the large map show it, and the large map is drawn again once a second while riders are online.
+
 To try it, run the server locally and open the game twice with `?mp=ws://localhost:8787/touring-fun-mp/ws`. `__g.net` and `__g.teman` hold the state. The online time used today is `mp` in the stored settings (`localStorage`, key `jalan-gunung`).
+
+## 9. The travel book
+
+The game has no goals and locks nothing. The travel book (`buku.js`, screen `#buku`) only keeps what the player has come across, so that a long ride leaves a trace.
+
+- What counts: every place of the map screen (a place is found by riding within reach of it or by a map jump, as before), every link between two areas once it has been ridden (a tunnel or a ferry, either direction), and every circuit once a lap is finished. An area whose places are all found gets a stamp. The title (Pemula, Pelancong, Penjelajah, Petualang, Legenda Touring) follows the share of all of these: 0, 10, 30, 60 and 100 %.
+- Where it is kept: the stored settings (`localStorage`, key `jalan-gunung`). `found` is the old list of place ids; new are `kapan` (day of each find), `lewat` (links), `putar` (circuits) and `km` (distance per area and bike). Distance is booked every 200 m and saved every 2 km and when the page is left.
+- `main.js` builds one `Buku` with the areas from west to east and calls `temu(place)`, `lewat(from, to)`, `putar(circuit id)` and `jalan(metres)`. Each returns the news it caused (a stamp, a new title), which `warta()` queues; `hud()` shows one toast after the other.
+- Where it shows: the start menu (a button with the title and the count), the map screen (button Buku perjalanan; a thin bar under every region button, a tick at found places, `n/N` beside the name on the large map, a rim on the dots of the world map), and the toast `Tempat baru: n dari N di <area>`.
+- The screen works with a gamepad: up and down walk the areas, left and right scroll the page of an area, B closes. A place not yet found is listed as `???`; its note stays hidden.

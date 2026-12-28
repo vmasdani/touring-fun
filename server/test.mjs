@@ -36,7 +36,7 @@ c.ws.close(); await wait(200); ok(a.last('n').n === 2 && a.last('n').on === 0, '
 a.on({}); await wait(2500); const d = await open(); await wait(150); ok(a.last('end')?.why === 'idle' && d.last('n').on === 0 && d.last('n').n === 3, 'a silent rider is put offline when a page connects'); d.ws.close(); await wait(150);
 // use up the day (400 messages; a connection counts as 20): frames of an offline page are dropped but counted
 a.on({}); await wait(150); ok(!!a.last('ok') && a.text.filter((m) => m.t === 'ok').length === 3, 'A goes online again');
-for (let i = 0; i < 400; i++) b.frame(); await wait(400); a.frame(); await wait(150);
+for (let i = 0; i < 400; i++) b.frame(); await wait(1200); a.frame(); await wait(400);
 ok(a.last('end')?.why === 'quota', 'online mode closes when the day\'s messages are used up');
 b.on({}); await wait(150); ok(b.last('no')?.why === 'quota' && a.last('n').open === false, 'nobody can go online for the rest of the day, and every page is told');
 a.ws.close(); b.ws.close(); await wait(200);

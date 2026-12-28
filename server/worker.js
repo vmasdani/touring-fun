@@ -11,8 +11,10 @@
 // - incoming messages are billed 20 to 1; the object counts them and closes online mode for the day
 //   when DAY_MESSAGES is used up (the count starts again at 00:00 UTC, with the plan's own limits);
 // - at most MAX_ONLINE riders online at once, SESSION_MIN minutes per online session.
+// Visit statistics (messages hi and st, the owner's page at /touring-fun/stats) are in stats.js; they have a daily budget of their own.
 // See README.md in this folder for the message format.
 import { DurableObject } from 'cloudflare:workers';
+import { STATS, Statistik, kenali, statsRoute } from './stats.js';
 
 const PATH = '/touring-fun-mp/ws', VERSION = '1';
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d);
@@ -26,10 +28,12 @@ function originOk(origin, env) {
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname !== PATH) return new Response('Touring Fun multiplayer\n', { status: 404 });
+    const path = new URL(request.url).pathname; if (path === STATS || path.startsWith(STATS + '/')) return statsRoute(request, env, path);
+    if (path !== PATH) return new Response('Touring Fun multiplayer\n', { status: 404 });
     if ((request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('WebSocket only\n', { status: 426 });
     if (!originOk(request.headers.get('Origin'), env)) return new Response('Origin not allowed\n', { status: 403 }); // other sites cannot spend the quota
-    return env.DUNIA.getByName('dunia').fetch(request);
+    const h = new Headers(request.headers); h.set('X-Tf-Info', kenali(request, env)); // country, city, device class and browser family; replaces whatever the page sent under this name
+    return env.DUNIA.getByName('dunia').fetch(new Request(request, { headers: h }));
   },
 };
 
@@ -47,6 +51,7 @@ export class Dunia extends DurableObject {
     // messages used today; kept in storage because the memory is lost whenever the object sleeps
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS hari (k TEXT PRIMARY KEY, n INTEGER NOT NULL)');
     this.day = today(); const row = ctx.storage.sql.exec('SELECT n FROM hari WHERE k = ?', this.day).toArray()[0]; this.used = this.saved = row ? row.n : 0;
+    try { this.stat = new Statistik(ctx, env); } catch (e) { console.error('stats', e); } // online mode does not depend on it
     // online riders: socket -> { id, t0 (online since), seen, tokens, drop, look, frame (last position, for riders who join later) }
     this.live = new Map(); const now = Date.now();
     for (const ws of ctx.getWebSockets()) { const a = ws.deserializeAttachment(); if (a?.id) this.live.set(ws, { id: a.id, t0: a.t0, seen: now - this.cap.idle + 10000, tokens: 20, drop: 0, look: a.look || {}, frame: null }); } // the object only sleeps when nobody sends: these riders were silent already and get 10 s to send again
@@ -67,7 +72,8 @@ export class Dunia extends DurableObject {
     this.spend(20); this.prune(); // a connection is one request, as much as 20 messages
     if (this.ctx.getWebSockets().length >= this.cap.sockets) return new Response('Full\n', { status: 503 });
     const [client, server] = Object.values(new WebSocketPair());
-    this.ctx.acceptWebSocket(server); server.serializeAttachment({ v: new URL(request.url).searchParams.get('v') || '' });
+    this.ctx.acceptWebSocket(server); let i = null; try { i = JSON.parse(decodeURIComponent(request.headers.get('X-Tf-Info') || 'null')); } catch { /* no statistics for this page */ }
+    server.serializeAttachment({ v: (new URL(request.url).searchParams.get('v') || '').slice(0, 8), i });
     this.count();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -98,6 +104,13 @@ export class Dunia extends DurableObject {
     if (msg.length > 600) return;
     let m; try { m = JSON.parse(msg); } catch { return; }
     if (m?.t === 'on') this.join(ws, m.look); else if (m?.t === 'off') this.leave(ws, '');
+    else if ((m?.t === 'hi' || m?.t === 'st') && this.used < this.cap.budget) try { this.stat[m.t](ws, m); } catch (e) { console.error('stats', e); } // must never disturb online mode
+  }
+
+  // for the owner's page; the Worker has checked the session
+  stats() {
+    this.spend(20); const d = this.stat.baca(), all = this.ctx.getWebSockets().filter((w) => w.readyState === 1);
+    return { ...(d || { error: 'budget' }), now: { t: Date.now(), open: all.length, online: this.live.size, max: this.cap.online }, usage: { ...this.stat.jatah(), messages: [this.used, this.cap.budget] } };
   }
 
   join(ws, look) {
@@ -109,7 +122,7 @@ export class Dunia extends DurableObject {
     this.prune();
     if (this.live.size >= this.cap.online) return send(ws, '{"t":"no","why":"full"}');
     const ids = new Set([...this.live.values()].map((q) => q.id)); let id = 1; while (ids.has(id)) id++;
-    r = { id, t0: now, seen: now, tokens: 20, drop: 0, look, frame: null }; ws.serializeAttachment({ v: a.v, id, t0: now, look });
+    r = { id, t0: now, seen: now, tokens: 20, drop: 0, look, frame: null }; ws.serializeAttachment({ ...a, id, t0: now, look, ol: 1 }); // ol: was online in this visit (statistics)
     send(ws, JSON.stringify({ t: 'ok', id, ms: this.cap.session, all: [...this.live.values()].map((q) => [q.id, q.look]) }));
     for (const q of this.live.values()) if (q.frame) send(ws, q.frame);
     this.live.set(ws, r); this.cast({ t: 'in', id, look }, ws); this.count();
@@ -119,7 +132,7 @@ export class Dunia extends DurableObject {
   leave(ws, why, gone) {
     const r = this.live.get(ws); if (!r) return false;
     this.live.delete(ws);
-    if (!gone) { ws.serializeAttachment({ v: (ws.deserializeAttachment() || {}).v }); if (why) send(ws, JSON.stringify({ t: 'end', why })); }
+    if (!gone) { const { id, t0, look, ...a } = ws.deserializeAttachment() || {}; ws.serializeAttachment(a); if (why) send(ws, JSON.stringify({ t: 'end', why })); }
     this.cast({ t: 'out', id: r.id }); if (!this.live.size) this.save();
     this.count(gone ? ws : undefined);
     return true;

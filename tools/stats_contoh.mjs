@@ -1,0 +1,26 @@
+// Fills a LOCAL multiplayer server with believable sample visits, to look at the statistics page. It sends the real messages (hi, st) over real sockets;
+// the server puts a socket in the past (?geser=<ms ago>), in another country or city only when it runs with DEV:1, which is never set in production.
+//   in server/:  npx cf dev -- --port 8787 --var DEV:1 --var STATS_VISITS:5000 --var STATS_WRITES:100000 --persist-to <an empty folder>
+//   node tools/stats_contoh.mjs [http://localhost:8787] [days, 60] [visits a day, 9]
+// Then open http://localhost:8787/touring-fun/stats and log in with the STATS_KEY of server/.dev.vars.
+const BASE = process.argv[2] || 'http://localhost:8787', DAYS = Math.min(89, +process.argv[3] || 60), RATE = +process.argv[4] || 9; if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(BASE)) { console.error('only for a local server'); process.exit(1); }
+let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, pick = (a) => { let r = rnd() * a.reduce((n, x) => n + x[0], 0); for (const x of a) if ((r -= x[0]) <= 0) return x; return a[0]; }, id = () => Array.from({ length: 20 }, () => 'abcdef0123456789'[Math.floor(rnd() * 16)]).join('');
+const JAM = 3600000, sekarang = Date.now(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const KOTA = [[30, 'ID', 'Jakarta', 'id'], [14, 'ID', 'Bandung', 'id'], [10, 'ID', 'Surabaya', 'id'], [8, 'ID', 'Yogyakarta', 'id'], [6, 'ID', 'Denpasar', 'id'], [6, 'MY', 'Kuala Lumpur', 'en'], [5, 'SG', 'Singapore', 'en'], [4, 'NL', 'Amsterdam', 'en'], [4, 'US', 'San Jose', 'en'], [3, 'JP', 'Tokyo', 'en'], [2, 'DE', 'Berlin', 'en'], [1, 'AU', 'Perth', 'en']];
+const win = (x) => `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36${x}`;
+const ALAT = [[34, 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36', 1], [28, win(''), 0], [8, win(' Edg/130.0'), 0], [9, 'Mozilla/5.0 (Linux; Android 14; SM-A546) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0 Mobile Safari/537.36', 1], [10, 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 1], [5, 'Mozilla/5.0 (X11; Linux x86_64; rv:131.0) Gecko/20100101 Firefox/131.0', 0], [5, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', 1]];
+const WIL = [[9, 'puncak'], [7, 'bromo'], [6, 'bali'], [5, 'jogja'], [5, 'malang'], [4, 'subang'], [4, 'lombok'], [3, 'banten'], [3, 'dieng'], [3, 'sentul'], [2, 'balitimur'], [2, 'lawu'], [2, 'banyuwangi'], [1, 'gerymang']], MOTOR = [[8, 'r3'], [7, 'nmax'], [6, 'cub'], [5, 'rxk'], [5, 'vino'], [4, 'mt'], [4, 'cb'], [3, 'r15'], [3, 'pcx'], [2, 'bros'], [2, 'ola'], [1, 'ybr']], NAMA = ['', '', '', 'Budi', 'Rian_22', 'Sari', 'mas.agus', 'Dewi', 'Tono-B', 'Ayu', 'Joko R3'];
+const pemain = Array.from({ length: Math.round(DAYS * RATE * 0.45) }, () => ({ v: id(), kota: pick(KOTA), alat: pick(ALAT), motor: pick(MOTOR)[1], n: NAMA[Math.floor(rnd() * NAMA.length)] }));
+
+const buka = (p, t, isi) => new Promise((res, rej) => { // one socket at time t: hi and then perhaps st
+  const ws = new WebSocket(`${BASE.replace('http', 'ws')}/touring-fun-mp/ws?v=1&geser=${Math.round(sekarang - t)}&negara=${p.kota[1]}&kota=${encodeURIComponent(p.kota[2])}`, { headers: { 'User-Agent': p.alat[1] } });
+  ws.onerror = () => rej(new Error('cannot connect to ' + BASE)); ws.onopen = async () => { ws.onerror = null; for (const m of isi) ws.send(JSON.stringify(m)); await wait(25); ws.onclose = () => res(); ws.close(); setTimeout(res, 500); };
+});
+async function kunjungan(hari) {
+  const p = pemain[Math.floor(rnd() * rnd() * pemain.length)], wib = Math.floor((sekarang + 7 * JAM) / 864e5) * 864e5 - 7 * JAM, jam = pick([[1, 1], [1, 6], [2, 8], [3, 10], [4, 12], [4, 14], [6, 16], [9, 18], [12, 19], [13, 20], [10, 21], [5, 22], [2, 23]])[1], t0 = wib - hari * 864e5 + (jam + rnd()) * JAM; if (t0 > sekarang - 60000) return 0;
+  const s = id(), hi = { t: 'hi', v: p.v, s, l: p.kota[3], m: p.alat[2] }, online = rnd() < 0.3 ? 1 : 0, n = 1 + Math.floor(rnd() * 3); let t = t0, det = 0, jarak = 0, f = Math.floor(rnd() * 20), a = pick(WIL)[1], b = p.motor; await buka(p, t0, [hi]);
+  for (let i = 0; i < n; i++) { const d = 90 + rnd() * rnd() * 1500; t += d * 1000; if (t > sekarang) break; det += d * 0.85; jarak += d * 0.85 * (9 + rnd() * 9); f += Math.floor(rnd() * 4); await buka(p, t, [hi, { t: 'st', a, b, m: Math.round(jarak), s: Math.round(det), f, n: p.n, o: online }]); if (rnd() < 0.5) a = pick(WIL)[1]; if (rnd() < 0.2) b = pick(MOTOR)[1]; }
+  return 1;
+}
+const tugas = []; for (let h = DAYS; h >= 0; h--) { const akhir = [0, 6].includes(new Date(sekarang - h * 864e5).getUTCDay()) ? 1.6 : 1, naik = 0.5 + 0.8 * (1 - h / DAYS); for (let i = Math.round(RATE * akhir * naik * (0.6 + rnd() * 0.8)); i > 0; i--) tugas.push(h); }
+let jadi = 0; await Promise.all(Array.from({ length: 8 }, async () => { while (tugas.length) if (await kunjungan(tugas.shift())) jadi++; })); console.log(jadi + ' sample visits sent'); process.exit(0);

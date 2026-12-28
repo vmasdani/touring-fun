@@ -56,10 +56,15 @@ const KEY = 'jalan-gunung', KAMUS = {
   // map screen
   'Pilih daerah': 'Choose a region', 'Sirkuit dan balapan': 'Circuits and races', 'Ganti motor, jaket, cuaca': 'Change bike, jacket, weather', 'Musik': 'Music', 'Suara: mati': 'Sound: off', 'Suara: nyala': 'Sound: on',
   'Pilih tempat': 'Choose a place', ', atau': ', or', 'klik': 'click', 'ketuk': 'tap', 'peta kiri untuk pindah ke jalan terdekat': 'the left map to go to the nearest road', 'Kamu di sini': 'You are here', 'Laut Jawa': 'Java Sea', 'Samudra Hindia': 'Indian Ocean',
+  // travel book (buku.js)
+  'Buku perjalanan': 'Travel book', 'Buku Perjalanan': 'Travel Book', 'Tempat baru: {0} dari {1} di {2}': 'New place: {0} of {1} in {2}', 'Daerah lengkap': 'Area complete', 'Cap {0} masuk buku perjalanan': 'The {0} stamp is in your travel book', 'Gelar baru': 'New title', 'Rute baru': 'New route', '{0} dari {1} terowongan dan feri': '{0} of {1} tunnels and ferries', 'Sirkuit baru': 'New circuit', 'Putaran penuh pertama di {0}': 'First full lap at {0}',
+  '{0}: {1} dari {2} ditemukan': '{0}: {1} of {2} found', '{0}. {1} lagi menuju {2}': '{0}. {1} more to {2}', 'Tempat': 'Places', 'Terowongan dan feri': 'Tunnels and ferries', 'Cap daerah': 'Area stamps', 'Jarak': 'Distance', 'Belum ditemukan': 'Not found yet', 'Feri ke {0}': 'Ferry to {0}', 'Terowongan ke {0}': 'Tunnel to {0}', 'sudah dilewati': 'ridden', 'belum dilewati': 'not ridden yet', 'satu putaran penuh': 'one full lap', 'belum ada putaran penuh': 'no full lap yet',
+  '{0} dari {1} tempat': '{0} of {1} places', 'Lengkap': 'Complete', 'Jarak di daerah ini: {0}': 'Distance in this area: {0}', 'Pemula': 'Beginner', 'Pelancong': 'Tourist', 'Penjelajah': 'Explorer', 'Petualang': 'Adventurer', 'Legenda Touring': 'Touring Legend',
   // online mode
   'Online tidak tersedia di versi lokal': 'Online is not available in a local copy', 'Menghubungkan…': 'Connecting…', 'Server online tidak terjangkau': 'Online server not reachable', 'Kuota server hari ini habis': 'Server limit for today reached', 'Jatah online hari ini habis': 'No online time left today', 'Muat ulang halaman untuk versi terbaru': 'Reload the page for the latest version',
   'Waktu sesi online habis': 'The online session is over', 'Terlalu lama tidak bergerak': 'Standing still for too long', 'Server mengakhiri sesi online': 'The server ended the session', 'Koneksi ke server terputus': 'Lost the connection to the server', 'Lebih dari 1 menit tidak berkendara': 'Not riding for more than 1 minute',
-  'Online penuh ({0}/{1})': 'Online is full ({0}/{1})', '{0} pemain sedang main, {1} online': '{0} playing now, {1} online', 'Online, sisa {0}': 'Online, {0} left', 'Online mulai saat berkendara': 'Online starts when you ride', '{0} pengendara, {1}': '{0} riders, {1}', 'Kembali offline': 'Back offline', 'Tetap offline': 'Still offline',
+  'Online penuh ({0}/{1})': 'Online is full ({0}/{1})', '{0} pemain sedang main, {1} online': '{0} playing now, {1} online', 'Online, sisa {0}': 'Online, {0} left', 'Online mulai saat berkendara': 'Online starts when you ride', 'Kembali offline': 'Back offline', 'Tetap offline': 'Still offline',
+  '{0} ({1} pemain online), {2}': '{0} ({1} players online), {2}', '({0} pemain online)': '({0} players online)', 'Pengendara {0}': 'Rider {0}', 'Nama pengendara': 'Rider name', 'Pengendara lain melihat nama ini saat kamu online.': 'Other riders see this name while you are online.', 'Nama acak': 'Random name', 'Batal': 'Cancel', 'Nama paling sedikit 2 huruf atau angka': 'A name needs at least 2 letters or digits',
   // photo mode
   'Mode Foto': 'Photo mode', 'Mode foto': 'Photo mode', 'Tidak bisa saat balapan': 'Not during a race', 'Jam {0}': 'Time {0}', 'Gagal menyimpan': 'Could not save', 'Tersimpan: {0}': 'Saved: {0}',
   'terbang': 'fly', 'naik, turun': 'up, down', 'cepat': 'fast', 'Geser mouse': 'Drag the mouse', 'lihat': 'look', 'atau': 'or', 'roda': 'wheel', 'zum': 'zoom', 'miring': 'tilt', 'tegak': 'level', 'atur jam': 'time of day', 'sembunyikan tulisan': 'hide the text', 'simpan gambar': 'save picture', 'kembali': 'back', 'zum, miring': 'zoom, tilt',
@@ -67,7 +72,7 @@ const KEY = 'jalan-gunung', KAMUS = {
   // music
   'Musik dari YouTube': 'Music from YouTube', 'Tempel tautan playlist atau video YouTube. Judul lagu dan tombolnya tampil di kanan layar selama berkendara.': 'Paste the link of a YouTube playlist or video. The title and its buttons show at the right of the screen while you ride.', 'Tautan YouTube': 'YouTube link',
   'Putar': 'Play', 'Sebelumnya': 'Previous', 'Jeda': 'Pause', 'Berikutnya': 'Next', 'Putar atau jeda': 'Play or pause', 'Matikan': 'Turn off', 'Tutup': 'Close', 'Acak: nyala': 'Shuffle: on', 'Acak: mati': 'Shuffle: off',
-  'Saat berkendara:': 'While riding:', 'putar atau jeda': 'play or pause', 'berikutnya': 'next', 'sebelumnya': 'previous', 'Musik belum diatur': 'No music yet', 'Buka Menu, lalu pilih Musik': 'Open Menu, then choose Music',
+  'Saat berkendara:': 'While riding:', 'putar atau jeda': 'play or pause', 'berikutnya': 'next', 'sebelumnya': 'previous',
   'Tautan tidak dikenali. Tempel tautan playlist atau video YouTube.': 'Link not recognised. Paste the link of a YouTube playlist or video.', 'YouTube tidak bisa dihubungi. Periksa sambungan internet.': 'YouTube cannot be reached. Check the internet connection.', 'Memutar: {0}': 'Playing: {0}', 'Memutar': 'Playing', 'Musik mati': 'Music off',
   'Satu video tidak bisa diputar di sini, lanjut ke berikutnya': 'One video cannot be played here, going on to the next', 'Tautan salah.': 'Wrong link.', 'Tidak bisa diputar di luar YouTube: pemiliknya melarang, atau playlist ini pribadi.': 'Cannot be played outside YouTube: the owner does not allow it, or the playlist is private.',
   // controls page (kontrol.js)
@@ -174,6 +179,25 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Pasir hitam dan perahu jukung': 'Black sand and outrigger boats',
   'Pantai batu hitam di kaki Gunung Agung': 'Beach of black stones at the foot of Mount Agung',
   'Laguna teratai di tepi laut': 'Lotus lagoon by the sea',
+  // places: Lawu
+  'Jawa Tengah dan Jawa Timur': 'Central Java and East Java',
+  'Kota sejuk di lereng barat Lawu': 'Cool hill town on the west slope of Lawu',
+  'Air terjun tinggi di hutan Tawangmangu': 'Tall waterfall in the forest of Tawangmangu',
+  'Gerbang pendakian di sisi Jawa Tengah': 'Trailhead on the Central Java side',
+  'Gerbang pendakian di sisi Jawa Timur': 'Trailhead on the East Java side',
+  'Telaga di lereng timur dengan pulau kecil': 'Lake on the east slope with a small island',
+  'Candi berundak dengan gapura belah di lereng tinggi': 'Terraced temple with a split gate, high on the slope',
+  'Hamparan teh dengan pandangan ke dataran Karanganyar': 'Tea slopes with a view over the plain of Karanganyar',
+  'Candi seperti piramida terpancung': 'Temple like a cut-off pyramid',
+  // places: Pangandaran
+  'Pantai barat di leher semenanjung, perahu nelayan': 'West beach on the neck of the peninsula, fishing boats',
+  'Hutan di semenanjung, rusa dan monyet': 'Forest on the peninsula, deer and monkeys',
+  'Tebing hijau di atas laut, gerbang kepala hiu': 'Green cliff above the sea, a gate like a shark\'s head',
+  'Teluk kecil dengan ombak tenang untuk berselancar': 'Small bay with gentle waves for surfing',
+  'Pulau-pulau karang di depan pantai': 'Rocky islets off the beach',
+  'Cukang Taneuh, naik perahu ke ngarai sungai hijau': 'Cukang Taneuh, by boat into the gorge of the green river',
+  'Kolam sungai biru toska di hutan jati': 'Turquoise river pool in the teak forest',
+  'Terowongan kereta tua jalur Banjar - Cijulang': 'Old railway tunnel on the line from Banjar to Cijulang',
   // places: Banten
   'Jalan perimeter, tempat menonton pesawat': 'Perimeter road, a spot to watch the planes',
   'Jalan beton di tepi kali': 'Concrete road along the canal',
@@ -192,6 +216,51 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Pura di pulau karang, naik lewat jembatan': 'Temple on a rock islet, reached by a footbridge',
   'Air terjun di hutan pinus': 'Waterfall in a pine forest',
   'Tempat terbang di atas kota Batu': 'Paragliding launch above the town of Batu',
+  // places: Merbabu and Merapi
+  'Merbabu dan Merapi': 'Merbabu and Merapi',
+  'Gardu pandang ke Gunung Merapi': 'Look-out to Mount Merapi',
+  'Gerbang pendakian Merapi, Merbabu di seberangnya': 'Trailhead of Merapi, with Merbabu across the valley',
+  'Desa di pelana antara Merapi dan Merbabu': 'Village on the saddle between Merapi and Merbabu',
+  'Stasiun tua dan lokomotif uap': 'Old station and steam locomotive',
+  'Kolam mata air berundak di lereng Gunung Ungaran': 'Stepped spring pools on the slope of Mount Ungaran',
+  'Danau penuh perahu, dari Bukit Cinta': 'Lake full of boats, seen from Bukit Cinta',
+  'Rawa Pening terlihat dari bahu gunung': 'Rawa Pening seen from the shoulder of the mountain',
+  'Hutan pinus sejuk di kaki Merbabu': 'Cool pine forest at the foot of Merbabu',
+  // places: Ciletuh dan Pelabuhan Ratu
+  'Ciletuh dan Pelabuhan Ratu': 'Ciletuh and Pelabuhan Ratu',
+  'Karang hitam berlubang mirip tungku di tepi laut': 'Black rocks by the sea, hollowed out like old stoves',
+  'Pelabuhan ikan dan pantai di sudut teluk': 'Fishing harbour and beach in the corner of the bay',
+  'Teluk Ciletuh dari atas bukit': 'Ciletuh bay from the top of the hill',
+  'Air terjun 50 meter di dinding tebing': 'A 50 metre waterfall in the wall of cliffs',
+  'Pantai lengkung di dasar amfiteater Ciletuh': 'Curved beach on the floor of the Ciletuh amphitheatre',
+  'Tepi amfiteater, sawah dan laut di bawah': 'Rim of the amphitheatre, rice fields and sea below',
+  'Air terjun lebar di sungai Ciletuh': 'Wide waterfall on the Ciletuh river',
+  'Air panas menyembur dari dasar sungai': 'Hot water shoots up out of the river bed',
+  'PASAR IKAN': 'FISH MARKET',
+  // places: Pacitan
+  'Pantai landai di Teluk Pacitan': 'Gentle beach on the bay of Pacitan',
+  'Jalan lintas selatan di antara laut dan laguna': 'Southern coast road between the sea and a lagoon',
+  'Gua batu kapur dengan stalaktit yang berbunyi seperti gong': 'Limestone cave with stalactites that ring like a gong',
+  'Seruling Laut dan batu karang seperti sphinx': 'The blowhole Seruling Laut and a rock like a sphinx',
+  'Naik perahu di sungai hijau di antara pohon kelapa': 'By boat on a green river between coconut palms',
+  'Ombak untuk peselancar dan pulau-pulau karang': 'Waves for surfers and rocky islets',
+  'Pasir putih di antara tebing karang': 'White sand between limestone cliffs',
+  'Teluk Pacitan dan kotanya dari atas bukit': 'The bay and town of Pacitan from a hilltop',
+  // places: Surabaya and Madura
+  'Surabaya dan Madura': 'Surabaya and Madura',
+  'Jembatan Suramadu': 'Suramadu Bridge',
+  'Jembatan 5,4 km dari Surabaya ke Madura': 'Bridge of 5.4 km from Surabaya to Madura',
+  'Monumen pertempuran 10 November 1945': 'Monument to the battle of 10 November 1945',
+  'Jembatan di atas Kali Mas, gerbang Kota Lama': 'Bridge over the Kali Mas, gateway to the old town',
+  'Tambang kapur putih dengan kolam biru': 'White limestone quarry with a blue pool',
+  'Mercusuar Sembilangan': 'Sembilangan Lighthouse',
+  'Menara besi putih dari zaman Belanda': 'White iron tower from the Dutch era',
+  'Alun-alun Bangkalan': 'Bangkalan Town Square',
+  'Pusat kota di Madura Barat': 'Centre of the town in the west of Madura',
+  'Pantai Siring Kemuning': 'Siring Kemuning Beach',
+  'Pasir di pantai utara, perahu nelayan Tanjung Bumi': 'Sand on the north coast, fishing boats of Tanjung Bumi',
+  'Pantai Kenjeran': 'Kenjeran Beach',
+  'Patung Suro dan Boyo di tepi Selat Madura': 'Statue of the shark and the crocodile by the Madura Strait',
 };
 const asal = new WeakMap(), asalA = new Map(), dengar = new Set(), ATR = ['title', 'aria-label', 'placeholder', 'alt'];
 export let bahasa = 'id'; try { if (JSON.parse(localStorage.getItem(KEY))?.bahasa === 'en') bahasa = 'en'; } catch { /* private mode */ } // saved by main.js with the other options
