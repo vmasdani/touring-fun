@@ -84,6 +84,7 @@ The vehicle names and shapes are trademarks of their makers.
 ## Code and font
 
 - three.js, MIT licence. Barlow Condensed, SIL Open Font License.
+- Caveat (the handwriting in the travel book) by The Caveat Project Authors (Impallari Type), SIL Open Font License 1.1, no reserved font name: https://github.com/googlefonts/caveat. The Latin part of the font is in `assets/font/Caveat-latin.woff2`, with the licence beside it (`Caveat-OFL.txt`).
 
 ## Engine sound
 
