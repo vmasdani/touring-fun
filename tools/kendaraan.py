@@ -38,8 +38,8 @@ MODELS = {
     'p_cub': dict(CUB, size=2048, tile=1024, near=30000, far=0), 'p_ola': dict(OLA, size=2048, tile=1024, near=30000, far=0),
     'p_cb125': dict(dir='cb125', moto=1, front='+x', length=1.9, upright=1, level=1, cut=[(0, 0.4, -0.05, 0.3, -0.25, -0.05)], wheel='auto', spokes=2, size=2048, tile=896, near=32000, far=0),  # modelled on its side stand, which is left out
     'p_pcx': dict(dir='pcx', moto=1, front='+x', length=1.94, drop=r'Placa-Mercosul|logo002|hondaChromeLogo|vidro_painel|Cube\.047_27', glass=r'/bolha$', wheel='auto', size=2048, tile=896, near=32000, far=0),  # its plate, the maker's badges and the clear covers of the dash and the tail lamp are left out
-    'p_skywave': dict(dir='skywave', moto=1, front='-z', length=2.27, wheel='auto', size=2048, tile=1024, near=32000, far=0),
-    'p_ybr': dict(dir='ybr', moto=1, front='+z', length=1.98, level=1, drop=r'/ground$|Cylinder\.028/|Cube\.021/|Plane\.056/|BezierCircle\.001/|Cylinder\.041/', cat=[('material_base', (2725, 2500, 2895, 2705), (31, 27, 28))], wheel='auto', size=2048, tile=1024, halus=1, near=32000, far=0),
+    'p_skywave': dict(dir='skywave', moto=1, front='-z', length=2.27, wheel='auto', spokes=3, size=2048, tile=1024, near=32000, far=0),
+    'p_ybr': dict(dir='ybr', moto=1, front='+z', length=1.98, level=1, drop=r'/ground$|Cylinder\.028/|Cube\.021/|Plane\.056/|BezierCircle\.001/|Cylinder\.041/', cat=[('material_base', (2725, 2500, 2895, 2705), (31, 27, 28))], wheel='auto', spokes=3, size=2048, tile=1024, halus=1, near=32000, far=0),
     'p_siam': dict(dir='siam', moto=1, front='+z', length=1.8, susun='lurus_n4', tengah=1, polos=1, wheel=r'^roda', kisi=0.004, size=2048, tile=1024, halus=1, near=32000, far=0),
     'p_kurir': dict(dir='kurir', moto=1, front='-z', length=1.85, wheel='auto', kisi=0.004, size=512, halus=1, near=32000, far=0),  # no pictures in the file, only plain colours
     'p_bros': dict(dir='bros', moto=1, front='-z', length=2.05, wheel='auto', spokes=2, warna=[(r'^(Mirror|Chrome)$', (.52, .53, .55), .22, .6), (r'^FrontSuspension$', (.3, .3, .31), .45, .4), (r'^(Engine|ScratchedSteel)$', (.14, .14, .145), .55, .4), (r'^(BrakeDisk|Sprocket)$', (.4, .4, .41), .35, .6)], size=2048, tile=512, halus=1, near=32000, far=0),
@@ -145,8 +145,11 @@ def pieces(V, F, tol=0.0015):
 
 def wheels(V, F, G, seed, moto, spokes=False):
     """Axle (y, z) per corner, 0 where nothing turns. Wheels are the parts marked in `seed` (from the part names; a part that holds both wheels is cut in two), or else pieces
-    that are as high as long, stand on the ground and sit at the side. Every other piece that lies inside a wheel and is centred on its axle (rim, hub, brake disc) turns with it."""
-    lab = pieces(V, F, 0.0001 if spokes == 2 else 0.0015); n = int(lab.max()) + 1; lo = np.full((n, 3), 1e9); hi = np.full((n, 3), -1e9); np.minimum.at(lo, lab, V); np.maximum.at(hi, lab, V); d = hi - lo; c = (lo + hi) / 2; half = np.abs(V[:, 0]).max(); tyres = []; WH = np.zeros((len(V), 2))
+    that are as high as long, stand on the ground and sit at the side. Every other piece that lies inside a wheel and is centred on its axle (rim, hub, brake disc) turns with it.
+    spokes: 1 for single spokes, 2 for wire spokes, 3 for a cast wheel made of many pieces (spokes, bolts and tread blocks of their own, a hub with one spoke on it)."""
+    lab = pieces(V, F, 0.0001 if spokes == 2 else 0.0015); half = np.abs(V[:, 0]).max(); tyres = []; own = []; WH = np.zeros((len(V), 2))
+    def boxes(): n = int(lab.max()) + 1; lo = np.full((n, 3), 1e9); hi = np.full((n, 3), -1e9); np.minimum.at(lo, lab, V); np.maximum.at(hi, lab, V); return n, lo, hi, hi - lo, (lo + hi) / 2
+    n, lo, hi, d, c = boxes()
     if seed is not None and seed.any():
         for g in np.unique(G[seed]):
             m = seed & (G == g); a, b = V[m].min(0), V[m].max(0)
@@ -154,12 +157,26 @@ def wheels(V, F, G, seed, moto, spokes=False):
                 if part.any(): a2, b2 = V[part].min(0), V[part].max(0); tyres.append(((a2[1] + b2[1]) / 2, (a2[2] + b2[2]) / 2, (b2[1] - a2[1]) / 2, a2[0], b2[0])); WH[part] = tyres[-1][:2]
     else:
         for k in range(n):
-            if d[k, 1] > (0.3 if not moto else 0.25) and abs(d[k, 1] - d[k, 2]) < 0.08 * d[k, 1] and lo[k, 1] < 0.06 and d[k, 0] < 0.8 * d[k, 1] and (moto or abs(c[k, 0]) > 0.3 * half): tyres.append((c[k, 1], c[k, 2], d[k, 1] / 2, lo[k, 0], hi[k, 0]))
-    cen = np.zeros((n, 3)); np.add.at(cen, lab, V); cen /= np.bincount(lab, minlength=n)[:, None]
-    for y, z, r, x0, x1 in tyres:
+            if d[k, 1] > (0.3 if not moto else 0.25) and abs(d[k, 1] - d[k, 2]) < 0.08 * d[k, 1] and lo[k, 1] < 0.06 and d[k, 0] < 0.8 * d[k, 1] and (moto or abs(c[k, 0]) > 0.3 * half): own.append(k)
+        for k in own:  # what touches the tyre and sticks out of it (a mud flap) is no part of it: it would turn with the wheel and move the axle. Told apart with a finer tolerance
+            m = np.where(lab == k)[0]; inv = np.full(len(V), -1); inv[m] = np.arange(len(m)); sub = pieces(V[m], inv[F[lab[F[:, 0]] == k]], 0.0003)
+            if sub.max():
+                t = m[sub == np.argmax(np.bincount(sub))]; a, b = V[t].min(0), V[t].max(0); far = np.zeros(sub.max() + 1, bool); np.logical_or.at(far, sub, np.hypot(V[m, 1] - (a[1] + b[1]) / 2, V[m, 2] - (a[2] + b[2]) / 2) > 1.01 * (b[1] - a[1]) / 2)
+                if far.any(): lab[m[far[sub]]] = int(lab.max()) + 1 + sub[far[sub]]
+        if own: lab = np.unique(lab, return_inverse=True)[1].ravel(); n, lo, hi, d, c = boxes(); own = [k for k in range(n) if d[k, 1] > (0.3 if not moto else 0.25) and abs(d[k, 1] - d[k, 2]) < 0.08 * d[k, 1] and lo[k, 1] < 0.06 and d[k, 0] < 0.8 * d[k, 1] and (moto or abs(c[k, 0]) > 0.3 * half)]; tyres = [(c[k, 1], c[k, 2], d[k, 1] / 2, lo[k, 0], hi[k, 0]) for k in own]
+    cnt = np.bincount(lab, minlength=n); cen = np.zeros((n, 3)); np.add.at(cen, lab, V); cen /= cnt[:, None]
+    for i, (y, z, r, x0, x1) in enumerate(tyres):
         w = max(x1 - x0, 0.06); inside = (d[:, 1] < 2.02 * r) & (d[:, 2] < 2.02 * r) & (np.hypot(c[:, 1] - y, c[:, 2] - z) < 0.06 * r) & (np.hypot(cen[:, 1] - y, cen[:, 2] - z) < 0.12 * r) & (lo[:, 0] > x0 - 0.8 * w) & (hi[:, 0] < x1 + 0.8 * w) & (np.abs(d[:, 1] - d[:, 2]) < 0.15 * np.maximum(d[:, 1], 1e-6) + 0.01)
         if spokes == 2: rad = np.zeros(n); np.maximum.at(rad, lab, np.hypot(V[:, 1] - y, V[:, 2] - z)); inside |= (rad > 0.55 * r) & (rad < 0.93 * r) & (lo[:, 0] > x0 - 0.025) & (hi[:, 0] < x1 + 0.025)  # long thin spokes, measured at their corners, because their boxes stick out of the rim, and told apart with a finer tolerance, because some touch the hub. What ends near the hub (a brake lever) stands still
-        elif spokes: inside |= (np.maximum(np.hypot(lo[:, 1] - y, lo[:, 2] - z), np.hypot(hi[:, 1] - y, hi[:, 2] - z)) < 0.93 * r) & (np.maximum(np.hypot(lo[:, 1] - y, hi[:, 2] - z), np.hypot(hi[:, 1] - y, lo[:, 2] - z)) < 0.93 * r) & (lo[:, 0] > x0 - 0.025) & (hi[:, 0] < x1 + 0.025)  # single spokes: anything inside the rim and no wider than the tyre
+        elif spokes == 1: inside |= (np.maximum(np.hypot(lo[:, 1] - y, lo[:, 2] - z), np.hypot(hi[:, 1] - y, hi[:, 2] - z)) < 0.93 * r) & (np.maximum(np.hypot(lo[:, 1] - y, hi[:, 2] - z), np.hypot(hi[:, 1] - y, lo[:, 2] - z)) < 0.93 * r) & (lo[:, 0] > x0 - 0.025) & (hi[:, 0] < x1 + 0.025)  # single spokes: anything inside the rim and no wider than the tyre
+        if spokes == 3:
+            R = np.hypot(V[:, 1] - y, V[:, 2] - z); rad = np.zeros(n); np.maximum.at(rad, lab, R); rmin = np.full(n, 9.); np.minimum.at(rmin, lab, R); inside |= (rmin > 0.8 * r) & (rad < 1.01 * r) & (lo[:, 0] > x0 - 0.005) & (hi[:, 0] < x1 + 0.005)  # tread blocks: nothing else lies wholly in the tyre
+            inside |= (np.hypot(cen[:, 1] - y, cen[:, 2] - z) < 0.06 * r) & (rad < 0.93 * r) & (lo[:, 0] > x0 - 0.012) & (hi[:, 0] < x1 + 0.012)  # a hub with one spoke on it: its box is off the axle, its corners are not
+            q = np.where((rad < 0.93 * r) & (lo[:, 0] > x0 - 0.025) & (hi[:, 0] < x1 + 0.025) & ~inside)[0]; ang = np.exp(1j * np.arctan2(cen[q, 1] - y, cen[q, 2] - z))
+            for k in q:  # spokes and bolts: at least three pieces alike, spread round the axle. A brake caliper inside the rim has no likes, and its bolts sit on one side
+                same = (np.abs(cnt[q] - cnt[k]) <= 0.05 * cnt[k]) & (np.abs(rmin[q] - rmin[k]) < 0.01) & (np.abs(rad[q] - rad[k]) < 0.01) & (np.abs(lo[q, 0] - lo[k, 0]) < 0.004) & (np.abs(hi[q, 0] - hi[k, 0]) < 0.004)
+                if same.sum() >= 3 and abs(ang[same].mean()) < 0.5: inside[k] = True
+        if own: inside[own[i]] = True  # the tyre itself, also where its corners are not spread evenly
         WH[inside[lab]] = (y, z)
     return WH, tyres
 
@@ -307,10 +324,12 @@ def lurus_n4(P, mats):
     h, r = (V - cf) @ af, np.linalg.norm((V - cf) - np.outer((V - cf) @ af, af), axis=1); q = h[(r > .18) & (r < .21) & (np.abs(h) < .1) & (V[:, 1] < .05)]; e = np.percentile(q, [1, 99]); cf = cf + af * e.mean(); print('front tyre', e.round(3))  # the middle of the tyre along its axle
     T = V[F]; far = lambda a, c, x: (lambda h: (np.abs(h), np.linalg.norm(x - c - h[..., None] * a, axis=-1)))((x - c) @ a); hr, rr = far(ar, cr, T); hf, rf = far(af, cf, T)
     u = unit([0, np.cos(np.radians(19)), -np.sin(np.radians(19))]); o = np.array([0, .72, .993]); th = np.arctan2(af[2], af[0]); S = rot(u, th); S = onto(S @ af, X) @ S; hub = o + S @ (cf - o); print('front end turned by', round(float(np.degrees(th)), 1), 'hub', hub.round(3)); T2 = o + (T - o) @ S.T; fwd = (T2 - hub) @ np.array([0, .3256, .9455])  # T2: as it will stand
-    a = np.asarray(Image.open(mats[P[0]['mat']]['image']).convert('RGB').resize((1024, 1024))).astype(int); q = UV[F]; q = np.concatenate([q, q.mean(1, keepdims=True)], 1) % 1; q = (q * 1023).astype(int); q = a[q[..., 1], q[..., 0]]; merah = (q.max(-1) - q.min(-1) > 60).any(1)  # the red mudguard lies on the tyre: it must not turn with it
-    back = ((hr < .056) & (rr < .214)).all(1) & ~merah; front = ((hf < .06) & (rf < .222)).all(1) & ~merah; stand = ((T[:, :, 1] < -.045) & (T[:, :, 2] > .12) & (T[:, :, 2] < .34)).all(1); fork = ((((hf < .082) | ((hf < .135) & (fwd > -.075))) & (rf < .33)) | (((T2[:, :, 1] > .748) | ((np.abs(T2[:, :, 0]) > .05) & (T2[:, :, 1] > .735)) | ((np.abs(T2[:, :, 0]) > .135) & (T2[:, :, 1] > .7) & (T2[:, :, 2] < 1.12))) & (T2[:, :, 2] > .7))).all(1) & ~front; out = []
+    a = np.asarray(Image.open(mats[P[0]['mat']]['image']).convert('RGB').resize((1024, 1024))).astype(int); q = UV[F]; q = np.concatenate([q, q.mean(1, keepdims=True)], 1) % 1; q = (q * 1023).astype(int); q = a[q[..., 1], q[..., 0]]; merah = (q.max(-1) - q.min(-1) > 60).any(1); terang = (q.mean(-1) > 50).any(1)  # the red mudguard lies on the tyre: it must not turn with it. Nor the tip of the silver cover, which reaches into the rear wheel (the wheel itself is black)
+    back = ((hr < .056) & (rr < .214)).all(1) & ~merah & ~terang; front = ((hf < .06) & (rf < .222)).all(1) & ~merah; stand = ((T[:, :, 1] < -.045) & (T[:, :, 2] > .12) & (T[:, :, 2] < .34)).all(1); fork = ((((hf < .082) | ((hf < .135) & (fwd > -.075))) & (rf < .33)) | (((T2[:, :, 1] > .748) | ((np.abs(T2[:, :, 0]) > .05) & (T2[:, :, 1] > .735)) | ((np.abs(T2[:, :, 0]) > .135) & (T2[:, :, 1] > .7) & (T2[:, :, 2] < 1.12))) & (T2[:, :, 2] > .7))).all(1) & ~front; out = []
     for nm, m, f in (('badan', ~(back | front | fork | stand), lambda v, d: v), ('depan', fork, lambda v, d: v @ S.T if d else o + (v - o) @ S.T), ('roda_belakang', back, lambda v, d: v @ onto(ar, X).T if d else (v - cr) @ onto(ar, X).T + [0, cr[1], cr[2]]), ('roda_depan', front, lambda v, d: v @ S.T if d else (v - cf) @ S.T + [0, hub[1], hub[2]])):
         use, inv = np.unique(F[m], return_inverse=True); out.append(dict(V=f(V[use], 0), N=f(N[use], 1), UV=UV[use], F=inv.reshape(-1, 3), mat=P[0]['mat'], name=nm))
+    q = out[3]; m = q['V'][q['F']].mean(1); use, inv = np.unique(q['F'][(np.degrees(np.arctan2(m[:, 1] - hub[1], m[:, 2] - hub[2])) - 232) % 360 < 180], return_inverse=True); inv = inv.reshape(-1, 3); flip = lambda v, d: v * [1, -1, -1] + (0 if d else [0, 2 * hub[1], 2 * hub[2]])
+    q.update(V=np.vstack([q['V'][use], flip(q['V'][use], 0)]), N=np.vstack([q['N'][use], flip(q['N'][use], 1)]), UV=np.vstack([q['UV'][use]] * 2), F=np.vstack([inv, inv + len(use)]))  # the front tyre has no skin where the mudguard lay on it (top rear): the whole half is replaced by the lower front half, turned half round the axle
     a = out[2]['V'][:, 1].min(); b = out[3]['V'][:, 1].min(); t = np.arctan2(b - a, hub[2] - cr[2]); R = rot(X, t)  # both tyres on the ground
     for q in out: q['V'] = q['V'] @ R.T; q['N'] = q['N'] @ R.T
     return out
