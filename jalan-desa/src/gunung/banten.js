@@ -136,7 +136,7 @@ function kotaSutera(C) {
   g.as(ASPAL); for (const [a, b, c, d] of [[-677.8, -646.2, 691, 786.6], [-677.8, -646.2, 793.4, 889.8], [-865.8, -646.2, 658, 690.6], ...MASUK.flatMap((n) => [[-644, -631, n + 3.4, n + 8], [-644, -631, n - 8, n - 3.4]])]) g.face([[-a, 0.04, c], [-b, 0.04, c], [-b, 0.04, d], [-a, 0.04, d]], RUMPUT2); g.as(POLOS); C.put(g, 0, 0, 0, G0, 700); // lawns of the gate zone and of the park
   // the park between the clusters with a prayer house
   for (let i = 0; i < 26; i++) { const e = -852 + r() * 200, n = 660 + r() * 29; if (Math.hypot(e + 770, n - 674) < 13) continue; C.pohon(C.pilih(['wide1', 'wide2', 'bush', 'palm1', 'slim']), e, n, 4.5 + r() * 5); } for (let i = 0; i < 10; i++) C.pohon(C.pilih(['wide1', 'wide2', 'palm2']), -668 + r() * 14, [600, 625, 655, 668, 682, 698, 722, 752, 822, 858][i], 5 + r() * 4); { const G = new Geo(); langgar(G, C.X(-770), G0, C.Z(674), Math.PI); site.add(stoneMesh(G.build()), 900); site.solid(C.X(-770), C.Z(674), 5.5); }
-  gerbangKlaster(C, 'BLOSSOMVille', MASUK[0], 1); gerbangKlaster(C, 'ALBIZIA', MASUK[1], 0); klaster(C); huni(C); void q;
+  gerbangKlaster(C, 'BLOSSOM', MASUK[0], 1); gerbangKlaster(C, 'ALBI', MASUK[1], 0); klaster(C); huni(C); void q;
 }
 // Bridge over the canal: parapets of beige stone, black and yellow kerbs, and on each side a bundle of golden leaves of curved beams
 function jembatan(C) {
@@ -148,11 +148,10 @@ function jembatan(C) {
     for (const [n, h, lean, w] of D) for (const o of [0, 1]) { const m = n + o * 0.9, H = h * (o ? 0.82 : 1), rib = (k) => { let p = null; for (let i = 0; i <= 9; i++) { const t = i / 9, a = k * w * Math.sin(Math.PI * Math.min(1, t * 0.98 + 0.02)) * (0.35 + 0.65 * (1 - t)), z = m + lean * t ** 1.8 * (1 + o * 0.5) + a * 0.9, u = [x + s * (0.5 * o + a * 0.25 + 1.1 * Math.sin(t * 2.2)), 1.6 + H * t, z]; if (p) g.bar(p, u, 0.24, EMAS, 0.24); p = u; } }; for (const k of [-1, 0, 1]) if (k || !o) rib(k); } }
   C.put(g, 0, 0, 0, G0, 1100); for (const [e, n] of [[-606, 536], [-647.6, 534], [-606, 566], [-648, 566]]) C.pohon('palm1', e, n, 8); void site;
 }
-// The gate behind the bridge: three square pillars with small hipped roofs and carved panels, a beam with the name
+// The gate behind the bridge: three square pillars with small hipped roofs and carved panels, a plain beam without a name
 function gapura(C) {
   const g = new Bata(), N = 588; for (const x of [610.6, 628.1, 643.6]) { g.as(BATU).box(3, 1.4, 3, x, -0.4, N, KREM2).as(POLOS).box(2.4, 8, 2.4, x, 0.9, N, KREM); g.as(UKIR); for (const f of [-1, 1]) g.box(1.7, 5.2, 0.12, x, 1.6, N + f * 1.22, c3('#e3d9bd')).box(0.12, 5.2, 1.7, x + f * 1.22, 1.6, N, c3('#e3d9bd')); g.as(POLOS).box(3, 0.35, 3, x, 8.6, N, KREM2).box(1.7, 0.8, 1.7, x, 8.95, N, KREM).as(GENTING); for (const [w, y, h, t] of [[4, 9.7, 0.9, 1.7], [2.2, 10.6, 0.9, 0.1]]) { const Q = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (let i = 0; i < 4; i++) { const [a, b] = Q[i], [c, d] = Q[(i + 1) % 4]; g.face([[x + a * w / 2, y, N + b * w / 2], [x + a * t / 2, y + h, N + b * t / 2], [x + c * t / 2, y + h, N + d * t / 2], [x + c * w / 2, y, N + d * w / 2]], GENTENG); } } g.as(POLOS); C.kotak(-x, N, 3, 3); }
   for (const [a, b] of [[611.8, 626.9], [629.3, 642.4]]) { g.box(b - a, 1.5, 1, (a + b) / 2, 6.2, N, KREM).box(b - a, 0.2, 1.3, (a + b) / 2, 7.7, N, KREM2).box(b - a, 0.2, 1.3, (a + b) / 2, 6.1, N, KREM2); } C.put(g, 0, 0, 0, G0, 1200);
-  for (const f of [1, -1]) for (const [t, e] of f > 0 ? [['KOTA', -635.8], ['SUTERA', -619.4]] : [['KOTA', -619.4], ['SUTERA', -635.8]]) { const o = C.tulis(t, e, N - f * 0.52, f > 0 ? Math.PI : 0, G0 + 6.55, { h: 0.95, max: 9.5, col: '#f4f1e6', depth: 0.1 }, 900); o.material.emissiveIntensity = 0.35; }
 }
 // Gate of a cluster at the boulevard, seen from the east: beam with letters, two leaves of a black and gold gate that stand open, a small white guard house, palms
 function gerbangKlaster(C, nama, n, besar) {
@@ -318,7 +317,7 @@ const stub = () => { const g = new Geo(); g.box(1, 0.4, 1, 0, -1.4, 0, TANAH); r
 // life at the stops, see stop{} in rias.js; false: none of the usual tables and carts there
 const PADI = ['#c9a227', '#b8923a'].map(c3), SAYUR = ['#6fae3a', '#c8542a', '#e0b030'].map(c3);
 export const HENTI_BANTEN = {
-  soetta(q, p) { for (let i = 0; i < 3; i++) q.cart(q.at(p, -40 + i * 11, 3, -1)); return false; }, kotasutera() { return false; }, grandbatavia() { return false; }, kadupunah() { return false; },
+  soetta(q, p) { for (let i = 0; i < 3; i++) q.cart(q.at(p, -40 + i * 11, 3, -1)); return false; }, grandbatavia() { return false; }, kadupunah() { return false; },
   cadaskukun(q, p) { for (let i = 0; i < 3; i++) q.cart(q.at(p, 8 + i * 5, 3)); q.row('keranjang', p, -14, 7, 0.85, 1.7, 1, { col: SAYUR, r: 0.3 }); q.folk(p, -14, 20, 5, 3, 1); return false; },
   citorek(q, p) { q.row('karung', p, -26, 5, 2.1, 2.2, 1, { r: 0.7, col: PADI }); q.row('rigen', p, 16, 8, 1.25, 3.4, 1, { col: PADI, r: 0.6, wob: 0.06 }); q.folk(p, 16, 26, 4, 5, 1); q.car(q.at(p, -40, 3.6), 'truk_lct95', Math.PI / 2, 1.9); for (let i = 0; i < 16; i++) { const o = q.at(p, -90 + i * 13, 40 + q.r() * 60, i & 1 ? 1 : -1); if (q.free(o.x, o.z, 0.5)) q.man(o, q.r() * 6, 'idle'); } },
   cisiih(q, p) { q.table(q.at(p, 4, 3.4), true); q.cart(q.at(p, -5, 2.8)); for (let i = 0; i < 4; i++) q.bike(q.at(p, 9 + i, 2), Math.PI + 0.25); return false; },

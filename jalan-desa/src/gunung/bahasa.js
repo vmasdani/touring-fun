@@ -161,7 +161,6 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Kaki Gunung Rinjani': 'Foot of Mount Rinjani',
   // places: Banten
   'Jalan perimeter, tempat menonton pesawat': 'Perimeter road, a spot to watch the planes',
-  'Bulevar palem, jembatan dan gapura': 'Palm boulevard, bridge and gateway',
   'Jalan beton di tepi kali': 'Concrete road along the canal',
   'Bulevar dengan deretan ruko': 'Boulevard lined with shophouses',
   'Desa di lembah sawah': 'Village in a valley of rice fields',
