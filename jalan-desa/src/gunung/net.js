@@ -64,7 +64,7 @@ export class Net {
   }
 
   message(m) {
-    if (m.t === 'n') { this.n = { n: m.n | 0, on: m.on | 0, max: m.max | 0 }; this.shut = m.open === false ? today() : ''; }
+    if (m.t === 'n') { this.n = { n: m.n | 0, on: m.on | 0, max: m.max | 0, at: m.at && typeof m.at === 'object' ? m.at : {} }; this.shut = m.open === false ? today() : ''; }
     else if (m.t === 'ok') {
       if (this.mode !== 'ask') return; this.mode = 'on'; clearTimeout(this.slow); const now = performance.now(); this.ends = now + (+m.ms > 0 ? +m.ms : DAY); this.last = this.rode = now; this.riders.clear(); if (Array.isArray(m.all)) for (const q of m.all) if (Array.isArray(q)) this.add(q[0], q[1]);
       this.sent = 0; this.q = null; this.rodeOut = now; this.resting = false; this.ticker = setInterval(() => this.tick(), 1000);
@@ -86,6 +86,9 @@ export class Net {
   }
 
   count() { return this.n ? ['{0} pemain sedang main, {1} online', this.n.n, this.n.on] : ''; }
+
+  // online riders in an area, as the server counts them (the rider's look says where: key a); known to offline players too
+  di(id) { const k = this.n?.at[id]; return k > 0 ? Math.min(k | 0, 255) : 0; }
 
   dayLeft() { const u = this.store.get('mp', null); return DAY - (u?.d === today() ? +u.ms || 0 : 0) - this.pend; }
 

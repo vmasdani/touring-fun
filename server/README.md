@@ -81,7 +81,7 @@ From the server:
 
 | Message | Meaning |
 | --- | --- |
-| `{"t":"n","n":12,"on":3,"max":12,"open":true}` | 12 pages open, 3 riders online, at most 12 online; `open` is false when the day's messages are used up. Sent after connecting and whenever a number changes. |
+| `{"t":"n","n":12,"on":3,"max":12,"open":true,"at":{"puncak":2,"banten":1}}` | 12 pages open, 3 riders online, at most 12 online; `open` is false when the day's messages are used up; `at` counts the online riders by the value `a` of their look, which the game sets to the area they ride in. Sent after connecting and whenever a number changes. |
 | `{"t":"ok","id":2,"ms":1800000,"all":[[1,{"b":"r3"}]]}` | you are online with id 2 for at most `ms` milliseconds; `all` lists the riders already online as `[id, look]`. Their last positions follow as frames. |
 | `{"t":"no","why":"full"}` | not online: `full`, `quota` (day used up) or `ver` (old game version) |
 | `{"t":"in","id":3,"look":{...}}` | a rider came online, or changed their look |

@@ -28,6 +28,8 @@ const c = await open(); await wait(150); c.on({ b: 'ola' }); await wait(150); ok
 b.off(); await wait(150); ok(a.last('out')?.id === 2 && a.last('n').on === 1, 'B goes offline, A is told');
 c.on({ b: 'ola' }); await wait(150); ok(c.last('ok')?.id === 2 && c.bin.length === 1 && c.bin[0][0] === 1, 'C takes the free place and gets the last position of A');
 a.on({ b: 'mt15' }); await wait(150); ok(c.text.filter((m) => m.t === 'in' && m.id === 1).pop()?.look.b === 'mt15', 'a change of bike is passed on');
+a.on({ b: 'mt15', a: 'banten' }); await wait(150); ok(b.last('n').at?.banten === 1 && b.last('n').on === 2 && Object.keys(b.last('n').at).length === 1, 'every page is told in which area the riders are; a rider without an area is in none');
+a.on({ b: 'mt15', a: 'puncak' }); c.on({ b: 'ola', a: 'puncak' }); await wait(150); ok(b.last('n').at?.puncak === 2 && !b.last('n').at.banten, 'a rider who moves to another area is counted there');
 a.ws.send('ping'); await wait(150); ok(!!a.last('pong'), 'ping is answered');
 const old = await open(URL_.replace('v=1', 'v=0')); await wait(150); old.on({}); await wait(150); ok(old.last('no')?.why === 'ver', 'an old game version is refused'); old.ws.close(); await wait(150);
 await wait(3000); a.frame(); await wait(150); ok(a.last('end')?.why === 'time' && c.last('out')?.id === 1, 'the session of A ends after its time'); ok(a.closed === null && a.last('n').on === 1, 'A stays connected as an offline player');

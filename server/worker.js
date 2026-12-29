@@ -78,11 +78,12 @@ export class Dunia extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  // tell every page how many players there are: n pages open, on of them online
+  // tell every page how many players there are: n pages open, on of them online, and at: how many of those ride in each area (the game puts its area into the look as `a`)
   count(skip) {
     this.spend(0); // a new day opens online mode again
     const all = this.ctx.getWebSockets().filter((w) => w !== skip && w.readyState === 1);
-    const m = JSON.stringify({ t: 'n', n: all.length, on: this.live.size, max: this.cap.online, open: this.used < this.cap.budget });
+    const at = {}; for (const q of this.live.values()) if (typeof q.look.a === 'string') at[q.look.a] = (at[q.look.a] || 0) + 1;
+    const m = JSON.stringify({ t: 'n', n: all.length, on: this.live.size, max: this.cap.online, open: this.used < this.cap.budget, at });
     for (const w of all) send(w, m);
   }
 
@@ -116,7 +117,7 @@ export class Dunia extends DurableObject {
   join(ws, look) {
     const now = Date.now(), a = ws.deserializeAttachment() || {}; look = clean(look);
     let r = this.live.get(ws);
-    if (r) { r.look = look; r.seen = now; ws.serializeAttachment({ ...a, look }); this.cast({ t: 'in', id: r.id, look }, ws); return; } // already online: a new bike or jacket
+    if (r) { const pindah = r.look.a !== look.a; r.look = look; r.seen = now; ws.serializeAttachment({ ...a, look }); this.cast({ t: 'in', id: r.id, look }, ws); if (pindah) this.count(); return; } // already online: a new bike or jacket, or another area
     if (a.v !== VERSION) return send(ws, '{"t":"no","why":"ver"}');
     if (this.used >= this.cap.budget) { send(ws, '{"t":"no","why":"quota"}'); return this.count(); }
     this.prune();
