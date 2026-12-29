@@ -8,7 +8,7 @@ import { tulis } from './bahasa.js';
 const RANGE = 80, FLOOR = 0.35, SEA = 0, WIDE = 90, TELE = 15, $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const HOLD = { KeyW: 'maju', ArrowUp: 'maju', KeyS: 'mundur', ArrowDown: 'mundur', KeyA: 'kiri', ArrowLeft: 'kiri', KeyD: 'kanan', ArrowRight: 'kanan', Space: 'naik', KeyC: 'turun', ShiftLeft: 'cepat', ShiftRight: 'cepat', KeyQ: 'lebar', KeyE: 'dekat', KeyZ: 'miringKiri', KeyX: 'miringKanan', Digit1: 'jamMundur', Digit2: 'jamMaju' }; // no Ctrl: Ctrl + W would close the page
 export class Foto {
-  // g: { P, G, camera, canvas, eye, groundAt, show, toast, draw, race, busy(), jam(hours to add) => text of the new time }
+  // g: { P, G, camera, canvas, eye, groundAt, show, toast, draw, race, busy(), jam(hours to add) => text of the new time, kaki() => the rider is on foot }
   constructor(g) {
     this.g = g; this.on = this.clean = false; this.pos = new THREE.Vector3(); this.e = new THREE.Euler(0, 0, 0, 'YXZ'); this.held = new Set(); this.ids = new Map(); this.prev = []; this.note = 0; this.was = null;
     // these come after the key handler of the game, which knows no keys in this state: Esc only leaves photo mode and does not open the map as well
@@ -22,7 +22,7 @@ export class Foto {
   }
   enter() {
     const { G, race, camera, show, toast, busy } = this.g; if (this.on || G.state !== 'play' || busy() || G.wet) return; if (race.mode === 'race') return toast('Mode foto', 'Tidak bisa saat balapan');
-    this.was = { fov: camera.fov, view: G.view, pos: camera.position.clone(), q: camera.quaternion.clone() }; this.pos.copy(camera.position); this.e.setFromQuaternion(camera.quaternion, 'YXZ'); this.fov = camera.fov;
+    this.was = { fov: camera.fov, view: G.view, pos: camera.position.clone(), q: camera.quaternion.clone() }; this.pos.copy(camera.position); this.e.setFromQuaternion(camera.quaternion, 'YXZ'); this.fov = camera.fov; if (this.g.kaki()) { const { P } = this.g, s = Math.sin(P.yaw), c = Math.cos(P.yaw); this.pos.set(P.x + s * 1.0 - c * 0.3, P.y + 1.74, P.z + c * 1.0 + s * 0.3); this.e.set(-0.1, P.yaw - 0.22, 0); this.fov = 68; this.keep(); } // on foot: a selfie, the camera at arm's length in front of the helmet, a little to the right and above it
     this.held.clear(); this.ids.clear(); this.fresh = true; if (G.view === 2) G.view = 0; /* the rider is not drawn in the view from the saddle */ this.on = true; G.state = 'foto'; show('foto'); this.hide(false); document.body.classList.add('foto'); this.say('');
   }
   leave() {

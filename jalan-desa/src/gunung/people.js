@@ -1,7 +1,7 @@
 // Animated people: instanced meshes skinned on the graphics card from a baked table of bone matrices (motion-captured clips).
 import * as THREE from 'three';
 import { loadModel, material } from '../fleet.js';
-import { TURUNAN } from './orang.js';
+import { TURUNAN, helm, pejalan } from './orang.js';
 import { PLACES, M, DS, ZN, VIL, CITY, DK, SH, pos, head, halfW, groundAt, locate, wrap, mod, crossing } from './terrain.js';
 const DIR = 'assets/models/', MAX = 40, SKIN = `
 attribute vec4 skinIndex, skinWeight, aA; uniform highp sampler2D uPal;
@@ -23,8 +23,8 @@ const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)), _m = new THREE.Matrix4
 export class People {
   constructor(scene) { this.scene = scene; this.list = []; this.t = 0; }
   async load() {
-    const [meta, bin] = await Promise.all([fetch(DIR + 'people.json').then((r) => r.json()), fetch(DIR + 'people.bin').then((r) => r.arrayBuffer())]); this.clips = meta.clips; const n = meta.bones * 12 * meta.rows, { data, rows } = seated(new Float32Array(bin), meta, n), n1 = meta.bones * 12 * rows;
-    const asal = [], rakit = (L, mat, pal) => L.map((geo) => { geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3)); geo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage)); const q = new THREE.InstancedMesh(geo, mat, MAX); q.customDepthMaterial = skinned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), pal, 'people-depth'); q.castShadow = true; q.frustumCulled = false; q.count = 0; this.scene.add(q); return q; });
+    const [meta, bin, hb] = await Promise.all([fetch(DIR + 'people.json').then((r) => r.json()), fetch(DIR + 'people.bin').then((r) => r.arrayBuffer()), fetch(DIR + 'w_helm.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]); this.clips = meta.clips; this.helm = hb && helm(hb); const n = meta.bones * 12 * meta.rows, { data, rows } = seated(new Float32Array(bin), meta, n), n1 = meta.bones * 12 * rows;
+    const asal = (this.asal = []), rakit = (L, mat, pal) => L.map((geo) => { geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3)); geo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage)); const q = new THREE.InstancedMesh(geo, mat, MAX); q.customDepthMaterial = skinned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), pal, 'people-depth'); q.castShadow = true; q.frustumCulled = false; q.count = 0; this.scene.add(q); return q; });
     this.kinds = await Promise.all([0, 1, 2, 3].map(async (i) => {
       const pal = new THREE.DataTexture(data.subarray(i * n1, (i + 1) * n1), meta.bones * 3, rows, THREE.RGBAFormat, THREE.FloatType); pal.needsUpdate = true; const g = await loadModel('h' + (i + 1)); asal[i] = { L: g.L.slice(0, 2), map: g.mat.map, side: g.size.front, pal }; skinned(g.mat, pal, 'people'); return rakit(asal[i].L, g.mat, pal);
     }));
@@ -53,6 +53,13 @@ export class People {
     for (const [x, z, yaw, clip, up, kind] of stand) { if (clip) { add({ x, z, y: groundAt(x, z) + (up || 0), yaw, clip, ...(kind === undefined ? {} : { kind }) }); continue; } const l = locate(x, z); add({ x, z, y: groundAt(x, z), yaw: (l ? head(l.s) - (l.d > 0 ? -1 : 1) * (Math.PI / 2) : 0) + (r() - 0.5) * 1.6, clip: ['idle', 'text', 'talk', 'breathe', 'listen'][Math.floor(r() * 5)] }); }
     for (const [s0, s1, side] of walks) { const clip = r() < 0.5 ? 'walk1' : 'walk2', dir = r() < 0.5 ? 1 : -1, s = s0 + r() * (s1 - s0); add({ walk: clip, clip, s0, s1, side, dir, s, off: 0, yaw: head(s) + (dir < 0 ? Math.PI : 0), x: 0, z: 0, y: 0 }); }
   }
+  // The player on foot (walk mode of main.js): one more figure, model 2 with the rider's helmet (orang.js) and the rider's own picture. gambar: a canvas in the picture layout of the rider (drawn again by main.js when the clothes change), warna: the helmet colour.
+  // It is drawn while this.aku = { x, y, z, yaw, clip, f } is set.
+  pakaian(gambar, warna) {
+    if (!this.diri) { const a = this.asal[1], t = new THREE.CanvasTexture(gambar); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const geo = this.helm ? pejalan(a.L[0], this.helm) : a.L[0].clone(); geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3)); geo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(4), 4).setUsage(THREE.DynamicDrawUsage));
+      const q = (this.diri = new THREE.InstancedMesh(geo, skinned(material(t, a.side), a.pal, 'people'), 1)); q.customDepthMaterial = skinned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), a.pal, 'people-depth'); q.castShadow = true; q.frustumCulled = false; q.count = 0; this.scene.add(q); }
+    else this.diri.material.map.needsUpdate = true; const c = this.diri.geometry.attributes.aTint; c.setXYZ(0, warna.r, warna.g, warna.b); c.needsUpdate = true;
+  }
   update(dt, P) {
     for (const o of this.list) {
       if (Math.abs(o.x - P.x) + Math.abs(o.z - P.z) > 420 && o.y !== undefined && !(o.walk && !o.x)) continue;
@@ -70,5 +77,6 @@ export class People {
       const dx = o.x - cam.x, dz = o.z - cam.z, D = Math.hypot(dx, dz); if (D > (o.far || 240) || dx * fwd.x + dz * fwd.z < -12) continue; const q = this.kinds[o.kind][D < (o.far ? 8 : 26) ? 0 : 1]; if (q.count >= MAX) continue; const c = this.clips[o.clip], i = q.count++;
       _m.makeRotationY(o.yaw).setPosition(o.x, o.y, o.z); q.setMatrixAt(i, _m); const a = q.geometry.attributes.aA; a.setXYZW(i, c.row, c.n, o.f % c.n, 0); a.needsUpdate = true; q.instanceMatrix.needsUpdate = true; if (D < 90) fleet.shadow(_m, 0.62, 0.62);
     }
+    if (this.diri) { const q = this.diri, o = this.aku; q.count = o ? 1 : 0; if (o) { const c = this.clips[o.clip], a = q.geometry.attributes.aA; _m.makeRotationY(o.yaw).setPosition(o.x, o.y, o.z); q.setMatrixAt(0, _m); a.setXYZW(0, c.row, c.n, ((o.f % c.n) + c.n) % c.n, 0); a.needsUpdate = true; q.instanceMatrix.needsUpdate = true; fleet.shadow(_m, 0.62, 0.62); } }
   }
 }

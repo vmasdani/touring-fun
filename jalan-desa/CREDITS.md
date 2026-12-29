@@ -100,6 +100,7 @@ The vehicle names and shapes are trademarks of their makers.
 - The race suit texture `assets/models/rl_suit.jpg` was painted over the Rocketbox rider texture (MIT licence, see above).
 - The surroundings of Gery Mang follow an aerial photo supplied by the owner of this project (not included).
 - Mirrors on the CB300R, Neo Retro 900, MT-15 and RX-King were added in code (`mirrors` in `src/gunung/main.js`).
+- The rider on foot is a Rocketbox figure (see People) in the rider's picture, with the helmet of the rider ("Motor Helmet" above) in `assets/models/w_helm.bin`, made by `tools/helm.py`.
 - The first helmet above is still used by other traffic. Harbours, ferries, the PIK bridge and the world map were made in code; the bridge follows a photo by David Kusnadi linked by the owner of this project (not included).
 - Name signs, stone gates, the ESPEBEU petrol stations and the MAMPIRMART shops were made in code. ESPEBEU and MAMPIRMART are invented brands. The Dieng wall, the Dieng gate and Gedung Sate follow photos linked by the owner of this project (Gedung Sate: Rahmatdenas, Wikimedia Commons); no photo is included.
 - The race suits use the shape and texture of the "Balap" jacket, tinted in the team colour.

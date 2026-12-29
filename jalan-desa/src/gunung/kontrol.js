@@ -15,6 +15,7 @@ const ISI = [
     ['Kembali ke jalan', '[R]', '[LB]', '[Jalan]'],
     ['Balapan, keluar sirkuit', '[E]', '[A]', 'ketuk tulisannya'],
     ['Auto steer', '[B]', '[R3]', 'ketuk [AUTO STEER]'],
+    ['Turun, naik motor', '[T]', '[L3]', 'ketuk tulisannya'],
     ['Menu dan peta', '[M] [Esc]', '[Start]', '[Menu] atau peta kecil'],
     ['Mode foto', '[F]', '[D-pad \u2191]', '[Foto]'],
     ['Suara', '[N]', '', '[Menu]'],
@@ -26,6 +27,10 @@ const ISI = [
     ['Pindah', '[\u2190] [\u2191] [\u2193] [\u2192]', '[D-pad] atau stik kiri', ''],
     ['Pilih', '[Enter]', '[A]', 'ketuk'],
     ['Kembali', '[Esc]', '[B]', '[Kembali]'],
+  ]], ['Jalan kaki', [ // on foot (walk mode); photo mode then starts as a selfie
+    ['Maju, mundur', '[W] [S]', '[Stik kiri]', 'jempol kanan'],
+    ['Belok', '[A] [D]', '[Stik kiri]', 'jempol kiri'],
+    ['Kembali ke motor', '[R]', '[LB]', '[Jalan]'],
   ]], ['Mode foto', [
     ['Terbang', '[W] [A] [S] [D]', '[Stik kiri]', '[Maju] [Mundur]'],
     ['Naik, turun', '[Spasi] [C]', '[A] [LT]', 'geser dua jari'],
@@ -41,7 +46,7 @@ const ISI = [
   ]]],
 ];
 const buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c) e.className = c; e.append(...isi); return e; }, kata = (tag, c, x) => { const e = buat(tag, c); tulis(e, x); return e; };
-function tombol2(s, pad) { return s.split(/(\[[^\]]+\])/).filter((q) => q.trim()).flatMap((q) => { const w = q.trim(), k = w[0] === '[' ? w.slice(1, -1) : null; return [k ? kata('b', !pad ? '' : k === 'R3' ? 'r3' : /^[ABXY]$/.test(k) ? k : '', k) : buat('span', '', simpul(w)), ' ']; }); }
+function tombol2(s, pad) { return s.split(/(\[[^\]]+\])/).filter((q) => q.trim()).flatMap((q) => { const w = q.trim(), k = w[0] === '[' ? w.slice(1, -1) : null; return [k ? kata('b', !pad ? '' : k === 'R3' ? 'r3' : k === 'L3' ? 'l3' : /^[ABXY]$/.test(k) ? k : '', k) : buat('span', '', simpul(w)), ' ']; }); }
 export function kontrol(el) {
   el.replaceChildren(...ISI.map((kolom) => buat('div', 'kol', ...kolom.map(([judul, L]) => buat('section', '', buat('div', 'br jdl', kata('h3', '', judul), kata('span', 'kbk', 'Keyboard'), kata('span', 'jari', 'Layar'), kata('span', 'padk', 'Gamepad')),
     ...L.map(([aksi, k, p, j]) => buat('div', 'br' + (j ? '' : ' tj'), kata('span', '', aksi), buat('span', 'kbk', ...tombol2(k)), buat('span', 'jari', ...tombol2(j || '\u2013')), buat('span', 'padk', ...(Array.isArray(p) ? p.map((q, i) => buat('span', i ? 'tb' : 'ta', ...tombol2(q, true))) : tombol2(p || '\u2013', true))))))))));
