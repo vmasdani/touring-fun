@@ -1,14 +1,17 @@
-// Picture finishing for the "Grafik" setting. rendah = drawn straight to the screen, as always. sedang = bloom, a colour grade per weather
+// Picture finishing for the "Grafik" setting. rendah = the scene, sharpened (and blurred at speed), nothing else. sedang = bloom, a colour grade per weather
 // and a vignette. tinggi = the same plus ambient occlusion from the depth buffer.
 // Motion blur (setBlur, gerak) works at every level: at speed the picture smears away from the point the bike rides toward, more toward the edges.
-// It costs nothing below that speed. At rendah the scene is then drawn into a target of its own, and to the screen as before when the bike is slow.
+// It costs nothing below that speed.
+// Every level draws the scene into a target with few samples (SAMPEL) and sharpens it in the pass that puts it on the screen. The canvas itself has no samples (main.js): nothing but that last pass is drawn there, and paying for both is waste.
 // The player's bike and rider stay sharp: their materials have the define SHARP, which makes the brightness in alpha negative (main.js tajam).
 // Every material here tone maps itself, and three.js mixes the fog after that, in screen colours; the look of the far slopes depends on it.
 // So the scene is drawn into the target exactly like it is drawn to the screen (isXRRenderTarget makes three.js keep tone mapping and sRGB
 // per material) and the finishing works on those screen colours. How bright a pixel really was travels in the alpha channel, as 1 + brightness.
 import * as THREE from 'three';
 import { detail } from './rinci.js';
-const C = THREE.ShaderChunk; // on the screen alpha above 1 is cut off, so rendah is not changed by this. Things that shine by themselves (lit signs, windows) count three times. OPAQUE: not for blended or cut-out materials
+import { vegU } from '../veg.js';
+const SAMPEL = 2; vegU.uStep.value = SAMPEL; // samples per pixel of the scene target at every level (4 cost 3 to 4 ms more); the leaves must know it
+const C = THREE.ShaderChunk; // the 8 bit target of rendah cuts off alpha above 1, so it is not changed by this. Things that shine by themselves (lit signs, windows) count three times. OPAQUE: not for blended or cut-out materials
 C.tonemapping_fragment = C.tonemapping_fragment.replace('gl_FragColor.rgb = toneMapping', '#ifdef OPAQUE\n\tgl_FragColor.a = 1. + min(max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) * toneMappingExposure, 24.);\n\t#ifdef STANDARD\n\tgl_FragColor.a += 2. * toneMappingExposure * max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b));\n\t#endif\n\t#endif\n\tgl_FragColor.rgb = toneMapping');
 C.fog_fragment = C.fog_fragment.replace('\n#endif', '\n\t#endif').replace(/#endif\s*$/, '#ifdef OPAQUE\n\tgl_FragColor.a = mix(gl_FragColor.a, 1., fogFactor);\n\t#endif\n#endif');
 C.fog_fragment += '\n#if defined( SHARP ) && defined( OPAQUE )\n\tgl_FragColor.a = -gl_FragColor.a;\n#endif'; // after the fog: the last thing that writes alpha. Readers of the brightness take abs(); an 8 bit target keeps 0 for sharp and 1 for the rest
@@ -28,7 +31,11 @@ const pass = (uniforms, fragmentShader, o = {}) => new THREE.ShaderMaterial({ un
 const N = 4; // size of the bloom pyramid, from a quarter of the picture downwards
 // motion blur. bl: the point the picture streams away from (xy), the smear at the edge as a share of the distance to that point (z; 0 = off), width / height (w).
 // What lies above that point is mostly far away (sky, hills, the tops of the trees) and counts as nearer to it than it is. Six taps along the line through that point, shifted per pixel so that the steps do not show; taps that hit the sharp bike do not count, so it leaves no ghost on the road.
-const SMEAR = 'uniform vec4 bl; vec3 smear(sampler2D t,vec4 q,vec3 c){ if(bl.z<=0.||q.a<.5) return c; vec2 d=vUv-bl.xy; float m=bl.z*smoothstep(.12,.85,length(d*vec2(bl.w,d.y>0.?.55:1.))); if(m<.002) return c; float n=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),w=1.; vec3 s=c; for(int i=0;i<6;i++){ vec4 p=textureLod(t,vUv-d*m*((float(i)+n)/6.-.5),0.); float k=step(.5,p.a); s+=min(p.rgb,1.)*k; w+=k; } return s/w; } ';
+// sharpening of the scene picture, in the last pass: strength at full size, strength at render scale 0.6, how far a pixel may go beyond the darkest and the brightest of its neighbours (0..1; more = crisper, but light and dark lines beside edges)
+export const TAJAM = [0.35, 0.9, 0.02];
+// From the pixel and its four neighbours, on green alone (most of the brightness), added to all three colours, so no edge changes its hue. Nothing for steps below about 3 in 255 (dither, grain), less and less where the contrast is high already (wires, cables, letters), nothing where the motion blur smears.
+const SHARPEN = 'uniform vec2 sh; vec3 sharpen(sampler2D t,vec3 c,float k){ if(k<=0.) return c; ivec2 i=ivec2(gl_FragCoord.xy),m=textureSize(t,0)-1; vec4 n=min(vec4(texelFetch(t,ivec2(max(i.x-1,0),i.y),0).g,texelFetch(t,ivec2(min(i.x+1,m.x),i.y),0).g,texelFetch(t,ivec2(i.x,max(i.y-1,0)),0).g,texelFetch(t,ivec2(i.x,min(i.y+1,m.y)),0).g),1.); float e=c.g,lo=min(e,min(min(n.x,n.y),min(n.z,n.w))),hi=max(e,max(max(n.x,n.y),max(n.z,n.w))),r=hi-lo; k*=smoothstep(.012,.05,r)*(1.-smoothstep(.08,.35,r)); return clamp(c+clamp(e+k*(e-dot(n,vec4(.25))),lo-sh.y,hi+sh.y)-e,0.,1.); } ';
+const SMEAR = SHARPEN + 'uniform vec4 bl; vec3 smear(sampler2D t,vec4 q,vec3 c){ if(bl.z<=0.||q.a<.5) return sharpen(t,c,sh.x); vec2 d=vUv-bl.xy; float m=bl.z*smoothstep(.12,.85,length(d*vec2(bl.w,d.y>0.?.55:1.))); if(m<.003) c=sharpen(t,c,sh.x*(1.-smoothstep(.0005,.003,m))); if(m<.002) return c; float n=fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))),w=1.; vec3 s=c; for(int i=0;i<6;i++){ vec4 p=textureLod(t,vUv-d*m*((float(i)+n)/6.-.5),0.); float k=step(.5,p.a); s+=min(p.rgb,1.)*k; w+=k; } return s/w; } ';
 export class Pasca {
   constructor(renderer) {
     this.r = renderer; this.level = 'rendah'; this.size = new THREE.Vector2(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -46,17 +53,17 @@ export class Pasca {
       for(int i=0;i<8;i++){ float k=(float(i)+.5)/8.; vec2 u=vUv+vec2(cos(a),sin(a))*as*k; a+=2.4; vec3 v=V(u,Z(u))-P; float d=dot(v,v); s+=max(0.,dot(v,n)-.02-z*.004)/(d+.03)*max(0.,1.-d/(R*R))*R; }
       gl_FragColor=vec4(mix(clamp(1.-s*.62,0.,1.),1.,smoothstep(35.,70.,z)),z,0.,1.); }`);
     this.mBlur = pass({ t: null, px: px() }, 'uniform sampler2D t; uniform vec2 px; void main(){ vec2 c=texture2D(t,vUv).xy; float s=0.,w=0.; for(int y=0;y<4;y++) for(int x=0;x<4;x++){ vec2 q=textureLod(t,vUv+(vec2(x,y)-1.5)*px,0.).xy; float k=max(.001,1.-abs(q.y-c.y)*8./(.4+c.y*.1)); s+=q.x*k; w+=k; } gl_FragColor=vec4(s/w,c.y,0.,1.); }');
-    this.mOut = pass({ t: null, tB: null, tA: null, tD: null, pr: new THREE.Vector4(), pa: px(), bk: 0.5, ad: 0, tint: new THREE.Vector3(1, 1, 1), g: new THREE.Vector4(1, 0, 0, 0.4), ge: new THREE.Vector3(1, 1, 1), te: new THREE.Vector3(1, 1, 1), bl: new THREE.Vector4(0.5, 0.5, 0, 1) }, depth + SMEAR + `uniform sampler2D t,tB,tA; uniform vec2 pa; uniform float bk,ad; uniform vec3 tint,ge,te; uniform vec4 g; void main(){ vec4 q=texture2D(t,vUv); vec3 c=smear(t,q,min(q.rgb,1.));
+    this.mOut = pass({ t: null, tB: null, tA: null, tD: null, pr: new THREE.Vector4(), pa: px(), bk: 0.5, ad: 0, tint: new THREE.Vector3(1, 1, 1), g: new THREE.Vector4(1, 0, 0, 0.4), ge: new THREE.Vector3(1, 1, 1), te: new THREE.Vector3(1, 1, 1), bl: new THREE.Vector4(0.5, 0.5, 0, 1), sh: px() }, depth + SMEAR + `uniform sampler2D t,tB,tA; uniform vec2 pa; uniform float bk,ad; uniform vec3 tint,ge,te; uniform vec4 g; void main(){ vec4 q=texture2D(t,vUv); vec3 c=smear(t,q,min(q.rgb,1.));
       #ifdef AO
       float z=Z(vUv); if(z<70.){ vec2 f=vUv/pa-.5,i=(floor(f)+.5)*pa; f=fract(f); float s=0.,w=0.; for(int k=0;k<4;k++){ vec2 o=vec2(k==1||k==3?1.:0.,k>1?1.:0.),e=mix(1.-f,f,o); vec2 v=textureLod(tA,i+o*pa,0.).xy; float m=(e.x*e.y+.01)*max(.002,1.-abs(v.y-z)*8./(.4+z*.1)); s+=v.x*m; w+=m; } c*=mix(s/w,1.,max(smoothstep(1.,3.,abs(q.a)-1.),smoothstep(.8,1.05,max(q.r,max(q.g,q.b))))); }
       #endif
       vec3 b=sqrt(texture2D(tB,vUv).rgb*bk); c=1.-(1.-c)*(1.-min(b,1.)); if(ad>0.) c=1.-pow(1.-c,vec3(1.+ad));
       c*=tint; float y=dot(c,vec3(.299,.587,.114)); c=clamp(mix(vec3(y),c,g.x),0.,1.); c=mix(c,c*c*(3.-2.*c),g.y); c*=mix(mix(ge,te,smoothstep(g.w-.3,g.w+.3,y)),vec3(1.),smoothstep(2.5,4.5,abs(q.a)-1.)); vec2 v=vUv-.5; c*=1.-g.z*smoothstep(.12,.62,dot(v,v)*1.25);
       gl_FragColor=vec4(c+(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)/255.,1.); }`);
-    this.mGerak = pass({ t: null, bl: this.mOut.uniforms.bl.value }, SMEAR + 'uniform sampler2D t; void main(){ vec4 q=texture2D(t,vUv); gl_FragColor=vec4(smear(t,q,q.rgb),1.); }'); // rendah: the blur alone
+    this.mGerak = pass({ t: null, bl: this.mOut.uniforms.bl.value, sh: this.mOut.uniforms.sh.value }, SMEAR + 'uniform sampler2D t; void main(){ vec4 q=texture2D(t,vUv); gl_FragColor=vec4(smear(t,q,q.rgb),1.); }'); // rendah: sharpening and blur alone
     this.bl = this.mOut.uniforms.bl.value; this.blur = false; this.weather('cerah');
   }
-  setBlur(on) { on = !!on; if (on !== this.blur) { this.blur = on; this.bl.z = 0; if (this.level === 'rendah') this.free(); } }
+  setBlur(on) { on = !!on; if (on !== this.blur) { this.blur = on; this.bl.z = 0; } }
   // called for every picture: k 0..1 how strong, (x, y) the point the bike rides toward in the picture (0..1, may lie outside)
   gerak(k, x = 0.5, y = 0.5) { this.bl.set(x, y, this.blur ? k * 0.1 : 0, this.size.y ? this.size.x / this.size.y : 1.78); }
   weather(k) { const g = GRADE[k] || GRADE.mendung, u = this.mOut.uniforms; this.mPick.uniforms.th.value = g.th; u.bk.value = g.k; u.tint.value.set(...g.tint); u.g.value.set(g.sat, g.con, g.vig, g.batas); u.ge.value.set(...g.gelap); u.te.value.set(...g.terang); }
@@ -69,17 +76,16 @@ export class Pasca {
   free() { for (const t of this.all || []) { t.depthTexture?.dispose(); t.dispose(); } this.all = null; }
   make(w, h) {
     this.free(); const all = (this.all = []), ao = this.level === 'tinggi', T = (x, y, o = {}) => { const t = new THREE.WebGLRenderTarget(Math.max(1, x), Math.max(1, y), { type: THREE.HalfFloatType, depthBuffer: false, ...o }); all.push(t); return t; };
-    if (this.level === 'rendah') { (this.main = T(w, h, { type: THREE.UnsignedByteType, internalFormat: 'RGBA8', samples: 4, depthBuffer: true, colorSpace: THREE.SRGBColorSpace })).isXRRenderTarget = true; return; } // only for the motion blur. RGBA8 by name: for a target like this three.js gives the multisample buffer a linear format and the texture an sRGB one, and the picture stays black
-    const m = (this.main = T(w, h, { samples: 4, depthBuffer: true, resolveDepthBuffer: ao, colorSpace: THREE.SRGBColorSpace })); m.isXRRenderTarget = true; if (ao) { m.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); m.depthTexture.format = THREE.DepthFormat; }
+    if (this.level === 'rendah') { (this.main = T(w, h, { type: THREE.UnsignedByteType, internalFormat: 'RGBA8', samples: SAMPEL, depthBuffer: true, colorSpace: THREE.SRGBColorSpace })).isXRRenderTarget = true; return; } // 8 bit: 2 to 3 ms cheaper than half float with 2 samples. RGBA8 by name: for a target like this three.js gives the multisample buffer a linear format and the texture an sRGB one, and the picture stays black
+    const m = (this.main = T(w, h, { samples: SAMPEL, depthBuffer: true, resolveDepthBuffer: ao, colorSpace: THREE.SRGBColorSpace })); m.isXRRenderTarget = true; if (ao) { m.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); m.depthTexture.format = THREE.DepthFormat; }
     this.B = []; for (let i = 0; i < N; i++) this.B.push(T(w >> (i + 2), h >> (i + 2))); if (ao) { const o = { format: THREE.RGFormat }; this.A = [T(w >> 1, h >> 1, o), T(w >> 1, h >> 1, o)]; } this.mOut.defines = ao ? { AO: 1 } : {}; this.mOut.needsUpdate = true;
   }
   blit(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.quad, this.cam); }
   render(scene, camera) {
-    const r = this.r; if (this.level === 'rendah' && !this.blur) { r.render(scene, camera); return; }
-    r.getDrawingBufferSize(this.size); const w = this.size.x, h = this.size.y, baru = !this.all || this.main.width !== w || this.main.height !== h; if (baru) this.make(w, h);
-    if (this.level === 'rendah') { // straight to the screen while nothing blurs. The first picture after the target was made goes through it all the same: target and shader are then ready before the bike is fast
-      if (!baru && !(this.bl.z > 0)) { r.render(scene, camera); return; } r.setRenderTarget(this.main); r.render(scene, camera); const auto = r.info.autoReset, clear = r.autoClear; r.info.autoReset = r.autoClear = false; this.mGerak.uniforms.t.value = this.main.texture; this.blit(this.mGerak, null); r.info.autoReset = auto; r.autoClear = clear; return; }
+    const r = this.r, penuh = Math.min(1, r.getPixelRatio() / (globalThis.devicePixelRatio || 1)); this.mOut.uniforms.sh.value.set(THREE.MathUtils.mapLinear(Math.max(0.6, penuh), 1, 0.6, TAJAM[0], TAJAM[1]), TAJAM[2]);
+    r.getDrawingBufferSize(this.size); const w = this.size.x, h = this.size.y; if (!this.all || this.main.width !== w || this.main.height !== h) this.make(w, h);
     r.setRenderTarget(this.main); r.render(scene, camera); const auto = r.info.autoReset, clear = r.autoClear; r.info.autoReset = r.autoClear = false; const B = this.B; // the counters keep showing the scene
+    if (this.level === 'rendah') { this.mGerak.uniforms.t.value = this.main.texture; this.blit(this.mGerak, null); r.info.autoReset = auto; r.autoClear = clear; return; }
     if (this.level === 'tinggi') { const f = camera.far, n = camera.near, y = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom, A = this.A; for (const m of [this.mAO, this.mOut]) { m.uniforms.pr.value.set(y * camera.aspect, y, -n, (f - n) / f); m.uniforms.tD.value = this.main.depthTexture; } this.mAO.uniforms.px.value.set(1 / w, 1 / h); this.blit(this.mAO, A[0]); this.mBlur.uniforms.t.value = A[0].texture; this.mBlur.uniforms.px.value.set(1 / A[0].width, 1 / A[0].height); this.blit(this.mBlur, A[1]); this.mOut.uniforms.tA.value = A[1].texture; this.mOut.uniforms.pa.value.set(1 / A[0].width, 1 / A[0].height); }
     this.mPick.uniforms.t.value = this.main.texture; this.mPick.uniforms.px.value.set(1 / w, 1 / h); this.blit(this.mPick, B[0]);
     for (let i = 1; i < N; i++) { this.mDown.uniforms.t.value = B[i - 1].texture; this.mDown.uniforms.px.value.set(1 / B[i - 1].width, 1 / B[i - 1].height); this.blit(this.mDown, B[i]); }

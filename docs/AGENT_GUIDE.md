@@ -502,7 +502,7 @@ Motion blur and the picture
 
 ### Found in the audit of what a picture costs (2026-12-29)
 
-Measured with `tools/cek_biaya.js` on the user's laptop (AMD Radeon integrated, 1920 x 1080, render scale 1), in ms per picture:
+Measured with `tools/cek_biaya.js` on the user's laptop (AMD Radeon integrated, 1920 x 1080, render scale 1), in ms per picture, when every level still had 4 samples (the numbers of today are in "Found while going from 4 samples to 2" below):
 
 | Place | rendah | sedang | tinggi | plant cards in the chunks |
 |---|---|---|---|---|
@@ -522,11 +522,31 @@ Measured with `tools/cek_biaya.js` on the user's laptop (AMD Radeon integrated, 
 - Tone mapping bleaches the colours of the sky. A weight per colour in `lapis` (three numbers in place of one, also allowed in a `WEATHER` row of `world.js`) has far more effect on a sky than `tint` or the grade.
 - Headlamp, street lamps and lit windows are divided by the exposure: a lower `exp` at night darkens the world and leaves the lamps as they are.
 - `sun` must be 0 on both sides of 5:39 and 18:21, where the one directional light changes between sun and moon.
-- The split tone of `pasca.js` (`gelap`, `terang`, `batas` in `GRADE`, fifteen numbers per row through `atur()`) multiplies the dark and the light parts of the picture; pixels that shine by themselves are left out. Cool shadows need green at 1.0 (`[0.93, 1, 1.07]`): with less green the asphalt turns purple. `rendah` has no finishing, so the tables alone carry the mood there.
+- The split tone of `pasca.js` (`gelap`, `terang`, `batas` in `GRADE`, fifteen numbers per row through `atur()`) multiplies the dark and the light parts of the picture; pixels that shine by themselves are left out. Cool shadows need green at 1.0 (`[0.93, 1, 1.07]`): with less green the asphalt turns purple. `rendah` has no finishing of the colours, so the tables alone carry the mood there.
 - The eye in a tunnel (`SILAU` and `mata()` in `pasca.js`) follows `inTunnel()`, not a measurement of the picture: a forest road (mean 95 of 255) and a road by the sea (135) differ so much at noon that a meter would either change the look the tables set or do nothing. `SILAU[0] = 0` switches it off. It does nothing at night, in a forest or in an underpass.
 - Compare costs by measuring old and new back to back (a second worktree of the old commit on another port). A baseline from an hour earlier was off by 3 to 6 ms.
 - With `MSYS_NO_PATHCONV=1`, Python cannot open `/d/...` paths: write `D:/...`.
 - The pictures of chapter 4 of the developer notes are made again with `catatan.py` after any change of the tables; the city camera of `waktu_foto` is x 709, z 3428, 22 m above the road, looking south and 9 m down over 100 m, field of view 62, 16:10, without the bike.
+
+### Found while going from 4 samples to 2 and adding the sharpening
+
+- Every level draws the scene into a target with `SAMPEL` = 2 samples (`pasca.js`) and puts it on the screen in one last pass, which sharpens (`TAJAM`, `SHARPEN`). `rendah` uses an 8 bit target and the pass `mGerak`, the other levels `mOut`. The canvas has no samples of its own (`antialias: false` in `main.js`): whatever is drawn straight to the canvas has hard edges.
+- Back to back at 1920 x 1080 and render scale 1, ms per picture with 4 samples and with 2 samples and sharpening:
+
+| Place | rendah | sedang | tinggi |
+|---|---|---|---|
+| `kelok` | 19.7, 17.7 | 23.2, 19.2 | 25.6, 21.7 |
+| `kilometernol` | 21.6, 21.7 | 25.7, 23.3 | 27.9, 25.4 |
+| `suramadu` | 19.3, 19.4 | 22.8, 20.6 | 24.6, 22.3 |
+
+- At `kelok` the render scale of `sedang` now stays at 1.0 where it fell to 0.85 before. `tinggi` sits near the limit of 42 pictures a second and settles anywhere between 0.74 and 1.0.
+- The sharpening costs 0 to 0.3 ms. With a canvas without samples and a target with 2, the 8 bit target of `rendah` is 2 to 3 ms cheaper than a half float one; at 4 samples there was no difference.
+- `alphaToCoverage` on the AMD chip fills in partial coverage with a pattern of dots, and with 2 samples every leaf had a row of dots along its edge. `vegU.uStep` (set from `SAMPEL`) rounds the alpha of a plant card to the steps the samples can show. A wider ramp at the edge made it worse.
+- Sharpening pushes the half covered pixels of an edge back to full or empty and so takes the anti-aliasing away again. It fades out between a local contrast of 0.08 and 0.35 (the numbers inside `SHARPEN`); with 0.2 and 0.65 the rails and cables of Suramadu showed clear steps. They still show slightly more steps than with 4 samples, mostly at a low render scale.
+- The far tree line shimmers more. The mean change between two pictures a quarter of a pixel apart went from 1.56 to 2.40 at render scale 1 and from 1.73 to 3.06 at 0.72; about half of that comes from the sharpening. The first two numbers of `TAJAM` (strength at full size and at render scale 0.6) are the place to turn it down.
+- WebGL2 has no `textureGather`. An error in the shader of a finishing pass shows only in the console: the pass draws nothing, and `pasca.measure` still returns times that look right. Read the console before trusting a cost.
+- The first level measured right after a teleport comes out 1 to 2 ms too slow: measure it last, or twice.
+- To compare fine detail of two versions, hold `vegU.uTime` and the drift of the clouds still in a wrapper round `pasca.render`, and take the picture with the browser's screenshot, which includes its stretching of the canvas. Judge from crops at full size; a picture scaled down hides all of it.
 
 ## 9. Keeping this guide
 

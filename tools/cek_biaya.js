@@ -1,7 +1,7 @@
 // Probe: what a picture costs. Milliseconds per picture with the graphics chip included (pasca.measure), for each "Grafik" level at render scale 1, 0.75 and 0.5,
 // with the shadow map frozen (bayanganBeku) and without the plant cards (tanpaTanaman), plus draw calls, triangles, textures and the name of the graphics chip.
 //   python tools/shot.py --port 8101 --place kelok --w 1920 --h 1080 --path "/?jam=10" --js @tools/cek_biaya.js --load 150 --wait 2 --out .work/shots/biaya.png
-// &target=1 measures instead what the scene target of "sedang" costs by format and samples (f16x4 is what the game uses; u8 = 8 bit, x0 = no multisampling).
+// &target=1 measures instead what the scene target of "sedang" costs by format and samples (f16x2 is what the game uses; u8 = 8 bit, x0 = no multisampling).
 // Every number is the middle one of several runs; with another browser running they still differ by 2 ms. The picture saved at the end is drawn at &akhir= (tinggi).
 const g = window.__g, w = (ms) => new Promise((r) => setTimeout(r, ms)), R = g.renderer, P = g.pasca, out = {}, Q = new URLSearchParams(location.search);
 if (Q.get('jam')) { g.waktu.speed = 0.0001; g.waktu.set(+Q.get('jam')); } await w(3500);
