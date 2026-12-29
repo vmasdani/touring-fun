@@ -263,7 +263,7 @@ const KEY = 'jalan-gunung', KAMUS = {
   // places: Sumatera Barat
   'Sumatera Barat': 'West Sumatra',
   'Sumatera Utara': 'North Sumatra', 'Sumatera': 'Sumatra', 'Jawa, Bali, Lombok': 'Java, Bali, Lombok', 'Pilih pulau': 'Choose an island',
-  'Jembatan layang bersusun di lembah sempit': 'Stacked viaducts in a narrow gorge',
+  'Jembatan layang bersusun di lembah sempit': 'Stacked viaducts in a narrow gorge', 'Tikungan tajam Panorama 1 di jalur Padang - Solok': 'The sharp bend Panorama 1 on the road from Padang to Solok',
   'Lembah Harau': 'Harau Valley',
   'Sawah datar di antara tebing tegak dan air terjun': 'Level rice fields between sheer cliffs and a waterfall',
   'Istano Basa Pagaruyung': 'Pagaruyung Palace',

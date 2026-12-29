@@ -91,6 +91,7 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 | `route` * | `[e, n, corner radius]`, a closed line that must not cross itself. Circuits can use `pts` (a traced centre line) instead. |
 | `land(e, n)` * | Height of the natural ground. Helpers: `bump`, `n2` (noise), `smooth`, `terrace`, `cone`, `gunung`, `coast(dc)`, `caldera`, `karst`. |
 | `near` | `{ neighbour id: [e, n] }`: where the side road to that neighbour should start. |
+| `jangkau` | `{ neighbour id: samples }`: the side road starts no further than so many road samples (2 m each) from its `near` point. Without it `spur()` takes the cheapest spot within reach, which can be a new stretch hundreds of metres away. |
 | `cabang` | `{ neighbour id: [e, n] }`: the same for a link that is added to a finished region. Unlike a `near` point it does not stop the sway of the road, so the region's road stays as it was. |
 | `titian(e, n)` | Height of the road where it is on a bridge, `null` elsewhere. The road keeps that height and `prepare()` leaves the land below alone (sea, a river). The deck, piers and rails are built by the region's own file. |
 | `gate` * | `[e, n]`: default start of the search for side roads without a `near` entry. |
@@ -115,14 +116,14 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 | `gunung`, `cones` | `gunung: [[e, n, radius]]` marks real peaks of the land for the ground shader. `cones` are the far mountains painted on the horizon (`skyline()` in `site.js`). |
 | `vents`, `smoke` | Bare ground around a vent; a plume `[e, n, height, size]`. |
 | `tone`, `sand`, `batu` | Colour factors of ground, sand and rock. |
-| `places` * | `[id, name, note, [e, n], side, lay-by radius, view]`. The place snaps to the nearest road sample. Side: `'n' 's' 'e' 'w'` (compass side of the road) or `1` / `-1` (right / left). Radius 0 means a place on the road without a lay-by. Place ids must stay stable: the map and saved state use them. |
+| `places` * | `[id, name, note, [e, n], side, lay-by radius, view]`. The place snaps to the nearest road sample. Side: `'n' 's' 'e' 'w'` (compass side of the road) or `1` / `-1` (right / left). Radius 0 means a place on the road without a lay-by. View 1: a look-out. View 2: no stock stalls. View 3: no stock people and vehicles either, the region's own `HENTI_<REGION>.<id>` puts everything there. Place ids must stay stable: the map and saved state use them. |
 | `lihat` | `[place id, landmark kind or null, a, b, target a, target b]`: where a map jump puts the rider and what it faces. With a landmark kind the numbers are metres right and forward of the landmark; with `null` they are `e, n`. |
 | `marks` | `[kind, [e, n], side, offset from the road, radius of level ground]`: landmarks from `LANDMARKS`. Side `'at'` puts it exactly at `[e, n, height]`. |
 | `shops` | `['spbu' or 'mart', [e, n], side]`. |
 | `signs` | `[text, [e, n], side, shift in samples, { style, pad, col, off }]`: standing letters. |
 | `jalan` | `[street name, [e, n], 1 or -1]`: road-name signs. |
 | `belah` | `[[n from, n to]]` (banten): the route road there is 8 m wide each side with a median in its middle (`MED`, `MED_W` in `terrain.js`). Traffic, collisions and auto steer respect it without more code. `punggung()` lifts the wide road's edges to the paved ground beside it. |
-| `ayun` | `[scale, start, points]`: holds the sway of the road still when the route before it gets shorter or longer. Without it a change in the plain moves every bend in the mountains by metres. |
+| `ayun` | `[scale, start, points, from, shift]`: holds the sway of the road still when the route before it gets shorter or longer. Without it a change in the plain moves every bend in the mountains by metres. `from` and `shift` are for a stretch that grew in the middle of the route: beyond `from` metres along the line the sway is read `shift` metres further (a negative number for a route that got longer). |
 | `petak` | Called with a margin: above 2 it means no houses and bushes, below that no grass either. |
 | `bentar`, `penjor` | Bali: split gates across the road at these points; bamboo poles in villages. |
 | Circuits | `len`, `hw` (half width), `bias`, `start`, `pit`, `pitSide`, `plain`, `roof`, `seaN`, `note`. |
@@ -399,6 +400,10 @@ Land, water and views
 - A `marks` entry with pad 0 takes the ground height; a pad at a cliff edge turns the cliff into a 0.55 slope. Level the land in `land()` instead.
 - Steep ground looks like stretched grass: `karang()` in `sabang.js` lays a rock skin over steep land and can be reused.
 - `smoke` is almost invisible by day over pale ground; sizes of 0.12 to 0.2 and the small shader change in `jaboi()` (`sabang.js`) make it read as steam without more draw calls.
+- A new stretch in the middle of an existing route (Tanjakan Sitinjau Lauik, `SITINJAU_SB`): keep the sway of the rest with `ayun[3]` and `ayun[4]` (the shift is the old line's length minus the new one, measured before the sway is added), fix the tunnel with `jangkau`, and compare the road samples outside the new stretch with a dump from before. With these the rest of Sumatera Barat moved 1 m at most.
+- The built road is scaled to a whole number of samples and can lie 1 to 2 % further from the region centre than the route points (Sumatera Barat: 1.66 %). Height points, masks and furniture for a tight bend are placed from the road as built (`.work/offline/<id>/road.json`), not from the route points: `TIKUNGAN_SB` is the bend as built.
+- A hairpin that must climb: inverse-distance weighting of the two arms makes the bend a flat shelf with a step on the far side. Shape the land of the bend as a ramp by the angle round its middle (`tikungan_SB()` in `sites.js`).
+- A slab laid on the ground (`sitinjau()` in `sumbar.js`) is finer than the land's grid, so the land shows through it on a slope: take the highest of five ground heights 0.9 m apart at every corner.
 - `spur()` may send a tunnel to the inside of the loop and away from its neighbour (`sumbar` to `toba` points south). It works; the direction of a tunnel is not shown anywhere.
 
 Code
