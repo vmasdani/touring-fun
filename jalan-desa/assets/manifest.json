@@ -1,0 +1,19 @@
+{
+  "name": "Touring Fun",
+  "short_name": "Touring Fun",
+  "description": "Touring motor keliling Indonesia, gratis di browser.",
+  "lang": "id",
+  "id": "../../",
+  "start_url": "../../",
+  "scope": "../../",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#10150f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikon-topeng.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
