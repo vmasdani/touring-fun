@@ -14,10 +14,15 @@ C.fog_fragment = C.fog_fragment.replace('\n#endif', '\n\t#endif').replace(/#endi
 C.fog_fragment += '\n#if defined( SHARP ) && defined( OPAQUE )\n\tgl_FragColor.a = -gl_FragColor.a;\n#endif'; // after the fog: the last thing that writes alpha. Readers of the brightness take abs(); an 8 bit target keeps 0 for sharp and 1 for the rest
 export const LEVELS = ['rendah', 'sedang', 'tinggi'];
 // glow: brightness (1 = about white) where bloom begins, amount; tint, saturation, contrast (0 = none), vignette
+// gelap, terang: what the dark and the light parts of the picture are multiplied with (split tone, cool shadows and warm highlights), batas: the brightness on the screen (0..1) in the middle between the two.
+// Only the balance of red, green and blue changes, so black stays black and a pure red or green keeps its hue. Things that shine by themselves are left out
 export const GRADE = {
-  cerah: { th: 4, k: 0.5, tint: [1.012, 1, 0.978], sat: 1.08, con: 0.1, vig: 0.16 }, mendung: { th: 4, k: 0.5, tint: [1, 1, 1.005], sat: 1.05, con: 0.08, vig: 0.15 }, kabut: { th: 3, k: 0.5, tint: [1, 1, 1.005], sat: 1.04, con: 0.05, vig: 0.15 },
-  hujan: { th: 3, k: 0.55, tint: [0.985, 1, 1.015], sat: 1, con: 0.08, vig: 0.2 }, senja: { th: 2.2, k: 0.6, tint: [1.02, 1, 0.975], sat: 1.08, con: 0.08, vig: 0.2 }, malam: { th: 1.4, k: 0.55, tint: [0.99, 1, 1.02], sat: 1.05, con: 0.05, vig: 0.2 },
+  cerah: { th: 4, k: 0.5, tint: [1.012, 1, 0.978], sat: 1.08, con: 0.1, vig: 0.16, gelap: [0.98, 1, 1.025], terang: [1.012, 1, 0.98], batas: 0.42 }, mendung: { th: 4, k: 0.5, tint: [1, 1, 1.005], sat: 1.05, con: 0.08, vig: 0.15, gelap: [0.975, 1, 1.03], terang: [1.01, 1, 0.985], batas: 0.42 }, kabut: { th: 3, k: 0.5, tint: [1, 1, 1.005], sat: 1.04, con: 0.05, vig: 0.15, gelap: [0.975, 1, 1.03], terang: [1.01, 1, 0.985], batas: 0.42 },
+  hujan: { th: 3, k: 0.55, tint: [0.985, 1, 1.015], sat: 1, con: 0.08, vig: 0.2, gelap: [0.96, 1, 1.04], terang: [1, 1, 1], batas: 0.4 }, senja: { th: 2.2, k: 0.6, tint: [1.02, 1, 0.975], sat: 1.08, con: 0.08, vig: 0.2, gelap: [0.93, 1, 1.07], terang: [1.06, 1, 0.9], batas: 0.38 }, malam: { th: 1.4, k: 0.55, tint: [0.99, 1, 1.02], sat: 1.05, con: 0.05, vig: 0.2, gelap: [0.93, 1, 1.07], terang: [1.04, 1, 0.94], batas: 0.36 },
+  emas: { th: 2.8, k: 0.6, tint: [1.012, 1, 0.98], sat: 1.12, con: 0.12, vig: 0.18, gelap: [0.93, 1, 1.07], terang: [1.075, 1, 0.87], batas: 0.38 }, /* golden hour */ biru: { th: 1.7, k: 0.6, tint: [0.99, 1, 1.02], sat: 1.08, con: 0.08, vig: 0.2, gelap: [0.92, 1, 1.08], terang: [1.05, 1, 0.93], batas: 0.36 }, // blue hour
 };
+// the eye in a tunnel by day: how much brighter the picture gets there (0 = off), seconds to get used to the dark, seconds of glare after leaving. Not measured from the picture: so nothing pumps when the camera turns, and an open road is not touched
+export const SILAU = [0.45, 0.8, 0.9];
 const vs = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }', U = (o) => Object.fromEntries(Object.entries(o).map(([k, value]) => [k, { value }]));
 const pass = (uniforms, fragmentShader, o = {}) => new THREE.ShaderMaterial({ uniforms: U(uniforms), vertexShader: vs, fragmentShader: 'varying vec2 vUv; ' + fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, ...o });
 const N = 4; // size of the bloom pyramid, from a quarter of the picture downwards
@@ -41,12 +46,12 @@ export class Pasca {
       for(int i=0;i<8;i++){ float k=(float(i)+.5)/8.; vec2 u=vUv+vec2(cos(a),sin(a))*as*k; a+=2.4; vec3 v=V(u,Z(u))-P; float d=dot(v,v); s+=max(0.,dot(v,n)-.02-z*.004)/(d+.03)*max(0.,1.-d/(R*R))*R; }
       gl_FragColor=vec4(mix(clamp(1.-s*.62,0.,1.),1.,smoothstep(35.,70.,z)),z,0.,1.); }`);
     this.mBlur = pass({ t: null, px: px() }, 'uniform sampler2D t; uniform vec2 px; void main(){ vec2 c=texture2D(t,vUv).xy; float s=0.,w=0.; for(int y=0;y<4;y++) for(int x=0;x<4;x++){ vec2 q=textureLod(t,vUv+(vec2(x,y)-1.5)*px,0.).xy; float k=max(.001,1.-abs(q.y-c.y)*8./(.4+c.y*.1)); s+=q.x*k; w+=k; } gl_FragColor=vec4(s/w,c.y,0.,1.); }');
-    this.mOut = pass({ t: null, tB: null, tA: null, tD: null, pr: new THREE.Vector4(), pa: px(), bk: 0.5, tint: new THREE.Vector3(1, 1, 1), g: new THREE.Vector4(1, 0, 0, 0), bl: new THREE.Vector4(0.5, 0.5, 0, 1) }, depth + SMEAR + `uniform sampler2D t,tB,tA; uniform vec2 pa; uniform float bk; uniform vec3 tint; uniform vec4 g; void main(){ vec4 q=texture2D(t,vUv); vec3 c=smear(t,q,min(q.rgb,1.));
+    this.mOut = pass({ t: null, tB: null, tA: null, tD: null, pr: new THREE.Vector4(), pa: px(), bk: 0.5, ad: 0, tint: new THREE.Vector3(1, 1, 1), g: new THREE.Vector4(1, 0, 0, 0.4), ge: new THREE.Vector3(1, 1, 1), te: new THREE.Vector3(1, 1, 1), bl: new THREE.Vector4(0.5, 0.5, 0, 1) }, depth + SMEAR + `uniform sampler2D t,tB,tA; uniform vec2 pa; uniform float bk,ad; uniform vec3 tint,ge,te; uniform vec4 g; void main(){ vec4 q=texture2D(t,vUv); vec3 c=smear(t,q,min(q.rgb,1.));
       #ifdef AO
       float z=Z(vUv); if(z<70.){ vec2 f=vUv/pa-.5,i=(floor(f)+.5)*pa; f=fract(f); float s=0.,w=0.; for(int k=0;k<4;k++){ vec2 o=vec2(k==1||k==3?1.:0.,k>1?1.:0.),e=mix(1.-f,f,o); vec2 v=textureLod(tA,i+o*pa,0.).xy; float m=(e.x*e.y+.01)*max(.002,1.-abs(v.y-z)*8./(.4+z*.1)); s+=v.x*m; w+=m; } c*=mix(s/w,1.,max(smoothstep(1.,3.,abs(q.a)-1.),smoothstep(.8,1.05,max(q.r,max(q.g,q.b))))); }
       #endif
-      vec3 b=sqrt(texture2D(tB,vUv).rgb*bk); c=1.-(1.-c)*(1.-min(b,1.));
-      c*=tint; float y=dot(c,vec3(.299,.587,.114)); c=clamp(mix(vec3(y),c,g.x),0.,1.); c=mix(c,c*c*(3.-2.*c),g.y); vec2 v=vUv-.5; c*=1.-g.z*smoothstep(.12,.62,dot(v,v)*1.25);
+      vec3 b=sqrt(texture2D(tB,vUv).rgb*bk); c=1.-(1.-c)*(1.-min(b,1.)); if(ad>0.) c=1.-pow(1.-c,vec3(1.+ad));
+      c*=tint; float y=dot(c,vec3(.299,.587,.114)); c=clamp(mix(vec3(y),c,g.x),0.,1.); c=mix(c,c*c*(3.-2.*c),g.y); c*=mix(mix(ge,te,smoothstep(g.w-.3,g.w+.3,y)),vec3(1.),smoothstep(2.5,4.5,abs(q.a)-1.)); vec2 v=vUv-.5; c*=1.-g.z*smoothstep(.12,.62,dot(v,v)*1.25);
       gl_FragColor=vec4(c+(fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))-.5)/255.,1.); }`);
     this.mGerak = pass({ t: null, bl: this.mOut.uniforms.bl.value }, SMEAR + 'uniform sampler2D t; void main(){ vec4 q=texture2D(t,vUv); gl_FragColor=vec4(smear(t,q,q.rgb),1.); }'); // rendah: the blur alone
     this.bl = this.mOut.uniforms.bl.value; this.blur = false; this.weather('cerah');
@@ -54,8 +59,10 @@ export class Pasca {
   setBlur(on) { on = !!on; if (on !== this.blur) { this.blur = on; this.bl.z = 0; if (this.level === 'rendah') this.free(); } }
   // called for every picture: k 0..1 how strong, (x, y) the point the bike rides toward in the picture (0..1, may lie outside)
   gerak(k, x = 0.5, y = 0.5) { this.bl.set(x, y, this.blur ? k * 0.1 : 0, this.size.y ? this.size.x / this.size.y : 1.78); }
-  weather(k) { const g = GRADE[k] || GRADE.mendung, u = this.mOut.uniforms; this.mPick.uniforms.th.value = g.th; u.bk.value = g.k; u.tint.value.set(...g.tint); u.g.value.set(g.sat, g.con, g.vig, 0); }
-  atur(v, o) { const u = this.mOut.uniforms; this.mPick.uniforms.th.value = v[o]; u.bk.value = v[o + 1]; u.tint.value.set(v[o + 2], v[o + 3], v[o + 4]); u.g.value.set(v[o + 5], v[o + 6], v[o + 7], 0); } // the same from eight numbers, for running time (waktu.js)
+  weather(k) { const g = GRADE[k] || GRADE.mendung, u = this.mOut.uniforms; this.mPick.uniforms.th.value = g.th; u.bk.value = g.k; u.tint.value.set(...g.tint); u.g.value.set(g.sat, g.con, g.vig, g.batas); u.ge.value.set(...g.gelap); u.te.value.set(...g.terang); }
+  atur(v, o) { const u = this.mOut.uniforms; this.mPick.uniforms.th.value = v[o]; u.bk.value = v[o + 1]; u.tint.value.set(v[o + 2], v[o + 3], v[o + 4]); u.g.value.set(v[o + 5], v[o + 6], v[o + 7], v[o + 14]); u.ge.value.fromArray(v, o + 8); u.te.value.fromArray(v, o + 11); } // the same from fifteen numbers, for running time (waktu.js)
+  // the eye, for every picture: gelap 0..1 = how dark it is around the rider for the hour (a tunnel at noon 1, at night 0)
+  mata(dt, gelap) { const a = (this.silau ??= 0); this.silau = a + (gelap - a) * (1 - Math.exp(-dt / SILAU[gelap > a ? 1 : 2])); if (this.silau < 0.004) this.silau = 0; this.mOut.uniforms.ad.value = SILAU[0] * this.silau; }
   // additive glows must not add their alpha to the brightness channel; the colours stay the same
   mend(scene) { scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.blending === THREE.AdditiveBlending && !m.premultipliedAlpha) Object.assign(m, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); }); }
   setLevel(k) { this.level = LEVELS.includes(k) ? k : 'rendah'; detail(this.level); this.free(); }

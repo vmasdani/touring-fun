@@ -20,8 +20,8 @@ export const tone = { value: new THREE.Color(1, 1, 1) }, sandTone = { value: new
 let _rimba = null; export const roadMatHutan = () => _rimba; // the same road under trees, with a shader of its own
 let _road = null, _ground = null; export const roadMat = () => _road, groundMat = () => _ground;
 // wet roads belong to the rain only
-WEATHER.malam = { hdr: 'mendung', paint: nightSky, sun: 1.7, sc: [0.6, 0.76, 1], haze: [0.5, 0.68, 1.2], fog: 0.0015, exp: 0.29, wet: 0, lamp: 1, night: 1, mist: 0.5 };
-WEATHER.senja.wet = WEATHER.kabut.wet = 0; Object.assign(WEATHER.senja, { haze: [0.44, 0.32, 0.32], fog: 0.0017 }); WEATHER.hujan = { hdr: 'mendung', sun: 0.22, fog: 0.0044, exp: 0.98, wet: 1, lamp: 0.85, night: 0, mist: 0.4, rain: 1 };
+WEATHER.malam = { hdr: 'mendung', paint: nightSky, sun: 1.9, sc: [0.58, 0.75, 1], haze: [0.35, 0.49, 0.86], lapis: { malam: [0.69, 0.82, 1] } /* strength of the sky per colour, as in the tables of waktu.js */, fog: 0.0015, exp: 0.24, wet: 0, lamp: 1, night: 1, mist: 0.5 };
+WEATHER.senja.wet = WEATHER.kabut.wet = 0; Object.assign(WEATHER.senja, { sun: 1.8, sc: [1, 0.46, 0.17], haze: [0.62, 0.42, 0.34], lapis: { senja: [1.12, 0.9, 0.7] }, fog: 0.0017 }); WEATHER.hujan = { hdr: 'mendung', sun: 0.22, fog: 0.0044, exp: 0.98, wet: 1, lamp: 0.85, night: 0, mist: 0.4, rain: 1 };
 const TEX = '../assets/textures/', T = 48, TM = T * CELL, TX = Math.ceil((NX - 1) / T), TZ = Math.ceil((NZ - 1) / T), GR = 45;
 export const trunks = new Map(), solids = []; // collision data: tree trunks by 8 m cell; circles { x, z, r }
 export const tkey = (x, z) => Math.floor(x / 8) * 4096 + Math.floor(z / 8);

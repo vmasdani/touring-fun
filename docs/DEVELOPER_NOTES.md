@@ -245,9 +245,9 @@ GTA III, Vice City and San Andreas have a clock on which one game minute lasts o
 
 `waktu.js` does the same.
 
-- **Three tables.** `CERAH` (clear) has 16 key hours. `MENDUNG` (cloudy) has 11. `DERAS` (rain) is computed from the cloudy one: darker, with thicker air.
-- **One row** holds the mix of sky pictures, strength and colour of the sun or moon, fog density and colour, exposure, and factors for vehicle lamps, darkness, street lamps, lit windows, far mountains, cloud shadows and light through leaves.
-- **The key hours are not evenly spaced.** They crowd around 5 to 7 in the morning and 17 to 19 in the evening, where the light changes fast. From 9:00 to 15:30 three rows are enough.
+- **Three tables.** `CERAH` (clear) has 20 key hours. `MENDUNG` (cloudy) has 13. `DERAS` (rain) is computed from the cloudy one: darker, with thicker air.
+- **One row** holds the mix of sky pictures, strength and colour of the sun or moon, fog density and colour, exposure, and factors for vehicle lamps, darkness, street lamps, lit windows, far mountains, cloud shadows light through leaves, and the name of a row of `GRADE` (the picture finishing, see below).
+- **The key hours are not evenly spaced.** They crowd around 5 to 8 in the morning and 16 to 20 in the evening, where the light changes fast. From 9:00 to 15:18 three rows are enough.
 - **For every picture**, `sasaran()` blends the two rows around the hour in a straight line (`dariTabel()`), then blends clear, cloudy and rain by two numbers from 0 to 1, `awan` and `hujan`. `terap()` hands the result to the lights, the fog and the shaders. No value is switched, so nothing jumps.
 
 Some numbers:
@@ -259,14 +259,22 @@ Some numbers:
 | One game minute | about 1.1 s by day, 0.7 s at night |
 | Sun | rises in the east at 5:45, 59 degrees high at noon, sets in the west at 18:00 |
 | Change from moon to sun and back | 5:39 and 18:21, at moments when the light has a strength of 0 |
-| Street lamps, clear evening | the first after 17:30, all on by 18:21 |
-| Street lamps, clear morning | begin to go out after 5:06, all off by 6:18 |
+| Street lamps, clear evening | the first after 17:30, all on by 18:25 |
+| Street lamps, clear morning | begin to go out after 5:06, all off by 6:17 |
 
 There is only one directional light. At night it plays the moon.
 
 **Rain** follows the numbers in `HUJAN`, all in game hours. The chance of clouds is highest in the early afternoon (0.22 per game hour at 13:00). Clouds gather for 0.7 hours, and 30 % of them bring no rain. A shower lasts 0.4 to 1.4 hours. The road is wet after 0.35 hours of heavy rain and needs 2.2 hours to dry (`basah`). On 45 % of the mornings there is mist in the hills.
 
 **The sky** is in `langit.js`. It has seven layers made from only four pictures: three photographs and one painted night. A sunrise, for example, is the sunset photograph mirrored. The sun itself is not in the pictures: the shader draws its disc where the clock puts it, small and white high up, larger and orange near the horizon. The shader adds the layers up with the weights from the table, so any sky can fade into any other without loading anything. The light that the sky throws on the world is mixed in the same way from seven prepared maps, and only when the result would differ by more than half a percent.
+
+The weight of a layer can be three numbers, its strength in red, green and blue. At golden hour the sunset photograph is added in orange and the clear sky in blue, so the side of the sun glows and the far side stays cooler. The blue hour (about 18:35) is mostly the clear daytime sky in deep blue.
+
+**A low sun is a strong sun.** Light that comes in at 7 degrees gives a flat road only an eighth of its strength, so the table lifts the sun to 5.2 at 17:30 (noon: 2.7) and lowers the exposure at the same time. Walls and trees that face the sun light up, and the road still shows long shadows.
+
+**The picture finishing** (`pasca.js`, not at the lowest graphics level) takes 15 numbers from the same blend: where bloom begins and how strong it is, tint, saturation, contrast, vignette, and a split tone. `gelap` is what the dark parts of the picture are multiplied with, `terang` the light parts, `batas` the brightness between them. Rows: one per weather of the menu, `emas` for golden hour and `biru` for the blue hour. Things that shine by themselves are left out.
+
+**The eye in a tunnel** (`mata()` in `pasca.js`): by day the picture gets up to 45 % brighter inside a tunnel, and the glare fades within about two seconds after leaving. It depends on the place of the rider, not on the picture, so it cannot pump. `SILAU[0] = 0` switches it off.
 
 ![A day and four kinds of weather](img/waktu_foto.jpg)
 *Real pictures from the game: twelve hours of one day, and 16:00 in four kinds of weather.*
@@ -292,7 +300,7 @@ __g.waktu.rain(0, true);    // dry again right now
 
 - The path of the sun is the same every day, as in December. There are no seasons and no phases of the moon.
 - The clock stands still during a race, so that all laps have the same light and grip.
-- A fixed sky chosen in the menu is one single row (`tetap()`). It does not use the tables.
+- A fixed sky chosen in the menu is one single row (`tetap()`). It does not use the tables. Its numbers are in `WEATHER`; `lapis` there gives the strength of the sky per colour.
 - Clouds, rain and mist use `Math.random()`. For pictures or tests, set them yourself as shown above.
 - Between two rows the blend is a straight line. If a change looks too sudden, add a row.
 

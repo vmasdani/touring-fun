@@ -500,6 +500,34 @@ Motion blur and the picture
 - A row that hides through `.pU [hidden]` must get its `display` from a class. An id selector such as `#pWarna{display:flex}` outranks it and the row stays visible.
 - `tools/cek_modif.js` takes `warnaguard=`, `boks=` and `samping=`; lists make a grid with one bike or one bike per value.
 
+### Found in the audit of what a picture costs (2026-12-29)
+
+Measured with `tools/cek_biaya.js` on the user's laptop (AMD Radeon integrated, 1920 x 1080, render scale 1), in ms per picture:
+
+| Place | rendah | sedang | tinggi | plant cards in the chunks |
+|---|---|---|---|---|
+| `kelok` (forest road) | 20.3 | 27.2 | 29.6 | 150,685 |
+| `kilometernol` (square) | 24.3 | 27.1 | 30.8 | 66,216 |
+| `suramadu` (bridge, sea) | 20.1 | 22.7 | 26.3 | 45,805 |
+
+- The game is bound by pixels, not by draw calls or triangles (150 to 330 calls, 225,000 to 340,000 triangles): render scale 0.75 takes 25 to 35 % off, 0.5 about half. No level reaches 16.7 ms at full size, so the loop in `main.js` lowers the render scale by itself (below 42 pictures a second, down to 0.6) and the browser stretches the canvas without sharpening.
+- Multisampling is the dearest single thing: with the scene target of `sedang` at 4, 2 and 0 samples a picture took 26.4 to 26.9, 22.4 to 23.6 and 17.6 to 17.7 ms. 8 bit against half float made no difference that could be measured. The plant cards need the samples for `alphaToCoverage`.
+- Bloom, colour grade and vignette together cost about 1 ms, the occlusion of `tinggi` 2 to 3 ms, redrawing the shadow map 0.3 to 1.2 ms, the plant cards 4 to 6 ms in the forest.
+- Two runs of the same probe differ by up to 2 ms; a difference smaller than that is no result.
+
+### Found while tuning colour and light by time of day
+
+- `python tools/lembar_jam.py --port 8101 --out .work/shots --pre x_ kelok=@kelok kota=@<place>,jam=17:17.5:18 langit=@<place>,langit=cerah:senja:malam` makes one sheet of hours (or of the fixed skies of the menu) per place in one browser. It holds clouds, rain, mist and the drift of the clouds still, and prints the mean brightness and colour of every picture: two runs of one version differ by about 1 in 255, so the numbers of two versions compare directly.
+- A low sun gives a flat road only about an eighth of its strength (7 degrees above the horizon). Raise `sun` and lower `exp` together for a golden hour, and lower `vs` (light through leaves) with them, or the plants turn neon.
+- Tone mapping bleaches the colours of the sky. A weight per colour in `lapis` (three numbers in place of one, also allowed in a `WEATHER` row of `world.js`) has far more effect on a sky than `tint` or the grade.
+- Headlamp, street lamps and lit windows are divided by the exposure: a lower `exp` at night darkens the world and leaves the lamps as they are.
+- `sun` must be 0 on both sides of 5:39 and 18:21, where the one directional light changes between sun and moon.
+- The split tone of `pasca.js` (`gelap`, `terang`, `batas` in `GRADE`, fifteen numbers per row through `atur()`) multiplies the dark and the light parts of the picture; pixels that shine by themselves are left out. Cool shadows need green at 1.0 (`[0.93, 1, 1.07]`): with less green the asphalt turns purple. `rendah` has no finishing, so the tables alone carry the mood there.
+- The eye in a tunnel (`SILAU` and `mata()` in `pasca.js`) follows `inTunnel()`, not a measurement of the picture: a forest road (mean 95 of 255) and a road by the sea (135) differ so much at noon that a meter would either change the look the tables set or do nothing. `SILAU[0] = 0` switches it off. It does nothing at night, in a forest or in an underpass.
+- Compare costs by measuring old and new back to back (a second worktree of the old commit on another port). A baseline from an hour earlier was off by 3 to 6 ms.
+- With `MSYS_NO_PATHCONV=1`, Python cannot open `/d/...` paths: write `D:/...`.
+- The pictures of chapter 4 of the developer notes are made again with `catatan.py` after any change of the tables; the city camera of `waktu_foto` is x 709, z 3428, 22 m above the road, looking south and 9 m down over 100 m, field of view 62, 16:10, without the bike.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

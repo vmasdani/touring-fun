@@ -21,45 +21,53 @@ export const HUJAN = {
   kabut: 0.45, // share of the mornings with mist in the hills
 };
 // ---------- the tables ---------- lapis: layers of the sky; sun, sc: strength and colour of the sun, or of the moon in the dark; fog, haze: density and colour (none: from the sky); exp: brightness of the picture
+// a layer's weight may be three numbers, its strength in red, green and blue: so the glow around the sun can be orange while the rest of the sky stays blue
 // lamp: vehicle lamps, night: how dark, pju: street lamps, jen: lit windows, mist: clearness of the far mountains, cl: cloud shadows, vs: light through leaves
-const BIRU = { biru: 1 }, MLM = { malam: 1 }, PUTIH = [1, 1, 1], BULAN = [0.6, 0.76, 1], HM = [0.5, 0.68, 1.2], HS = [0.44, 0.32, 0.32];
+const BIRU = { biru: 1 }, MLM = { malam: [0.69, 0.82, 1] }, PUTIH = [1, 1, 1], BULAN = [0.58, 0.75, 1], HM = [0.35, 0.49, 0.86], JB = [0.5, 0.79, 1.32]; // MLM: deep blue night, JB: colour of the clear sky in the blue hour
+const emas = (w, m = 0) => [w * (1.18 + m), w * (0.88 - m), w * (0.58 - m)], biru = (w, q = JB) => q.map((v) => v * w); // the sunset photo in orange (m: redder), the clear sky in blue
 const CERAH = [
-  [0, { lapis: MLM, sun: 1.7, sc: BULAN, haze: HM, fog: 0.0015, exp: 0.29, lamp: 1, night: 1, pju: 1, jen: 0.6, mist: 0.5, cl: 0.3, g: 'malam' }],
-  [4.4, { lapis: MLM, sun: 1.2, sc: BULAN, haze: HM, fog: 0.0016, exp: 0.29, lamp: 1, night: 1, pju: 1, jen: 0.5, mist: 0.5, cl: 0.3, g: 'malam' }],
-  [5.1, { lapis: { malam: 0.6, timur: 0.4 }, sun: 0, sc: BULAN, haze: [0.48, 0.5, 0.75], fog: 0.0018, exp: 0.36, lamp: 1, night: 0.95, pju: 1, jen: 0.6, mist: 0.6, cl: 0.3, g: 'malam' }],
-  [5.7, { lapis: { timur: 1 }, tint: [1, 0.96, 1.02], sun: 0, sc: [1, 0.5, 0.3], haze: [0.5, 0.4, 0.42], fog: 0.0019, exp: 0.6, lamp: 0.9, night: 0.5, pju: 0.7, jen: 0.5, mist: 0.8, cl: 0.4, vs: 1.9, g: 'senja' }],
-  [6.3, { lapis: { timur: 0.75, biru: 0.25 }, sun: 0.9, sc: [1, 0.62, 0.36], haze: [0.62, 0.5, 0.46], fog: 0.0018, exp: 0.8, lamp: 0.5, night: 0.1, pju: 0, jen: 0.15, mist: 0.9, cl: 0.5, vs: 1.7, g: 'senja' }],
-  [7.3, { lapis: { timur: 0.15, biru: 0.85 }, sun: 2, sc: [1, 0.8, 0.58], fog: 0.0014, exp: 0.98, lamp: 0.2, night: 0, pju: 0, jen: 0, cl: 0.65, vs: 1.2, g: 'cerah' }],
+  [0, { lapis: MLM, sun: 1.9, sc: BULAN, haze: HM, fog: 0.0015, exp: 0.24, lamp: 1, night: 1, pju: 1, jen: 0.6, mist: 0.5, cl: 0.3, g: 'malam' }],
+  [4.4, { lapis: MLM, sun: 1.4, sc: BULAN, haze: HM, fog: 0.0016, exp: 0.24, lamp: 1, night: 1, pju: 1, jen: 0.5, mist: 0.5, cl: 0.3, g: 'malam' }],
+  [5.1, { lapis: { malam: biru(0.4), biru: biru(0.35), timur: emas(0.25) }, sun: 0, sc: BULAN, haze: [0.4, 0.48, 0.74], fog: 0.0018, exp: 0.36, lamp: 1, night: 0.95, pju: 1, jen: 0.6, mist: 0.6, cl: 0.3, g: 'biru' }],
+  [5.65, { lapis: { timur: emas(0.68, 0.03), biru: biru(0.32) }, sun: 0, sc: [1, 0.36, 0.12], haze: [0.6, 0.44, 0.42], fog: 0.0019, exp: 0.57, lamp: 0.92, night: 0.55, pju: 0.72, jen: 0.5, mist: 0.8, cl: 0.4, vs: 1.9, g: 'senja' }],
+  [6, { lapis: { timur: emas(0.7), biru: biru(0.3, [0.7, 0.9, 1.3]) }, sun: 3.2, sc: [1, 0.46, 0.17], haze: [0.78, 0.5, 0.36], fog: 0.0019, exp: 0.66, lamp: 0.72, night: 0.3, pju: 0.35, jen: 0.33, mist: 0.85, cl: 0.4, vs: 1.5, g: 'emas' }],
+  [6.4, { lapis: { timur: emas(0.55), biru: biru(0.45, [0.8, 0.95, 1.2]) }, sun: 4.4, sc: [1, 0.56, 0.26], haze: [0.8, 0.58, 0.42], fog: 0.0018, exp: 0.76, lamp: 0.47, night: 0.1, pju: 0, jen: 0.13, mist: 0.9, cl: 0.45, vs: 1.35, g: 'emas' }],
+  [7.2, { lapis: { timur: emas(0.18), biru: biru(0.82, [0.95, 1, 1.07]) }, sun: 3.6, sc: [1, 0.73, 0.46], fog: 0.0015, exp: 0.94, lamp: 0.22, night: 0, pju: 0, jen: 0, cl: 0.6, vs: 1.15, g: 'emas' }],
+  [8.2, { lapis: BIRU, sun: 2.8, sc: [1, 0.86, 0.68], fog: 0.0013, exp: 1.03, lamp: 0.2, cl: 0.7, vs: 1.05, g: 'cerah' }],
   [9, { lapis: BIRU, sun: 2.5, sc: [1, 0.91, 0.77], fog: 0.0012, exp: 1.06, lamp: 0.2, cl: 0.72, g: 'cerah' }],
   [12, { lapis: BIRU, sun: 2.7, sc: [1, 0.95, 0.85], fog: 0.0012, exp: 1.08, lamp: 0.2, cl: 0.72, g: 'cerah' }],
-  [15.5, { lapis: BIRU, sun: 2.5, sc: [1, 0.89, 0.72], fog: 0.0012, exp: 1.05, lamp: 0.2, cl: 0.72, g: 'cerah' }],
-  [16.8, { lapis: { biru: 0.8, barat: 0.2 }, sun: 2, sc: [1, 0.76, 0.5], fog: 0.0014, exp: 0.95, lamp: 0.25, cl: 0.65, vs: 1.4, g: 'cerah' }],
-  [17.5, { lapis: { biru: 0.25, barat: 0.75 }, sun: 1.1, sc: [1, 0.6, 0.32], haze: [0.62, 0.47, 0.4], fog: 0.0016, exp: 0.78, lamp: 0.5, night: 0.1, pju: 0, jen: 0.2, mist: 0.9, cl: 0.55, vs: 1.8, g: 'senja' }],
-  [18, { lapis: { barat: 1 }, sun: 0.35, sc: [1, 0.5, 0.26], haze: HS, fog: 0.0017, exp: 0.62, lamp: 0.95, night: 0.55, pju: 0.55, jen: 0.65, mist: 0.8, cl: 0.4, vs: 1.9, g: 'senja' }],
-  [18.35, { lapis: { barat: 0.8, malam: 0.2 }, sun: 0, sc: [1, 0.5, 0.3], haze: [0.42, 0.33, 0.4], fog: 0.0017, exp: 0.5, lamp: 1, night: 0.8, pju: 1, jen: 0.9, mist: 0.7, cl: 0.3, g: 'senja' }],
-  [19, { lapis: { barat: 0.12, malam: 0.88 }, sun: 0.7, sc: BULAN, haze: [0.48, 0.6, 1], fog: 0.0016, exp: 0.32, lamp: 1, night: 0.97, pju: 1, jen: 1, mist: 0.55, cl: 0.3, g: 'malam' }],
-  [19.6, { lapis: MLM, sun: 1.6, sc: BULAN, haze: HM, fog: 0.0015, exp: 0.29, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.5, cl: 0.3, g: 'malam' }],
-  [22, { lapis: MLM, sun: 1.7, sc: BULAN, haze: HM, fog: 0.0015, exp: 0.29, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.5, cl: 0.3, g: 'malam' }],
+  [15.3, { lapis: BIRU, sun: 2.6, sc: [1, 0.89, 0.72], fog: 0.0012, exp: 1.05, lamp: 0.2, cl: 0.72, g: 'cerah' }],
+  [16.3, { lapis: { biru: biru(0.92, [0.92, 0.99, 1.08]), barat: emas(0.08) }, sun: 3.2, sc: [1, 0.77, 0.5], fog: 0.0013, exp: 0.98, lamp: 0.2, cl: 0.65, vs: 1.15, g: 'cerah' }],
+  [17, { lapis: { biru: biru(0.62, [0.8, 0.97, 1.2]), barat: emas(0.38) }, sun: 4.6, sc: [1, 0.64, 0.34], haze: [0.82, 0.62, 0.46], fog: 0.0015, exp: 0.85, lamp: 0.32, night: 0, pju: 0, jen: 0.06, mist: 0.95, cl: 0.5, vs: 1.25, g: 'emas' }],
+  [17.5, { lapis: { biru: biru(0.42, [0.62, 0.92, 1.3]), barat: emas(0.58) }, sun: 5.2, sc: [1, 0.53, 0.24], haze: [0.8, 0.5, 0.33], fog: 0.0017, exp: 0.74, lamp: 0.5, night: 0.1, pju: 0, jen: 0.2, mist: 0.9, cl: 0.45, vs: 1.35, g: 'emas' }],
+  [17.85, { lapis: { biru: biru(0.38), barat: emas(0.62, 0.02) }, sun: 4, sc: [1, 0.41, 0.15], haze: [0.7, 0.4, 0.3], fog: 0.0018, exp: 0.62, lamp: 0.85, night: 0.42, pju: 0.38, jen: 0.52, mist: 0.82, cl: 0.4, vs: 1.5, g: 'emas' }],
+  [18.15, { lapis: { biru: biru(0.42), barat: emas(0.58, 0.06) }, sun: 0, sc: [1, 0.35, 0.12], haze: [0.5, 0.38, 0.42], fog: 0.0018, exp: 0.53, lamp: 1, night: 0.67, pju: 0.75, jen: 0.77, mist: 0.75, cl: 0.35, vs: 1.6, g: 'senja' }],
+  [18.6, { lapis: { biru: biru(0.54), barat: emas(0.26, 0.05), malam: biru(0.2) }, sun: 0, sc: BULAN, haze: [0.35, 0.44, 0.72], fog: 0.0017, exp: 0.4, lamp: 1, night: 0.88, pju: 1, jen: 0.95, mist: 0.65, cl: 0.3, g: 'biru' }],
+  [19.1, { lapis: { biru: biru(0.18), malam: [0.56, 0.68, 0.88] }, sun: 0.7, sc: BULAN, haze: [0.33, 0.48, 0.88], fog: 0.0016, exp: 0.29, lamp: 1, night: 0.97, pju: 1, jen: 1, mist: 0.55, cl: 0.3, g: 'biru' }],
+  [19.8, { lapis: MLM, sun: 1.8, sc: BULAN, haze: HM, fog: 0.0015, exp: 0.24, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.5, cl: 0.3, g: 'malam' }],
+  [22, { lapis: MLM, sun: 1.9, sc: BULAN, haze: HM, fog: 0.0015, exp: 0.24, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.5, cl: 0.3, g: 'malam' }],
 ];
 // clouds: grey, flat light. L = 'malam': brightness counted from the night sky, so that lit signs keep their strength
-const AWAN = { mendung: 1 }, GM = [0.62, 0.75, 1.1], HMG = [0.42, 0.53, 0.82];
+const AWAN = { mendung: 1 }, GM = [0.54, 0.72, 1.08], HMG = [0.35, 0.5, 0.8];
 const MENDUNG = [
   [0, { lapis: AWAN, tint: GM, L: 'malam', sun: 0.35, sc: BULAN, haze: HMG, fog: 0.002, exp: 0.2, lamp: 1, night: 1, pju: 1, jen: 0.6, mist: 0.4, cl: 0, g: 'malam' }],
   [4.6, { lapis: AWAN, tint: GM, L: 'malam', sun: 0.2, sc: BULAN, haze: HMG, fog: 0.0022, exp: 0.2, lamp: 1, night: 1, pju: 1, jen: 0.5, mist: 0.4, cl: 0, g: 'malam' }],
-  [5.8, { lapis: AWAN, tint: [0.9, 0.93, 1.08], sun: 0, sc: PUTIH, fog: 0.0024, exp: 0.55, lamp: 1, night: 0.6, pju: 0.85, jen: 0.5, mist: 0.7, cl: 0, g: 'mendung' }],
-  [6.5, { lapis: AWAN, tint: [0.97, 0.97, 1.03], sun: 0.3, sc: PUTIH, fog: 0.0024, exp: 0.88, lamp: 0.7, night: 0.1, pju: 0, jen: 0.3, mist: 0.9, cl: 0.1, g: 'mendung' }],
+  [5.2, { lapis: AWAN, tint: [0.72, 0.84, 1.18], sun: 0, sc: PUTIH, fog: 0.0024, exp: 0.32, lamp: 1, night: 0.88, pju: 0.98, jen: 0.5, mist: 0.55, cl: 0, g: 'biru' }],
+  [5.8, { lapis: AWAN, tint: [0.96, 0.9, 1.04], sun: 0, sc: PUTIH, fog: 0.0024, exp: 0.56, lamp: 1, night: 0.6, pju: 0.8, jen: 0.5, mist: 0.7, cl: 0, g: 'mendung' }],
+  [6.5, { lapis: AWAN, tint: [1.03, 0.97, 0.95], sun: 0.45, sc: [1, 0.85, 0.7], fog: 0.0024, exp: 0.88, lamp: 0.7, night: 0.1, pju: 0, jen: 0.3, mist: 0.9, cl: 0.1, g: 'mendung' }],
   [8, { lapis: AWAN, sun: 0.5, sc: PUTIH, fog: 0.0021, exp: 1.1, lamp: 0.35, cl: 0.18, g: 'mendung' }],
   [15.5, { lapis: AWAN, sun: 0.55, sc: PUTIH, fog: 0.0021, exp: 1.12, lamp: 0.4, cl: 0.18, g: 'mendung' }],
-  [17.2, { lapis: AWAN, tint: [1.02, 0.97, 0.96], sun: 0.35, sc: [1, 0.86, 0.72], fog: 0.0023, exp: 0.86, lamp: 0.7, night: 0.1, pju: 0, jen: 0.3, mist: 0.8, cl: 0.1, g: 'mendung' }],
-  [18, { lapis: AWAN, tint: [1, 0.88, 0.92], sun: 0.1, sc: [1, 0.7, 0.5], fog: 0.0024, exp: 0.52, lamp: 1, night: 0.65, pju: 0.75, jen: 0.8, mist: 0.6, cl: 0, g: 'senja' }],
-  [18.35, { lapis: AWAN, tint: [0.86, 0.82, 0.98], sun: 0, sc: [1, 0.7, 0.5], fog: 0.0023, exp: 0.38, lamp: 1, night: 0.88, pju: 1, jen: 1, mist: 0.5, cl: 0, g: 'malam' }],
-  [19.2, { lapis: AWAN, tint: GM, L: 'malam', sun: 0.25, sc: BULAN, haze: HMG, fog: 0.002, exp: 0.21, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.4, cl: 0, g: 'malam' }],
+  [17.2, { lapis: AWAN, tint: [1.06, 0.96, 0.88], sun: 0.7, sc: [1, 0.76, 0.52], fog: 0.0023, exp: 0.88, lamp: 0.7, night: 0.1, pju: 0, jen: 0.3, mist: 0.8, cl: 0.1, g: 'mendung' }],
+  [17.85, { lapis: AWAN, tint: [1.12, 0.86, 0.8], sun: 0.4, sc: [1, 0.6, 0.36], fog: 0.0024, exp: 0.6, lamp: 0.95, night: 0.55, pju: 0.6, jen: 0.7, mist: 0.65, cl: 0, g: 'senja' }],
+  [18.2, { lapis: AWAN, tint: [0.92, 0.8, 0.96], sun: 0, sc: [1, 0.6, 0.4], fog: 0.0024, exp: 0.44, lamp: 1, night: 0.8, pju: 0.95, jen: 0.95, mist: 0.55, cl: 0, g: 'senja' }],
+  [18.6, { lapis: AWAN, tint: [0.62, 0.76, 1.16], sun: 0, sc: BULAN, fog: 0.0022, exp: 0.32, lamp: 1, night: 0.93, pju: 1, jen: 1, mist: 0.48, cl: 0, g: 'biru' }],
+  [19.3, { lapis: AWAN, tint: GM, L: 'malam', sun: 0.25, sc: BULAN, haze: HMG, fog: 0.002, exp: 0.21, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.4, cl: 0, g: 'malam' }],
   [22, { lapis: AWAN, tint: GM, L: 'malam', sun: 0.35, sc: BULAN, haze: HMG, fog: 0.002, exp: 0.2, lamp: 1, night: 1, pju: 1, jen: 1, mist: 0.4, cl: 0, g: 'malam' }],
 ];
 // rain is the cloudy table, darker and with thicker air
 const DERAS = MENDUNG.map(([h, r]) => { const n = r.night || 0; return [h, { ...r, sun: r.sun * 0.4, fog: 0.0044 - 0.0014 * n, exp: r.exp * (0.86 + 0.06 * n), lamp: Math.max(0.85, r.lamp), jen: Math.max(0.35, r.jen || 0), mist: 0.4, cl: 0, g: n > 0.5 ? r.g : 'hujan' }]; });
 // ---------- a row as plain numbers ---------- place of each value in the array
-const G = 0, AVG = NL * 3, FOG = AVG + 3, SC = FOG + 3, SUN = SC + 3, DEN = SUN + 1, EXP = DEN + 1, LN = EXP + 1, LAMP = LN + 1, NIGHT = LAMP + 1, PJU = NIGHT + 1, JEN = PJU + 1, MIST = JEN + 1, CL = MIST + 1, VS = CL + 1, WET = VS + 1, RAIN = WET + 1, WAR = RAIN + 1, CAK = WAR + 1, BLN = CAK + 1, GR = BLN + 1, N = GR + 8;
+const G = 0, AVG = NL * 3, FOG = AVG + 3, SC = FOG + 3, SUN = SC + 3, DEN = SUN + 1, EXP = DEN + 1, LN = EXP + 1, LAMP = LN + 1, NIGHT = LAMP + 1, PJU = NIGHT + 1, JEN = PJU + 1, MIST = JEN + 1, CL = MIST + 1, VS = CL + 1, WET = VS + 1, RAIN = WET + 1, WAR = RAIN + 1, CAK = WAR + 1, BLN = CAK + 1, GR = BLN + 1, N = GR + 15;
 const campur = (o, a, b, t) => { for (let i = 0; i < N; i++) o[i] = a[i] + (b[i] - a[i]) * t; return o; };
 // strength of one street lamp, p = how far the lamps have come on (0..1): each has its own moment, so they come on one after another
 export function pijar(i, p) { if (p >= 1) return 1; if (p <= 0) return 0; const a = (i.ta ??= Math.abs(Math.sin(i.p.x * 12.9898 + i.p.z * 78.233) * 43758.5453) % 1); return clamp((p * 1.12 - a) / 0.12, 0, 1); }
@@ -75,14 +83,14 @@ export class Waktu {
   // one row of a table as numbers; the sky layers are measured against their own brightness, so that a dark and a bright picture mix evenly
   baris(r) {
     const o = new Float64Array(N), I = this.langit.info, t = r.tint || PUTIH; let hz = [0, 0, 0], ln = 0;
-    for (const k in r.lapis) { const w = r.lapis[k], i = NAMA.indexOf(k), q = I[k]; ln += w * Math.log(q.L); for (let j = 0; j < 3; j++) { o[G + i * 3 + j] = (w * t[j]) / q.L; o[AVG + j] += w * t[j] * q.avg[j]; hz[j] += w * t[j] * q.hz[j] * 0.92; } }
+    for (const k in r.lapis) { const W = [r.lapis[k]].flat(), w = [0, 1, 2].map((j) => W[j] ?? W[0]), i = NAMA.indexOf(k), q = I[k]; ln += ((w[0] + w[1] + w[2]) / 3) * Math.log(q.L); for (let j = 0; j < 3; j++) { o[G + i * 3 + j] = (w[j] * t[j]) / q.L; o[AVG + j] += w[j] * t[j] * q.avg[j]; hz[j] += w[j] * t[j] * q.hz[j] * 0.92; } }
     const f = r.haze || hz, g = GRADE[r.g] || GRADE.mendung; for (let j = 0; j < 3; j++) { o[FOG + j] = f[j]; o[SC + j] = r.sc[j]; }
-    for (const [i, x] of [[SUN, r.sun], [DEN, r.fog], [EXP, r.exp], [LN, r.L ? Math.log(I[r.L].L) : ln], [LAMP, r.lamp], [NIGHT, r.night || 0], [PJU, r.pju || 0], [JEN, r.jen || 0], [MIST, r.mist ?? 1], [CL, r.cl], [VS, r.vs ?? 1], [WET, r.wet || 0], [RAIN, r.rain || 0], [WAR, r.war ?? Math.max(r.pju || 0, 0)], [BLN, this.langit.sh.malam]]) o[i] = x; [g.th, g.k, ...g.tint, g.sat, g.con, g.vig].forEach((x, i) => { o[GR + i] = x; }); return o;
+    for (const [i, x] of [[SUN, r.sun], [DEN, r.fog], [EXP, r.exp], [LN, r.L ? Math.log(I[r.L].L) : ln], [LAMP, r.lamp], [NIGHT, r.night || 0], [PJU, r.pju || 0], [JEN, r.jen || 0], [MIST, r.mist ?? 1], [CL, r.cl], [VS, r.vs ?? 1], [WET, r.wet || 0], [RAIN, r.rain || 0], [WAR, r.war ?? Math.max(r.pju || 0, 0)], [BLN, this.langit.sh.malam]]) o[i] = x; [g.th, g.k, ...g.tint, g.sat, g.con, g.vig, ...g.gelap, ...g.terang, g.batas].forEach((x, i) => { o[GR + i] = x; }); return o;
   }
   // the fixed skies of the menu, with exactly the numbers of WEATHER
   tetap(k) {
     const w = WEATHER[k], n = w.night ? 1 : 0, l = k === 'malam' || k === 'cerah' || k === 'senja' ? k : 'mendung';
-    return this.baris({ lapis: { [l]: 1 }, sun: w.sun, sc: w.sc || (k === 'senja' ? [1, 0.55, 0.3] : k === 'cerah' ? [1, 0.93, 0.8] : PUTIH), haze: w.haze, fog: w.fog, exp: w.exp, lamp: w.lamp, night: w.night, pju: n, jen: n, mist: w.mist ?? 1, cl: CLOUDS[k] || 0, vs: k === 'senja' ? 1.9 : 1, wet: w.wet, rain: w.rain || 0, war: w.night || w.mist ? 1 : 0, g: k });
+    return this.baris({ lapis: w.lapis || { [l]: 1 }, sun: w.sun, sc: w.sc || (k === 'senja' ? [1, 0.55, 0.3] : k === 'cerah' ? [1, 0.93, 0.8] : PUTIH), haze: w.haze, fog: w.fog, exp: w.exp, lamp: w.lamp, night: w.night, pju: n, jen: n, mist: w.mist ?? 1, cl: CLOUDS[k] || 0, vs: k === 'senja' ? 1.9 : 1, wet: w.wet, rain: w.rain || 0, war: w.night || w.mist ? 1 : 0, g: k });
   }
   async siap() { if (this.T) return; await this.langit.load(); const T = (L) => L.map(([h, r]) => [h, this.baris(r)]); this.T = [T(CERAH), T(MENDUNG), T(DERAS)]; }
   // k: a fixed sky, or 'jalan' for running time; detik: length of the blend, 0 = at once
@@ -126,8 +134,8 @@ export class Waktu {
     W.night = v[NIGHT]; W.lamp = v[LAMP]; W.wet = v[WET]; W.rain = v[RAIN]; W.pju = v[PJU]; W.jendela = v[JEN]; W.warung = v[WAR];
     night.value = 1.6 * (0.55 / E) * v[JEN]; w.lit?.(); if (w.bridge) w.bridge.emissiveIntensity = night.value * 0.35;
   }
-  // the picture finishing, blended like everything else
-  warna(pasca) { pasca.atur(this.v, GR); }
+  // the picture finishing, blended like everything else. dalam: the rider is in a tunnel
+  warna(pasca, dt, dalam) { pasca.atur(this.v, GR); pasca.mata(dt, dalam ? 1 - this.v[NIGHT] : 0); }
   // lamps of one vehicle: every driver switches on at an own moment around dusk, and off again a little later than that
   lampu(c, dt) {
     const L = this.W.lamp; if (this.F) return L; const g = (c.lj ??= 0.35 + 0.45 * Math.random()); if (c.ln === undefined) { c.ln = L > g; c.lk = c.ln ? 1 : 0; } else if (c.ln ? L < g - 0.08 : L > g + 0.03) c.ln = !c.ln; c.lk += ((c.ln ? 1 : 0) - c.lk) * Math.min(1, dt * 5); return 0.2 + (Math.max(0.9, L) - 0.2) * c.lk;
