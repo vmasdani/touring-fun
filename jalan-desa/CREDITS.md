@@ -86,6 +86,8 @@ The vehicle names and shapes are trademarks of their makers.
 - three.js, MIT licence. Barlow Condensed, SIL Open Font License.
 - Caveat (the handwriting in the travel book) by The Caveat Project Authors (Impallari Type), SIL Open Font License 1.1, no reserved font name: https://github.com/googlefonts/caveat. The Latin part of the font is in `assets/font/Caveat-latin.woff2`, with the licence beside it (`Caveat-OFL.txt`).
 
+- Site icon (`assets/ikon.svg`, `assets/ikon.png`): the motorcycle of Noto Emoji by Google, https://github.com/googlefonts/noto-emoji (`2D/svg/emoji_u1f3cd.svg`). Its readme puts the image resources under the Apache License 2.0 and the fonts under the SIL Open Font License 1.1. Changed: the bike is moved to the middle of the square, and the PNG has a green background.
+
 ## Engine sound
 
 - "Pulsar2.ogg" (Pulsar 180) by Ashish j29, Wikimedia Commons, CC BY 3.0. Cut into loops and pitch-corrected.
