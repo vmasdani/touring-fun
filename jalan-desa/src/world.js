@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { SECTIONS, FINISH, RIVER, SHOULDER, section, halfWidth, four, ground, pos, head, elev, curv, grade, rng, noise, smooth } from './road.js';
 import { VegList, loadVeg, vegU } from './veg.js';
-import { CLOUDS, aces, uCl, clouds, drift } from './awan.js';
+import { CLOUDS, aces, uCl, clouds, drift, hazeSun } from './awan.js';
 import { initProps, Props } from './props.js';
 
 const CH = 120, TEX = '../assets/textures/';
 export const ZEBRA = [330, 3040, 4520, 6860];
-export const shared = { uWet: { value: 0 }, uZeb: { value: ZEBRA }, uTime: vegU.uTime };
+export const shared = { uWet: { value: 0 }, uRain: { value: 0 }, uZeb: { value: ZEBRA }, uTime: vegU.uTime }; // uRain: how hard it rains right now (uWet stays after the rain)
 const loader = new THREE.TextureLoader();
 export async function tex(n, srgb = true) {
   const t = await loader.loadAsync(TEX + n + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -58,7 +58,7 @@ export class World {
     this.sunDir.set(Math.sin(want) * Math.cos(el), Math.sin(el), Math.cos(want) * Math.cos(el)).normalize();
     const sc = w.sc || key === 'senja' ? w.sc || [1, 0.55, 0.3] : key === 'cerah' ? [1, 0.93, 0.8] : [1, 1, 1]; this.sun.color.setRGB(...sc); this.sun.intensity = w.sun * L * 1.6;
     const fog = w.haze ? w.haze.map((v) => v * L) : hz.map((v) => (v / hn) * 0.92); /* haze: fixed fog colour, relative to the mean light of the sky */ this.skyInfo = { L, avg, hz: hz.map((v) => v / hn) }; this.scene.fog.color.setRGB(...fog); (this.fogS ||= new THREE.Color()).setRGB(...aces(fog, this.r.toneMappingExposure)); this.scene.fog.color.getRGB = (o, k) => this.fogS.getRGB(o, k); /* materials take the fog colour with getRGB and mix it in after tone mapping, so they must get it tone mapped; otherwise far land is brighter than the sky behind it. The colour itself stays as it is for others, such as smoke */ this.scene.fog.density = w.fog; vegU.uFogC.value.setRGB(...fog); { const c = this.fogS.getRGB({}, THREE.SRGBColorSpace); vegU.uFogS.value.set(c.r, c.g, c.b); } vegU.uFogD.value = w.fog;
-    vegU.uLight.value.setRGB(...avg.map((v, i) => v * 1.25 + this.sun.intensity * sc[i] * 0.22)); vegU.uSunC.value.setRGB(...sc.map((v) => v * this.sun.intensity * 0.22 * (key === 'senja' ? 1.9 : 1))); vegU.uAmb.value.setRGB(...avg.map((v) => v * 1.25)); vegU.uSun.value.copy(this.sunDir); uCl.value.z = CLOUDS[key] || 0; shared.uWet.value = w.wet; this.mt.uniforms.uK.value = w.mist ?? 1; this.mt.uniforms.uL.value.setRGB(...avg);
+    vegU.uLight.value.setRGB(...avg.map((v, i) => v * 1.25 + this.sun.intensity * sc[i] * 0.22)); vegU.uSunC.value.setRGB(...sc.map((v) => v * this.sun.intensity * 0.22 * (key === 'senja' ? 1.9 : 1))); vegU.uAmb.value.setRGB(...avg.map((v) => v * 1.25)); vegU.uSun.value.copy(this.sunDir); hazeSun(vegU.uHz.value, sc, this.sun.intensity, this.r.toneMappingExposure); uCl.value.z = CLOUDS[key] || 0; shared.uWet.value = w.wet; this.mt.uniforms.uK.value = w.mist ?? 1; this.mt.uniforms.uL.value.setRGB(...avg);
   }
   addMountains() {
     const W = 4096, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');

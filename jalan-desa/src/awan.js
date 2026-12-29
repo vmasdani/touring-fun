@@ -14,6 +14,14 @@ export const CLOUD = `uniform vec3 uCl; uniform sampler2D tN; float cN(vec2 p){ 
 export const HAZE = 'float haze(float dh){ float x=clamp(dh,-200.,500.)/260.; return abs(x)<.001?1.:(1.-exp(-x))/x; }';
 const C = THREE.ShaderChunk; C.fog_pars_vertex = C.fog_pars_vertex.replace('varying float vFogDepth;', 'varying float vFogDepth;\n\t' + HAZE);
 C.fog_vertex = C.fog_vertex.replace('- mvPosition.z', '- mvPosition.z * haze( dot( mvPosition.xyz, viewMatrix[ 1 ].xyz ) )'); // that dot product is the height above the camera
+// Haze on the side of the sun takes its colour: far land toward a low sun glows warm like the sky behind it. Away from the sun, and under a grey sky, nothing changes.
+// f: fog colour on the screen, k: cosine between the view ray and the sun, s: light of the sun (or moon) as the picture sees it (colour * strength * exposure).
+// Lit materials read the sun from the one directional light, so no material needs a new uniform; shaders of their own (plants, far mountains) get the same amount in vegU.uHz (hazeSun).
+export const SUNHAZE = 'vec3 sunHaze(vec3 f,float k,vec3 s){ float m=max(s.r,max(s.g,s.b)); k=max(k,0.); k*=k; k*=k; return f+min(m*.35,1.)*k*(s/max(m,.0001)*.2+f*.15); }';
+C.fog_pars_fragment += '\n' + SUNHAZE;
+C.fog_fragment = C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );', '#if NUM_DIR_LIGHTS > 0 && defined( TONE_MAPPING ) && ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) )\n\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, sunHaze( fogColor, dot( normalize( - vViewPosition ), directionalLights[ 0 ].direction ), directionalLights[ 0 ].color * toneMappingExposure ), fogFactor );\n\t#else\n\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );\n\t#endif');
+// the same for a shader of its own: o = (colour of the sun * amount, amount), from the colour c and the strength s of the sun and the exposure e. In the shader: rgb += fog * k^4 * (o.rgb * .2 + fog colour on the screen * o.a * .15)
+export function hazeSun(o, c, s, e) { const m = Math.max(c[0], c[1], c[2]) * s * e, a = Math.min(m * 0.35, 1), q = m > 1e-4 ? (a * s * e) / m : 0; return o.set(c[0] * q, c[1] * q, c[2] * q, a); }
 // the tone mapping of three.js (ACES filmic) for one colour, still linear
 export function aces(c, exposure) { const q = c.map((v) => (v * exposure) / 0.6), m = (M, v) => M.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]); return m([[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]], m([[0.59719, 0.35458, 0.04823], [0.076, 0.90834, 0.01566], [0.0284, 0.13383, 0.83777]], q).map((v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081))).map((v) => Math.min(1, Math.max(0, v))); }
 // Lamps that do not reach a pixel cost almost nothing: their light is not worked out. So the street lamps stay part of every shader, by day too, and dusk needs no new shaders.

@@ -549,6 +549,19 @@ Measured with `tools/cek_biaya.js` on the user's laptop (AMD Radeon integrated, 
 - The first level measured right after a teleport comes out 1 to 2 ms too slow: measure it last, or twice.
 - To compare fine detail of two versions, hold `vegU.uTime` and the drift of the clouds still in a wrapper round `pasca.render`, and take the picture with the browser's screenshot, which includes its stretching of the canvas. Judge from crops at full size; a picture scaled down hides all of it.
 
+### Found while adding haze on the side of the sun, lamp light on the road and rain rings
+
+- A shader chunk can read the sun without any new uniform: in lit materials `directionalLights[ 0 ].direction` is the direction to the one sun or moon in view space, and its `color` times `toneMappingExposure` is its strength as the picture sees it (about 3 on a clear day, 0.5 under cloud or by moonlight, 0 at 5:39 and 18:21). Guard such code with `NUM_DIR_LIGHTS > 0 && defined( TONE_MAPPING ) && ( defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG ) )`: unlit and own shaders include the chunk too and have neither the light nor `vViewPosition`.
+- Shaders of their own (plant cards, the far mountain ring) take the same haze from `vegU.uHz`, filled by `hazeSun()` of `awan.js` in `waktu.js`. The two strengths (0.2 and 0.15) stand in `SUNHAZE` of `awan.js`, in `veg.js` and in the mountain ring of `gunung/world.js`: change all three together. The far land of `lampung.js` and the dust of `sebar.js` do not have it.
+- `awan.js` and `pasca.js` both rewrite `fog_fragment`, and `pasca.js` looks for a line that begins with `#endif`: indent every directive added to that chunk with a tab.
+- In `hook()` of `../world.js` the text of `decl` stands before `NOISE`: a function declared there cannot call `h2` or `vn`. A change of the normal goes after `#include <normal_fragment_maps>`, in a wrapper round `onBeforeCompile` (`makeRoadMat`; `golf.js` copies that function from `roadMat()`).
+- `fleet.sorot(m, z, w, l, r, g, b, a)` lays a patch of lamp light on the road, in screen values (0.1 is clearly seen at night); `draw()` does it for every vehicle within 80 m whose lamps are on. It is drawn flat in the plane of the vehicle, so keep patches short: a long one leaves the road on a crest.
+- `traffic.fill` puts no vehicle within 45 m of the rider, so a sheet of `lembar_jam.py` with `mobil=` shows none nearby. `python tools/shot.py --port 8101 --place kelok --path "/?jam=21" --js @tools/cek_sorot.js` moves four to 13 to 48 m ahead and switches the rider's own lamp off (`G.padam`), which would outshine their light.
+- The rain rings are drawn only while it rains (`shared.uRain`), in the puddles and within 24 m; `shared.uWet` stays for hours after the rain and must not drive anything that moves.
+- Old and new back to back at `kelok`, 17:30, 1920 x 1080 (two runs each): `rendah` 18.8 and 19.0 against 19.8 and 19.8, `sedang` 22.4 and 21.3 against 20.8 and 22.9, `tinggi` 24.5 and 23.5 against 22.8 and 23.7 ms. Nothing above the 2 ms that two runs differ by.
+- `shot.py` waits for `window.__g` and so cannot open the first small game; its page is `/jalan-desa/index.html` on the dev server, opened with a few lines of Playwright.
+- A look at how another web game got its "photo" look (2026-12-30) found no photographs and no scans: noise textures, plants and a mountain ring rendered to pictures, one haze function for everything, a wet road and a colour grade. This game had all of that except the haze toward the sun.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { WEATHER, shared } from '../world.js';
 import { vegU } from '../veg.js';
-import { uCl, CLOUDS, aces } from '../awan.js';
+import { uCl, CLOUDS, aces, hazeSun } from '../awan.js';
 import { CITY0, siteAt } from './terrain.js';
 import { night } from './city.js';
 import { GRADE } from './pasca.js';
@@ -130,7 +130,7 @@ export class Waktu {
     A.G.forEach((g, i) => g.set(v[i * 3] * L, v[i * 3 + 1] * L, v[i * 3 + 2] * L, i === 3 ? v[BLN] : i === 4 ? A.sh.biru + (this.jam - 12) * 0.004 : A.sh[NAMA[i]])); A.u.uSun.value.copy(this.sun); A.u.uC.value.set(...c).multiplyScalar(v[CAK] * L * 1.7); A.u.uD.value.set(1.6, 0.22, 0.02).multiplyScalar(1 / E); A.u.uK.value = v[CAK]; /* the low sun's disc: the same orange on the screen whatever the exposure */ A.u.uB.value = mul(0.7, 1, v[9] * A.info.malam.L); A.segar();
     w.sunDir.copy(this.dir); w.sun.color.setRGB(...c); w.sun.intensity = I * sinar; const S = I * sinar;
     { const f = w.scene.fog, k = (w.fogS ||= new THREE.Color()); f.color.setRGB(...fog); k.setRGB(...aces(fog, E)); if (this.fogOK !== f) { this.fogOK = f; f.color.getRGB = (o, q) => k.getRGB(o, q); } f.density = v[DEN]; vegU.uFogC.value.setRGB(...fog); const q = k.getRGB(this.q ||= {}, THREE.SRGBColorSpace); vegU.uFogS.value.set(q.r, q.g, q.b); vegU.uFogD.value = v[DEN]; } // why the tone mapped colour: see setWeather in ../world.js
-    vegU.uLight.value.setRGB(...avg.map((x, i) => x * 1.25 + S * c[i] * 0.22)); vegU.uSunC.value.setRGB(...c).multiplyScalar(S * 0.22 * v[VS]); vegU.uAmb.value.setRGB(...avg).multiplyScalar(1.25); vegU.uSun.value.copy(this.dir); uCl.value.z = v[CL]; shared.uWet.value = v[WET]; w.mt.uniforms.uK.value = v[MIST]; w.mt.uniforms.uL.value.setRGB(...avg);
+    vegU.uLight.value.setRGB(...avg.map((x, i) => x * 1.25 + S * c[i] * 0.22)); vegU.uSunC.value.setRGB(...c).multiplyScalar(S * 0.22 * v[VS]); vegU.uAmb.value.setRGB(...avg).multiplyScalar(1.25); vegU.uSun.value.copy(this.dir); hazeSun(vegU.uHz.value, c, S, E); uCl.value.z = v[CL]; shared.uWet.value = v[WET]; shared.uRain.value = v[RAIN]; w.mt.uniforms.uK.value = v[MIST]; w.mt.uniforms.uL.value.setRGB(...avg);
     W.night = v[NIGHT]; W.lamp = v[LAMP]; W.wet = v[WET]; W.rain = v[RAIN]; W.pju = v[PJU]; W.jendela = v[JEN]; W.warung = v[WAR];
     night.value = 1.6 * (0.55 / E) * v[JEN]; w.lit?.(); if (w.bridge) w.bridge.emissiveIntensity = night.value * 0.35;
   }

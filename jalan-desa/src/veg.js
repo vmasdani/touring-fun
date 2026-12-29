@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CLOUD, HAZE, cloudU } from './awan.js';
 export const VEG = {};
-export const vegU = { uTime: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) }, uFogC: { value: new THREE.Color() }, uFogD: { value: 0.002 }, tAtlas: { value: null }, uFogM: { value: 0 }, uFogS: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uAmb: { value: new THREE.Color(1, 1, 1) }, uStep: { value: 0 }, ...cloudU }; // uStep: samples per pixel, and then the edge of a leaf takes only the steps they can show: the chip fills in what lies between with a pattern, and with 2 samples that is a row of dots along every leaf (0 = leave it to the chip). uFogM 1: fog mixed like the standard materials do, for far slopes covered with trees (uFogS: the fog colour as it is on the screen)
+export const vegU = { uTime: { value: 0 }, uLight: { value: new THREE.Color(1, 1, 1) }, uFogC: { value: new THREE.Color() }, uFogD: { value: 0.002 }, tAtlas: { value: null }, uFogM: { value: 0 }, uFogS: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uAmb: { value: new THREE.Color(1, 1, 1) }, uStep: { value: 0 }, uHz: { value: new THREE.Vector4() }, ...cloudU }; // uStep: samples per pixel, and then the edge of a leaf takes only the steps they can show: the chip fills in what lies between with a pattern, and with 2 samples that is a row of dots along every leaf (0 = leave it to the chip). uFogM 1: fog mixed like the standard materials do, for far slopes covered with trees (uFogS: the fog colour as it is on the screen)
 // Light on a card: it is shaded as if it were round. uSun direction to the sun, uSunC its share of the light, uAmb the share of the sky.
 // vS = the sun seen from the card (to its right, up, towards the camera), vB = how much light comes through the leaves when looking at the sun, 1 for tall plants, cloud shadow. vQ = place on the card and the phase of the lumps in the crown.
 export async function loadVeg(base) {
@@ -19,7 +19,7 @@ const mat = new THREE.ShaderMaterial({
     vUv = mix(iUV.xy, iUV.zw, vec2(position.x + .5, position.y)); vCol = iCol; vQ = vec4(position.x * 2., position.y, iPos.x * .7 + iPos.z * 1.3 + position.x * iSize.x * 1.5, position.y * iSize.y * 1.7);
     vS = vec3(dot(right, uSun), uSun.y, dot(vec3(to.x, 0., to.y), uSun)); vB = vec3(pow(max(dot(normalize(p - cameraPosition), uSun), 0.), 5.), smoothstep(.7, 3.5, iSize.y), cloudAt(iPos.xz));
     vec4 mv = viewMatrix * vec4(p, 1.); vDist = length(mv.xyz) * haze(p.y - cameraPosition.y); gl_Position = projectionMatrix * mv; }`,
-  fragmentShader: `uniform sampler2D tAtlas; uniform vec3 uSunC, uAmb, uFogC, uFogS; uniform float uFogD, uFogM, uStep; varying vec2 vUv; varying vec3 vCol; varying float vDist; varying vec4 vQ; varying vec3 vS; varying vec3 vB;
+  fragmentShader: `uniform sampler2D tAtlas; uniform vec3 uSunC, uAmb, uFogC, uFogS; uniform float uFogD, uFogM, uStep; uniform vec4 uHz; varying vec2 vUv; varying vec3 vCol; varying float vDist; varying vec4 vQ; varying vec3 vS; varying vec3 vB;
   void main(){ vec4 t = texture2D(tAtlas, vUv); vec2 q = vUv * vec2(4096., 2048.); float lod = max(0., .5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q)))));
     float a = t.a * (1. + lod * .42); a *= 1. - smoothstep(.95, .985, vQ.y) * clamp(lod - 1.5, 0., 1.); a = clamp((a - .42) / max(fwidth(a), .0001) + .5, 0., 1.); if (uStep > 0.) a = floor(a * uStep + .5) / uStep; if (a < .08) discard;
     vec3 n = normalize(vec3(vQ.x * 1.15 + .45 * sin(vQ.z), (vQ.y - .35) * 1.3 + .4 * sin(vQ.w + vQ.z * .6), .8)); float d = clamp(dot(n, vS) * .75 + .3, 0., 1.), b = mix(smoothstep(-.4, .5, vQ.y), smoothstep(-.1, .5, vQ.y), vB.y);
@@ -28,7 +28,7 @@ const mat = new THREE.ShaderMaterial({
     float f = 1. - exp(-uFogD * uFogD * vDist * vDist); gl_FragColor = vec4(mix(c, uFogC, f * (1. - uFogM)), a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogS, f * uFogM);
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, uFogS, f * uFogM) + f * vB.x * (uHz.rgb * .2 + uFogS * uHz.a * .15); // haze on the side of the sun (awan.js)
   }`,
 });
 const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
