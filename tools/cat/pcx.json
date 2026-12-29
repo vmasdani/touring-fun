@@ -1,0 +1,4 @@
+{
+  "pilih": "(B(2) & ~((y > 0.965) & (np.abs(x) < 0.17) & (z > 0.42)) & ~((np.abs(x) < 0.12) & (z < 0) & (y < 0.4))) | (B(9) & kotak(-0.3, 0.6, -0.6, 0.3, 0.8, -0.3))",
+  "catatan": "The blue material and the name on the tail (its letters are a light material of their own). Left out: the brown trim (inner shield, floor, seat), which is unpainted on the real scooter, lamps, screen, and blue scraps under the screen and at the engine."
+}

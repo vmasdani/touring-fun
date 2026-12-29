@@ -1,0 +1,4 @@
+{
+  "pilih": "K(0, 1, 10, 11, 16) & (t > 0.55) & ~((z < 0.47) & (z > 0.3) & (y > 0.6) & (y < 0.765)) & ~((z < -0.83) & ((t < 0.87) | (y < 0.8)) & (uv(0.548, 0.108, 0.59, 0.137) | uv(0.89, 0.445, 0.932, 0.475))) & ~((np.abs(x) < 0.13) & (y < 0.45) & (z < 0))",
+  "catatan": "White panels, spoiler and front fender, chosen by brightness inside the body parts. Left out: head and tail lamps with their reflectors, black floor and inner shield, seat, screen, exhaust, fork, and light scraps on the black glove box."
+}

@@ -1,24 +1,38 @@
 // Bike selection (screen #pilih), opened from the start menu: one bike stands large in the world, left and right step through all bikes, up and down (or the shoulder buttons) jump to the next kind.
 // The page never waits for a model: a bike is loaded only after the choice has rested for a moment, its silhouette stands there until then, and afterwards the files of the next one are fetched. Only "Pilih" stores the choice.
+// Below the bike three tabs change what it looks like: Warna (colour and finish of its paint), Modifikasi (parts of modif.js) and Bagasi (luggage, one choice for all bikes). A tab shows its rows in place of the bike's figures.
+// C or Y opens the tabs: the arrows then walk the rows and every choice shows on the bike at once; Esc or B leaves them again. "Kembali" puts back what was there when the screen opened.
 import { tulis, atribut, koma } from './bahasa.js';
 import { JENIS, URUT, jenis, siluet, namai } from './siluet.js';
+import { WARNA, LAPIS, KACA } from './modif.js';
 const $ = (id) => document.getElementById(id), JK = Object.keys(JENIS), DIAM = 220; // ms of rest before a model is loaded
 const garis = (v) => { const e = document.createElement('i'); e.style.setProperty('--v', v); return e; };
+const PAKAI = { 0: ['Tanpa'], 1: ['Pakai'] }, SUDUT = { warna: 0.95, modif: 0.5, bagasi: 2.45 }; // SUDUT: from where the camera looks at the bike for each tab (rad from straight ahead, toward its left)
 export class Pilih {
-  // g: { BIKES, G, opt, ada(k) model ready, muat(k) fetches the files, pasang(k, simpan) puts the bike in the world, show, select, tetangga (false: do not fetch the next one) }
+  // g: { BIKES, G, opt, ada(k) model ready, muat(k) fetches the files, pasang(k, simpan) puts the bike in the world, show, select, tetangga (false: do not fetch the next one),
+  //      modifOf(k) colour and parts of bike k, setModif(k, o) changes and stores them, cocok(k) which parts fit it, simpan() what the bikes and the luggage look like now, pulih(s) puts that back, pas() fits the parts again }
   constructor(g) {
-    this.g = g; this.on = false; this.k = null; this.siap = false; this.jam = 0;
+    this.g = g; this.on = false; this.k = null; this.siap = false; this.jam = 0; this.tab = null; this.akhir = 'warna'; this.a = SUDUT.warna;
     const V = Object.values(g.BIKES), maks = (f) => Math.max(...V.map(f)); this.skala = { top: maks((b) => b.top), acc: maks((b) => b.acc), flick: maks((b) => b.flick) };
-    $('pJenis').replaceChildren(...JK.map((j) => { const e = document.createElement('button'), s = document.createElement('span'); e.dataset.j = j; e.tabIndex = -1; tulis(s, JENIS[j][0]); atribut(e, 'title', JENIS[j][0]); e.append(siluet(j), s); e.onclick = () => { if (jenis(this.k) !== j) this.ke(JENIS[j][1][0]); g.select($('pOk')); }; return e; }));
-    $('pKiri').onclick = () => { this.langkah(-1, 0); g.select($('pOk')); }; $('pKanan').onclick = () => { this.langkah(1, 0); g.select($('pOk')); }; $('pOk').onclick = () => this.pilih(); $('pBatal').onclick = () => this.batal(); this.tombol();
+    $('pJenis').replaceChildren(...JK.map((j) => { const e = document.createElement('button'), s = document.createElement('span'); e.dataset.j = j; e.tabIndex = -1; tulis(s, JENIS[j][0]); atribut(e, 'title', JENIS[j][0]); e.append(siluet(j), s); e.onclick = () => { if (jenis(this.k) !== j) this.ke(JENIS[j][1][0]); this.rumah(); }; return e; }));
+    $('pKiri').onclick = () => { this.geser(-1); this.rumah(); }; $('pKanan').onclick = () => { this.geser(1); this.rumah(); }; $('pOk').onclick = () => this.pilih(); $('pBatal').onclick = () => this.batal(); this.tombol();
+    for (const e of $('pTab').querySelectorAll('button')) { const t = e.value; e.setAttribute('aria-pressed', false); e.onclick = (ev) => (this.tab === t && ev.detail ? this.selesai() : this.bukaTab(t)); /* a real click on the open tab closes it; A or Enter on it does not */ e.onpick = () => { if (this.tab && this.tab !== t) this.bukaTab(t); }; }
+    // a row of choices: every button sets one value, by a click and already when the arrows reach it
+    const baris = (id, L, key, buat) => $(id).replaceChildren(...Object.entries(L).map(([v, [n]]) => { const e = document.createElement('button'), val = key === 'warna' || key === 'lapis' || key === 'kaca' ? v : +v; e.dataset.k = v; buat ? buat(e, v, n) : tulis(e, n); e.onclick = e.onpick = () => this.atur(key, val); return e; }));
+    baris('pWarna', WARNA, 'warna', (e, v, n) => { atribut(e, 'title', n); if (WARNA[v][1]) { atribut(e, 'aria-label', n); e.style.setProperty('--c', WARNA[v][1]); } else tulis(e, n); });
+    baris('pLapis', LAPIS, 'lapis'); baris('pKaca', KACA, 'kaca'); baris('pGuard', PAKAI, 'guard'); baris('pTembak', PAKAI, 'tembak'); baris('pTank', PAKAI, 'tank');
   }
   // the button in the start menu: kind, name and what it does
   tombol() { const k = this.g.opt.bike, b = this.g.BIKES[k], e = $('motorGo'); namai($('motorN'), k, b.name); tulis($('motorJ'), JENIS[jenis(k)][0]); atribut(e, 'title', b.note); if (e.dataset.j !== jenis(k)) { e.dataset.j = jenis(k); e.querySelector('.slt')?.remove(); e.prepend(siluet(jenis(k))); } e.onclick = () => this.buka(); }
-  buka() { const { G, opt, show } = this.g; this.lama = this.k = opt.bike; this.on = true; G.state = 'pilih'; show('pilih'); this.lukis(); this.tunggu(!this.g.ada(this.k)); }
-  tutup() { const { G, show, select } = this.g; clearTimeout(this.jam); this.on = false; this.tombol(); G.state = 'menu'; show('menu'); select($('motorGo')); }
+  buka() { const { G, opt, show } = this.g; this.lama = this.k = opt.bike; this.awal = this.g.simpan(); this.on = true; G.state = 'pilih'; this.tutupTab(); show('pilih'); this.g.pas(); /* on a circuit the parts are off: here they show */ this.lukis(); this.tunggu(!this.g.ada(this.k)); }
+  tutup() { const { G, show, select } = this.g; clearTimeout(this.jam); this.on = false; this.tutupTab(); this.tombol(); G.state = 'menu'; show('menu'); this.g.pas(); select($('motorGo')); }
   pilih() { if (!this.on) return; const k = this.k; Promise.resolve(this.g.pasang(k, true)).catch(() => this.g.pasang(this.lama, true)).then(() => this.tombol()); this.tutup(); }
-  batal() { if (!this.on) return; if (this.g.opt.bike !== this.lama) this.g.pasang(this.lama, false); this.tutup(); }
-  langkah(dx, dy) { if (dx) this.ke(URUT[(URUT.indexOf(this.k) + dx + URUT.length) % URUT.length]); else if (dy) this.ke(JENIS[JK[(JK.indexOf(jenis(this.k)) + dy + JK.length) % JK.length]][1][0]); }
+  batal() { if (!this.on) return; this.g.pulih(this.awal); if (this.g.opt.bike !== this.lama) this.g.pasang(this.lama, false); this.tutup(); }
+  mundur() { if (this.tab) this.selesai(); else this.batal(); } // Esc and B: out of the tabs first, then out of the screen
+  rumah() { if (!this.tab) this.g.select($('pOk')); }
+  geser(dx) { this.ke(URUT[(URUT.indexOf(this.k) + dx + URUT.length) % URUT.length]); }
+  // arrows and D-pad. With no tab open: sideways the next bike, up and down the next kind. With a tab open the caller walks the buttons of the tabs itself (false).
+  langkah(dx, dy) { if (this.tab) return false; if (dx) this.geser(dx); else if (dy) this.ke(JENIS[JK[(JK.indexOf(jenis(this.k)) + dy + JK.length) % JK.length]][1][0]); return true; }
   ke(k) { this.k = k; this.lukis(); clearTimeout(this.jam); if (this.g.ada(k)) this.muat(k); else { this.tunggu(true); this.jam = setTimeout(() => this.muat(k), DIAM); } }
   async muat(k) {
     try { await this.g.muat(k); if (!this.on || this.k !== k) return; await this.g.pasang(k, false); if (!this.on || this.k !== k) return; this.tunggu(false); }
@@ -26,15 +40,34 @@ export class Pilih {
     this.jam = setTimeout(() => { const n = URUT[(URUT.indexOf(k) + 1) % URUT.length]; if (this.on && this.k === k && !this.g.ada(n)) Promise.resolve(this.g.muat(n)).catch(() => {}); }, 700);
   }
   tunggu(ya) { this.siap = !ya; $('pTunggu').hidden = !ya; if (!ya) return; tulis($('pTeks'), 'Memuat…'); const e = $('pTunggu'), j = jenis(this.k); if (e.dataset.j !== j) { e.dataset.j = j; e.querySelector('.slt')?.remove(); e.prepend(siluet(j)); } }
+  // ---- the tabs ----
+  ubah() { if (!this.on) return; if (this.tab) return this.selesai(); this.bukaTab(this.akhir); this.g.select($('pTab').querySelector('[aria-pressed=true]')); } // C or Y
+  bukaTab(t) { this.tab = this.akhir = t; const e = $('pilih'); e.classList.add('ubah'); e.dataset.t = t; for (const b of $('pTab').querySelectorAll('button')) b.setAttribute('aria-pressed', b.value === t); this.isi(); }
+  tutupTab() { this.tab = null; const e = $('pilih'); e.classList.remove('ubah'); delete e.dataset.t; for (const b of $('pTab').querySelectorAll('button')) b.setAttribute('aria-pressed', false); }
+  selesai() { this.tutupTab(); if (this.on) this.g.select($('pOk')); }
+  bahu(d) { if (!this.tab) return this.langkah(0, d); const T = Object.keys(SUDUT); this.bukaTab(T[(T.indexOf(this.tab) + d + T.length) % T.length]); this.g.select($('pTab').querySelector('[aria-pressed=true]')); } // LB, RB
+  // arrows and D-pad with a tab open: the button to go to from `el`. The tabs are the first row, every group of choices below is one more; up and down change the row and land on its choice, sideways walks the row.
+  arah(el, dx, dy) {
+    const lihat = (L) => [...L].filter((b) => b.offsetParent && !b.disabled), R = [lihat($('pTab').querySelectorAll('button')), ...[...$('pUbah').querySelectorAll(`.pU[data-t=${this.tab}] [role=group], .pU[data-t=${this.tab}] .seg`)].map((g) => lihat(g.children)).filter((L) => L.length)];
+    const i = R.findIndex((L) => L.includes(el)), kini = (L) => L.find((b) => b.getAttribute('aria-pressed') === 'true') || L[0]; if (i < 0) return kini(R[0]);
+    if (dx) { const L = R[i]; return L[Math.min(L.length - 1, Math.max(0, L.indexOf(el) + dx))]; } return kini(R[Math.min(R.length - 1, Math.max(0, i + dy))]);
+  }
+  atur(key, v) { const k = this.k; if (this.g.modifOf(k)[key] === v) return; this.g.setModif(k, { [key]: v }); this.isi(); }
+  // what the open tab shows for this bike: the choice made, and only the parts that fit it
+  isi() {
+    const k = this.k, m = this.g.modifOf(k), c = this.g.cocok(k), tekan = (id, v) => { for (const e of $(id).children) e.setAttribute('aria-pressed', e.dataset.k === String(v)); }, ada = (id, ya) => { $(id).hidden = !ya; $(id).previousElementSibling.hidden = !ya; };
+    tekan('pWarna', m.warna); tekan('pLapis', m.lapis); ada('pLapis', m.warna !== 'asli'); tekan('pKaca', m.kaca); tekan('pGuard', m.guard); tekan('pTembak', m.tembak); tekan('pTank', m.tank);
+    ada('pKaca', c.kaca); ada('pGuard', c.guard); ada('pTembak', c.tembak); ada('pTank', c.tank); $('pKosong').hidden = c.kaca || c.guard || c.tembak || c.tank;
+  }
   lukis() {
     const k = this.k, b = this.g.BIKES[k], j = jenis(k), L = JENIS[j][1], S = this.skala; namai($('pNama'), k, b.name); tulis($('pNote'), b.note); tulis($('pKel'), JENIS[j][0]); $('pUrut').textContent = `${L.indexOf(k) + 1}/${L.length}`; const o = $('pLogo'); if (o.dataset.j !== j) { o.dataset.j = j; o.replaceChildren(siluet(j)); }
     for (const e of $('pJenis').children) { const ini = e.dataset.j === j; e.setAttribute('aria-pressed', ini); if (ini) e.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     const angka = [['pTop', b.top / S.top, () => Math.round(b.top * 3.6) + ' km/h'], ['pAcc', b.acc / S.acc, () => koma(b.acc.toFixed(1)) + ' m/s\u00b2'], ['pLin', b.flick / S.flick, '']]; for (const [id, v, t] of angka) { const e = $(id); if (!e.firstChild) e.append(garis(v), document.createElement('b')); e.firstChild.style.setProperty('--v', v.toFixed(3)); tulis(e.lastChild, t); }
-    tulis($('pGigi'), b.cvt ? 'Otomatis' : ['{0} gigi', b.gears]);
+    tulis($('pGigi'), b.cvt ? 'Otomatis' : ['{0} gigi', b.gears]); if (this.tab) this.isi();
   }
-  // called for every picture while the screen is open: the bike alone, larger than in the start menu, above the text
+  // called for every picture while the screen is open: the bike alone, larger than in the start menu, above the text. An open tab turns the camera to the part of the bike it changes.
   kamera(camera, P, putar, tanah) {
-    const a = P.yaw + 0.95 + putar, r = 4, l = innerWidth / innerHeight; camera.fov = 2 * Math.atan(0.31 * Math.max(1, 1.45 / l)) * 180 / Math.PI;
+    this.a += ((SUDUT[this.tab] ?? SUDUT.warna) - this.a) * 0.07; const a = P.yaw + this.a + putar, r = 4, l = innerWidth / innerHeight; camera.fov = 2 * Math.atan(0.31 * Math.max(1, 1.45 / l)) * 180 / Math.PI;
     camera.position.set(P.x + Math.sin(a) * r, Math.max(P.y + 1.2, tanah(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r) + 0.7), P.z + Math.cos(a) * r); camera.lookAt(P.x, P.y + 0.3, P.z);
   }
 }

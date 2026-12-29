@@ -1,0 +1,4 @@
+{
+ "pilih": "(K(4) & ~(kotak(-0.05, 0.835, 0.11, 0.05, 0.9, 0.23) & (s < 0.4))) | K(7, 10, 13, 17, 18)",
+ "catatan": "Tank with its striped flanks, side covers and the red chain case, each a whole connected part. Left out: fuel cap, chrome fenders, frame, and the swingarm (parts 13, 17, 18), which is red on this model: add K(13, 17, 18) to give it the body colour as well. The swingarm and its pivot block (parts 13, 17, 18) are marked too: they are livery red on this model and would stay red beside a repainted chain case."
+}

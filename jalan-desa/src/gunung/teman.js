@@ -5,11 +5,11 @@ import { frameTime } from './net.js';
 const LATE = 250, AHEAD = 500, GONE = 5000, NEAR = 400, MOST = 8; // ms, ms, ms, metres, riders
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), diff = (a) => Math.atan2(Math.sin(a), Math.cos(a)), own = (o, k, d) => (typeof k === 'string' && Object.hasOwn(o, k) ? k : d);
 export class Teman {
-  // g: { net, bikes, helms, jackets, suits (tables whose keys may come in as a look), rival(bike), wear(kit, jacket), draw(kit, state, y, pitch, dt), lamps(kit, state) }; a kit is { b, r, c, u, k (bike), show(on) }, and here also who (the rider it stands for)
+  // g: { net, bikes, helms, jackets, suits (tables whose keys may come in as a look), rival(bike), wear(kit, jacket), cat(kit, word) paints the bike, draw(kit, state, y, pitch, dt), lamps(kit, state) }; a kit is { b, r, c, u, k (bike), show(on) }, and here also who (the rider it stands for)
   constructor(g) { this.g = g; this.kits = []; this.near = []; this.on = false; this.last = 0; }
 
   // look comes from another player's computer: only known words count
-  read(l) { const g = this.g; return { bike: own(g.bikes, l.b, 'r3'), helm: own(g.helms, l.h, 'putih'), jaket: own(g.jackets, l.j, 'pelindung'), suit: own(g.suits, l.s, 'merah') }; }
+  read(l) { const g = this.g; return { bike: own(g.bikes, l.b, 'r3'), helm: own(g.helms, l.h, 'putih'), jaket: own(g.jackets, l.j, 'pelindung'), suit: own(g.suits, l.s, 'merah'), cat: typeof l.c === 'string' ? l.c : '' /* the colour of the bike's paint, a word of modif.js kataCat */ }; }
 
   // works out where rider r is now (r.p and the pose); null when there is nothing to show
   place(r, now, dt) {
@@ -32,7 +32,7 @@ export class Teman {
     const now = frameTime(), dt = Math.min(0.1, (now - this.last) / 1000), L = this.near; this.last = now; /* its own time: the others ride on while this game is paused */ L.length = 0; for (const r of riders.values()) { if (r.seen !== r.look) { r.seen = r.look; r.as = this.read(r.look); } if (this.place(r, now, dt) && (r.far = Math.hypot(r.p.x - P.x, r.p.z - P.z)) < NEAR) L.push(r); }
     L.sort((a, b) => a.far - b.far); if (L.length > MOST) L.length = MOST; for (const k of this.kits) if (k.who && (!L.includes(k.who) || k.k !== k.who.as.bike)) this.free(k);
     for (const r of L) {
-      const f = this.kits.find((k) => k.who === r) || this.take(r); if (!f) continue; if (f.as !== r.as) { f.as = r.as; f.u.uHelm.value.set(this.g.helms[r.as.helm][1]); f.u.uSuit.value.set(this.g.suits[r.as.suit][1]); this.g.wear(f, r.as.jaket); }
+      const f = this.kits.find((k) => k.who === r) || this.take(r); if (!f) continue; if (f.as !== r.as) { f.as = r.as; f.u.uHelm.value.set(this.g.helms[r.as.helm][1]); f.u.uSuit.value.set(this.g.suits[r.as.suit][1]); this.g.wear(f, r.as.jaket); this.g.cat(f, r.as.cat); }
       const show = (r.p.x - cam.x) * F.x + (r.p.z - cam.z) * F.z > -25; f.show(show); if (show) { this.g.draw(f, r, r.p.y, r.pitch, dt); this.g.lamps(f, r); }
     }
   }

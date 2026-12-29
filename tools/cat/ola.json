@@ -1,0 +1,4 @@
+{
+  "pilih": "(rona(0.93, 0.04, 0.5, 0.35) & K(0, 4, 10)) | (K(0) & kotak(-0.07, 0.7, 0.5, 0.07, 0.8, 0.7) & (t > 0.1))",
+  "catatan": "All red panels, the top of the handlebar cover, the front fender and the maker's name on the shield. Left out: black lower half of the handlebar cover, floor mat, seat, side strips, lamps, the red rear reflector, turn signals."
+}

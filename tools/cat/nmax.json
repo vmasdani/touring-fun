@@ -1,0 +1,4 @@
+{
+  "pilih": "uv(0.667, 0, 1, 0.3334) & K(0, 7) & ((rona(0.93, 0.04, 0.35, 0.17) & ~((z < -0.74) & (s < 0.72))) | ((t > 0.42) & (s < 0.4) & ~((z < 0.45) & (y > 0.62) & (np.abs(x) < 0.19)) & ~((z < 0.05) & (y > 0.6)) & ~((z < 0.4) & (np.abs(x) < 0.1)) & ~((z > 0.67) & (y > 0.655) & (np.abs(x) < 0.17)))) & ~((nz < -0.6) & (z < -0.74))",
+  "catatan": "Red and silver panels and the front fender, chosen by the colour of the photograph (tile at the top right). Every surface of this model is there twice, back to back: the outer one carries the photograph, the inner one is plain grey and is not marked, because the game draws only front faces of this model (front: 1). The pictures of cat_motor.py draw the grey one on top. Left out: seat highlights, head and tail lamp, black lower cover and inner shield, handlebar cover (black plastic), grab rail, screen."
+}
