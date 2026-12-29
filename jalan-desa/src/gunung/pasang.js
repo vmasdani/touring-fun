@@ -16,4 +16,8 @@ export const bisa = () => !!minta;
 export function saatUbah(f) { ubah = f; } // f(true) when the game has just been installed
 export async function pasang() { const e = minta; if (!e) return false; minta = null; try { e.prompt(); return (await e.userChoice).outcome === 'accepted'; } catch { return false; } finally { ubah(); } }
 // only over https, or with ?pwa=1 for a test on the development server: there a kept copy would only be in the way
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || new URLSearchParams(location.search).has('pwa'))) navigator.serviceWorker.register(new URL('../sw.js', document.baseURI)).catch(() => { /* the game works without it */ });
+// The worker rules the game's folder. A host that serves the page without the last slash of that folder (/touring-fun) has the page outside it: there the scope is the page's own address, which the host must allow with the header Service-Worker-Allowed. A worker of this game with another scope is an older one and goes.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || new URLSearchParams(location.search).has('pwa'))) {
+  const map = new URL('..', document.baseURI), url = new URL('sw.js', map), scope = location.pathname + '/' === map.pathname ? location.pathname : map.pathname;
+  navigator.serviceWorker.register(url, { scope }).then(async (reg) => { for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope !== reg.scope && (r.active || r.waiting || r.installing)?.scriptURL === url.href) r.unregister(); }).catch(() => { /* the game works without it */ });
+}
