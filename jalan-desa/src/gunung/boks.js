@@ -2,9 +2,10 @@
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 // luggage on the tail: [name, colour of the box] or [name, null, kind of bag, tone], see tas.js; what hangs at the sides is a choice of its own, see samping.js
-export const BOXES = { tanpa: ['Tanpa', null], hitam: ['Boks hitam', 0x16181b], perak: ['Boks perak', 0xaab0b5], merah: ['Boks merah', 0x9c1414], ekor: ['Tas ekor', null, 'ekor'], dry: ['Dry bag oranye', null, 'dry', 'oranye'], dryh: ['Dry bag hitam', null, 'dry', 'hitam'], tur: ['Tas touring', null, 'tur'], turc: ['Touring + cover', null, 'tur', 'cover'] };
+export const BOXES = { tanpa: ['Tanpa', null], hitam: ['Boks hitam', 0x16181b], perak: ['Boks perak', 0xaab0b5], merah: ['Boks merah', 0x9c1414], ekor: ['Tas ekor', null, 'ekor', 'hitam'], dry: ['Dry bag oranye', null, 'dry', 'oranye'], dryh: ['Dry bag hitam', null, 'dry', 'hitam'], tur: ['Tas touring', null, 'tur', 'hitam'], turc: ['Touring + cover', null, 'tur', 'cover'] };
+for (const w of ['abu', 'army', 'cokelat', 'biru', 'merah']) { BOXES['ekor' + w] = ['Tas ekor ' + w, null, 'ekor', w]; BOXES['tur' + w] = ['Tas touring ' + w, null, 'tur', w]; } for (const w of ['kuning', 'merah', 'biru', 'hijau']) BOXES['dry' + w] = ['Dry bag ' + w, null, 'dry', w]; // the colours of the soft bags: tones of tas.js
 // menu: first the kind, then its variants: [key, short name]
-export const KINDS = { Tanpa: [['tanpa']], Boks: [['hitam', 'Hitam'], ['perak', 'Perak'], ['merah', 'Merah']], 'Tas ekor': [['ekor']], 'Dry bag': [['dry', 'Oranye'], ['dryh', 'Hitam']], Touring: [['tur', 'Polos'], ['turc', 'Pakai cover']] };
+export const KINDS = { Tanpa: [['tanpa']], Boks: [['hitam', 'Hitam'], ['perak', 'Perak'], ['merah', 'Merah']], 'Tas ekor': [['ekor', 'Hitam'], ['ekorabu', 'Abu'], ['ekorarmy', 'Army'], ['ekorcokelat', 'Cokelat'], ['ekorbiru', 'Biru'], ['ekormerah', 'Merah']], 'Dry bag': [['dry', 'Oranye'], ['dryh', 'Hitam'], ['drykuning', 'Kuning'], ['drymerah', 'Merah'], ['drybiru', 'Biru'], ['dryhijau', 'Hijau']], Touring: [['tur', 'Hitam'], ['turabu', 'Abu'], ['turarmy', 'Army'], ['turcokelat', 'Cokelat'], ['turbiru', 'Biru'], ['turmerah', 'Merah'], ['turc', 'Pakai cover']] };
 // surfaces drawn in code: a height picture turned into a normal map
 function relief(n, f, k) { const h = new Float32Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) h[y * n + x] = f(x, y); const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), m = g.createImageData(n, n), at = (x, y) => h[((y + n) % n) * n + ((x + n) % n)];
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = new THREE.Vector3((at(x - 1, y) - at(x + 1, y)) * k, (at(x, y + 1) - at(x, y - 1)) * k, 1).normalize(), i = (y * n + x) * 4; m.data[i] = v.x * 127 + 128; m.data[i + 1] = v.y * 127 + 128; m.data[i + 2] = v.z * 127 + 128; m.data[i + 3] = 255; } g.putImageData(m, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }
@@ -23,8 +24,8 @@ export function makeBox() {
   B(0.2, 0.022, 0.3, 0, 0.011, 0.02, black); for (const s of [-1, 1]) B(0.022, 0.022, 0.42, s * 0.085, 0.0, 0.08, metal);
   add(shell(0.4135, 0.3802, 0.262, 0.0028, 0.07, 0, 0.0008), groove); add(shell(0.4495, 0.4135, 0.1825, 0.0022, 0.075, 0, 0.0006), groove); // panel line around the lid and the gap above the rubber seal
   for (const s of [-1, 1]) { B(0.112, 0.052, 0.01, s * 0.125, 0.125, -0.196, black); B(0.03, 0.05, 0.02, s * 0.12, 0.17, 0.2, black); } add(new THREE.CylinderGeometry(0.009, 0.009, 0.01, 18).rotateX(Math.PI / 2).translate(0, 0.15, -0.213), metal); B(0.002, 0.009, 0.002, 0, 0.15, -0.2185, groove); // frames of the reflectors, hinges, lock
-  add(shell(0.42, 0.385, 0.022, 0.15, 0.07, -0.05), black); add(shell(0.446, 0.41, 0.176, 0.145, 0.075, 0.13), paint); // tub and lid
-  add(shell(0.45, 0.414, 0.166, 0.016, 0.075, 0, 0.004), black);
+  add(shell(0.42, 0.385, 0.022, 0.15, 0.07, -0.05), paint); add(shell(0.446, 0.41, 0.176, 0.145, 0.075, 0.13), paint); // tub and lid
+  add(shell(0.45, 0.414, 0.166, 0.016, 0.075, 0, 0.004), paint); // rim of the lid; the grooves above and below it are the seam
   for (const s of [-1, 1]) B(0.1, 0.04, 0.012, s * 0.125, 0.125, -0.2, red); B(0.07, 0.05, 0.014, 0, 0.15, -0.205, metal); B(0.24, 0.1, 0.05, 0, 0.21, 0.2, black); // reflectors, latch, back rest
   return G;
 }

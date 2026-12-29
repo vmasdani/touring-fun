@@ -163,6 +163,12 @@ Read the comment at the top of `landmarks.js`: a builder returns `{ g, solid, pe
 
 Only with a free licence, after reading its Sketchfab page. Convert vehicles with `tools/kendaraan.py`; every vehicle needs its `_WHEEL` attribute or the wheels stand still. Add the link to `jalan-desa/CREDITS.md`. Raw downloads stay in `downloads/`, which git ignores.
 
+Looking for a model:
+- Sketchfab answers without a login: `https://api.sketchfab.com/v3/search?type=models&downloadable=true&categories=cars-vehicles&q=<word>` (24 a page, follow `next`; without the category a word like `wave` drowns in other things), `.../v3/models/<uid>` (description, licence label, tags, uploader), `.../v3/models?user=<name>` (what else the uploader has) and `.../v3/comments?model=<uid>`. Read all four: a tag (`gta`, `mod`, `createdwithai`) or the uploader's other models often say what the description does not.
+- `python tools/lihat_sf.py --port 8101 --out D:/touring-fun/.work/shots <name>=<uid> [--kawat]` shows a model from six sides and lists its parts, materials and pictures, before anything is downloaded. One `Geometry` means a model in one piece: its wheels are not parts of their own.
+- A request to an outside site carries a plain browser name as its client, never this project's name.
+- Elsewhere (looked at on 2026-12-29 for an underbone of the Honda Wave kind): packs on itch.io mostly allow use in a game but not passing on the files, which a public repository does; CGTrader, TurboSquid, Hum3D and Free3D have no free licence; Printables (`https://api.printables.com/graphql/`, no login) has spare parts, not bikes; Blend Swap, OpenGameArt and Poly Pizza had no underbone. No hand-made one with a free licence was found anywhere: `revo` is an AI-made model (its page says so) and `mxking` a sport underbone.
+
 ## 6. Running, probing and testing
 
     node --import ./tools/offline/hook.mjs tools/offline/jalan.mjs            # all roads, no browser, a few seconds
@@ -466,6 +472,33 @@ Motion blur and the picture
 - `texture2D` inside a loop that not every pixel runs gives the warning X3595 on Windows; use `textureLod(t, uv, 0.)`.
 - `python tools/shot.py --port 8101 --place suramadu --path "/?grafik=rendah&pandang=2&kmh=150" --js @tools/cek_blur.js` takes a picture at a set speed. It removes the traffic: a bike set to 150 km/h runs into it, and a fallen bike has no blur.
 - With another agent's browser running, `frame ms` and `pasca.measure()` vary by 5 ms and more between runs. Compare two settings inside one probe, several times in turns, and take the middle value.
+
+### Found while adding the Revo and the MX King
+
+- The `susun` option of a `MODELS` entry in `tools/kendaraan.py` names a function that rebuilds the parts of one model before the usual steps; `lurus_revo` and `exciter` are the two examples. Nothing else in the tool changes for a difficult model.
+- A model made by an AI generator (`revo`) is one connected skin without parts, and its wheels are about 1 cm out of round: cut them out and build tyres, rims, hubs and spokes in code (`wheel=r'^roda'` then turns only those). Lamps, exhaust and instruments may be missing or without colour and are built the same way.
+- A model whose picture is only a chart of plain colours (`mxking`): split each part by the colour it points at and name the pieces `<part>_rrggbb`; the option `warna` then sets colour, roughness and metalness per piece, and the picture of the result is 1 kB.
+- Give the painted panels a roughness and metalness pair of their own during the conversion. The rule in `tools/cat/<key>.json` then selects them by `kasar` and `logam` in one line and survives a new conversion; part numbers (`B(n)`, `K(n)`) do not.
+- `thin()` runs as soon as the count of triangles is above `near`, and frays edges that were cut exactly. Set `near` just above the real count when the model is already small.
+- `kendaraan.py` writes the model without paint marks: run `python -P tools/cat_motor.py <key>` after every conversion.
+- `lengan.py` also writes `jk_coklat_<key>.bin`, `jk_kulit_<key>.bin` and `r_<key>.glb` when the source bike has them. The game loads none of them for a new bike: delete them. Its `--back` moves hands and feet with the body; add the same amount to the forward value of `--hand` and `--foot`.
+- To repeat the two fits: `python -P tools/lengan.py cb125 revo --up 0.02 --back 0.06 --hand 0.027 -0.059 0.057 --foot 0 -0.095 0.02` and `python -P tools/lengan.py pulsar mxking --scale 0.94 --up 0.012 --back 0.07 --hand 0.008 0.021 0.096 --foot 0.004 0.006 0.07`.
+- `HEAD` in `main.js` is the x and the height of the headlamp's glow: look at it from the front. A model with mirrors of its own needs no `MIRROR` entry. `dive` in `BIKES` also moves the top box forward.
+- `server/stats_page.js` has a list of bike names of its own (`var BIKES`); it shows the key for a bike that is not in it, and changes only with a deploy of the Worker.
+- `tools/cek_modif.js`: the first person view is right only as the single view or the first of the list. `tools/cek_pilih.js` returns the stored bike, which stays the old one until "Pilih" is pressed.
+- `sed -i` in Git Bash turns a CRLF file into LF. Edit with Python and `newline=''`.
+- Merging two agents that each add a bike: `tools/gabung.py` reports FAIL for every new line both sides put at the same place (a table row, a `MODELS` line, a function before `halus()`); those are placed by hand, each after the other agent's.
+
+### Found while adding colours to the hand guards and the luggage
+
+- The colour of a soft bag or a hand guard is set on the material, or in uniforms, when the part is fitted; no part is built again for a colour. `bags` in `main.js` is keyed by shape (`bentukTas`, `bentukSamping`), not by the stored key. A new colour is one entry in `KAIN` or `TERPAL` of `tas.js` plus its key in `BOXES` and `KINDS` (`boks.js`) or in `SIDES` (`samping.js`).
+- In `modif.js` a metalness of -1, -2 or -3 in the corner attribute `rm` means "take colour, roughness and metalness from `uGuardW` and `uGuardRM`": the merged mesh of the guards is shared by all colours. The field is `warnaGuard` in the stored `modif` of a bike; a save without it shows black.
+- Tail bags and side bags need materials of their own (`samping.js` clones those of `tas.js`). With a shared one the colour set last wins for both.
+- The picture grade makes cloth brighter and more saturated than its hex value. Choose such colours clearly darker and greyer, and judge them in the game.
+- Luggage and modifications are not part of the look that `rupa()` sends: other riders online see neither. A new key therefore never reaches an older player's game.
+- A `.seg` row with `white-space: nowrap` sets the smallest width of its grid column: six or seven choices push it off a phone screen unless the column is `minmax(0, 1fr)` and the row may wrap. Check 740 x 360 and 390 x 780 with the longest row open, in English too.
+- A row that hides through `.pU [hidden]` must get its `display` from a class. An id selector such as `#pWarna{display:flex}` outranks it and the row stays visible.
+- `tools/cek_modif.js` takes `warnaguard=`, `boks=` and `samping=`; lists make a grid with one bike or one bike per value.
 
 ## 9. Keeping this guide
 

@@ -8,11 +8,12 @@ import { soft, cord, fabric } from './tas.js';
 export const WARNA = { asli: ['Asli', null], hitam: ['Hitam', '#0d0e10'], putih: ['Putih', '#eef0ee'], perak: ['Perak', '#9aa1a6'], merah: ['Merah', '#b5120f'], oranye: ['Oranye', '#e8590c'], kuning: ['Kuning', '#f0b400'], hijau: ['Hijau', '#1d7a3a'], army: ['Hijau army', '#4b5a34'], biru: ['Biru', '#1446a8'], ungu: ['Ungu', '#5b2a8c'] };
 export const LAPIS = { kilap: ['Kilap', 0.26, 0.45], doff: ['Doff', 0.74, 0.08] }; // finish of the paint: name, roughness, metalness
 export const KACA = { tanpa: ['Tanpa'], bening: ['Bening'], gelap: ['Gelap'] }; // windshield
-export const DASAR = { warna: 'asli', lapis: 'kilap', kaca: 'tanpa', guard: 0, tembak: 0, tank: 0 };
+export const { asli: _asli, ...GUARD } = WARNA; // colours of the hand guards
+export const DASAR = { warna: 'asli', lapis: 'kilap', kaca: 'tanpa', guard: 0, warnaGuard: 'hitam', tembak: 0, tank: 0 };
 // which modifications fit bike k (jenis: its kind, see siluet.js): { kaca, guard, tembak, tank }. The sport bikes have a screen and their grips behind the fairing, the maxi scooters a large screen of their own; a tank bag needs a tank.
 export function cocok(k, jenis) { const tangki = ['harian', 'klasik', 'naked', 'fairing', 'trail'].includes(jenis); return { kaca: jenis !== 'fairing' && jenis !== 'maxi', guard: jenis !== 'fairing', tembak: true, tank: tangki }; }
 // a stored choice made whole and valid for bike k
-export function utuh(o, k, jenis) { const m = { ...DASAR, ...(o && typeof o === 'object' ? o : {}) }, c = cocok(k, jenis); if (!WARNA[m.warna]) m.warna = 'asli'; if (!LAPIS[m.lapis]) m.lapis = 'kilap'; if (!KACA[m.kaca] || !c.kaca) m.kaca = 'tanpa'; for (const q of ['guard', 'tembak', 'tank']) m[q] = m[q] && c[q] ? 1 : 0; return { warna: m.warna, lapis: m.lapis, kaca: m.kaca, guard: m.guard, tembak: m.tembak, tank: m.tank }; }
+export function utuh(o, k, jenis) { const m = { ...DASAR, ...(o && typeof o === 'object' ? o : {}) }, c = cocok(k, jenis); if (!WARNA[m.warna]) m.warna = 'asli'; if (!LAPIS[m.lapis]) m.lapis = 'kilap'; if (!KACA[m.kaca] || !c.kaca) m.kaca = 'tanpa'; if (!Object.hasOwn(GUARD, m.warnaGuard)) m.warnaGuard = 'hitam'; for (const q of ['guard', 'tembak', 'tank']) m[q] = m[q] && c[q] ? 1 : 0; return { warna: m.warna, lapis: m.lapis, kaca: m.kaca, guard: m.guard, warnaGuard: m.warnaGuard, tembak: m.tembak, tank: m.tank }; }
 // colour and finish as one short word for the look that online riders send each other, and back
 export const kataCat = (m) => (m.warna === 'asli' ? 'asli' : m.warna + (m.lapis === 'doff' ? '.d' : '')), bacaCat = (s) => { const [w, d] = String(s || '').split('.'); return { warna: WARNA[w] ? w : 'asli', lapis: d === 'd' ? 'doff' : 'kilap' }; };
 
@@ -25,6 +26,11 @@ const lembar = (color, opacity, rim) => { const m = new THREE.MeshStandardMateri
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTepi; uniform float uTepi;').replace('#include <opaque_fragment>', 'float kf=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.), ka=clamp(diffuseColor.a+uTepi*vTepi+.3*kf,0.,.96), ks=max(totalSpecular.r,max(totalSpecular.g,totalSpecular.b));\n#ifdef TONE_MAPPING\nks*=toneMappingExposure;\n#endif\nfloat kb=clamp(ka+(1.-ka)*min(ks,1.),.001,1.); outgoingLight=(totalDiffuse*ka+totalSpecular)/kb; diffuseColor.a=kb;\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'modif-kaca'; return m; };
 const kacaMat = { bening: lembar(0xe4edf1, 0.13, 0.75), gelap: lembar(0x14171a, 0.6, 0.3) };
 const HITAM = [0x0d0e10, 0.55, 0.1], PLASTIK = [0x17191c, 0.62, 0], BESI = [0xc9ced2, 0.2, 1], ARANG = [0x1d2023, 0.4, 0.7]; // colour, roughness, metalness
+
+// The shield of the hand guards has its colour in uniforms: a corner with a metalness of -1, -2 or -3 takes colour, roughness and metalness of the upper face, the lower face or the edge from there. So a colour needs no shape, material or draw call of its own.
+const PERISAI = [[0xffffff, 0.5, -1], [0xffffff, 0.5, -2], [0xffffff, 0.5, -3]], uGuard = { uGuardW: { value: [0, 1, 2].map(() => new THREE.Color()) }, uGuardRM: { value: [0, 1, 2].map(() => new THREE.Vector2()) } };
+{ const dasar = padat.onBeforeCompile; padat.onBeforeCompile = (s) => { dasar(s); Object.assign(s.uniforms, uGuard); s.vertexShader = s.vertexShader.replace('varying vec2 vRm;', 'varying vec2 vRm; uniform vec3 uGuardW[3]; uniform vec2 uGuardRM[3];').replace('vRm=rm;', 'vRm=rm; if(rm.y<-.5){ int gi=int(-rm.y-.5); vColor.rgb=uGuardW[gi]; vRm=uGuardRM[gi]; }'); }; }
+function warnaPerisai(w) { const c = GUARD[w][1], T = w === 'hitam' ? [PLASTIK, HITAM, ARANG] : [[c, 0.4, 0], [c, 0.46, 0, 0.88], [c, 0.4, 0, 0.7]]; T.forEach(([k, r, m, t = 1], i) => { uGuard.uGuardW.value[i].set(k).multiplyScalar(t); uGuard.uGuardRM.value[i].set(r, m); }); } // black keeps its three tones
 
 // ---------- building blocks ----------
 const V = (x, y, z) => new THREE.Vector3(x, y, z), jepit = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
@@ -61,6 +67,7 @@ const ukuran = {}; function ukur(k, u) {
 // kaca: [up, forward, lean in rad] of the sheet; tembak: [x, y] of the lamps where they stand on the bodywork and not on the fork (z is measured there); tank: [forward, length, height]
 const KOREKSI = {
   cub: { tembak: [0.16, 0.6] }, vino: { tembak: [0.15, 0.5] }, ola: { tembak: [0.16, 0.5] }, nmax: { tembak: [0.175, 0.55] }, pcx: { tembak: [0.17, 0.55] }, skywave: { tembak: [0.18, 0.5] }, siam: { tembak: [0.14, 0.52], kaca: [0.095, 0] }, kurir: { tembak: [0.205, 0.6] },
+  mxking: { tembak: [0.17, 0.56] },
   r15: { tank: [0, 0.2, 0.072] }, r3: { tank: [0, 0.2, 0.08] }, // a low bag: the chest comes down on it in the crouch
 };
 
@@ -68,7 +75,7 @@ const KOREKSI = {
 // Returns { parts: objects to add to the bike (in the bike's space, +z forward, +x left), lamps: [[x, y, z], ...] places of the extra lamps that shine }. Parts are kept, so a call with the same choice is cheap.
 const jadi = {}, kit = {}; export function makeMods(k, m, u) {
   const parts = [], lamps = [], L = [], bikin = (n, f) => (jadi[k + n] ||= f(k, u, ukur(k, u))); let s = null;
-  if (m.kaca !== 'tanpa') { s = bikin('kaca', kaca); L.push('kaca'); } if (m.guard) { bikin('guard', guard); L.push('guard'); } if (m.tembak) { lamps.push(...bikin('tembak', tembak).lamps); L.push('tembak'); }
+  if (m.kaca !== 'tanpa') { s = bikin('kaca', kaca); L.push('kaca'); } if (m.guard) { warnaPerisai(m.warnaGuard); bikin('guard', guard); L.push('guard'); } if (m.tembak) { lamps.push(...bikin('tembak', tembak).lamps); L.push('tembak'); }
   if (L.length) parts.push((kit[k + L] ||= jala(L.length > 1 ? mergeGeometries(L.map((n) => jadi[k + n].g)) : jadi[k + L[0]].g, padat))); // all solid parts in one mesh
   if (m.tank) parts.push((kit[k + 'tank'] ||= jala(bikin('tank', tank).g, kain))); if (s) parts.push((kit[k + m.kaca] ||= Object.assign(new THREE.Mesh(s.lembar, kacaMat[m.kaca]), { renderOrder: 2 })));
   return { parts, lamps };
@@ -102,9 +109,9 @@ function guard(k, u, U) {
   const ATAS = [[0, 0.012], [0.12, 0.03], [0.3, 0.047], [0.55, 0.054], [0.8, 0.042], [1, 0.012]], LIPAT = [[0, 0.002], [0.4, 0.016], [1, 0.0]], BAWAH = [[0, -0.014], [0.15, -0.032], [0.45, -0.05], [0.7, -0.046], [0.88, -0.03], [1, -0.012]]; // upper edge, crease and lower edge along the guard
   const pt = (i, y0, o) => { const p = K[i], a = K[Math.max(0, i - 1)], b = K[Math.min(N, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z); return V(p.x - ((b.z - a.z) / l) * o, y + y0, p.z + ((b.x - a.x) / l) * o); }, L = [];
   const pita = (rows, m, i0 = 0, i1 = N) => { const P = [], I = [], w = rows.length; for (let i = i0; i <= i1; i++) for (const f of rows) P.push(...pt(i, ...f(i / N)).toArray()); for (let i = 0; i < i1 - i0; i++) for (let j = 0; j + 1 < w; j++) { const a = i * w + j, b = a + w; I.push(a, a + 1, b, a + 1, b + 1, b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); L.push(cat(g, m)); }; // a band along the guard with its own shading, so that the creases stay sharp
-  const A = (t) => tepi(ATAS, t), C = (t) => tepi(LIPAT, t), B = (t) => tepi(BAWAH, t), e = 0.004, tebal = -0.0045;
-  pita([(t) => [A(t), -0.011], (t) => [lerp(A(t), C(t), 0.5), 0.0015], (t) => [C(t), 0.009]], PLASTIK); pita([(t) => [C(t), 0.009], (t) => [lerp(B(t), C(t), 0.45), 0.005], (t) => [B(t) + e, -0.006]], HITAM); pita([(t) => [B(t) + e, -0.006], (t) => [B(t), -0.0105], (t) => [B(t) + e, -0.0115]], ARANG); // upper face, lower face, lower lip
-  pita([(t) => [B(t) + e, -0.0115], (t) => [C(t), 0.009 + tebal], (t) => [lerp(A(t), C(t), 0.5), 0.0015 + tebal], (t) => [A(t) - 0.001, -0.011 + tebal]], HITAM); pita([(t) => [A(t) - 0.001, -0.011 + tebal], (t) => [A(t), -0.011]], ARANG); // inside and upper edge
+  const A = (t) => tepi(ATAS, t), C = (t) => tepi(LIPAT, t), B = (t) => tepi(BAWAH, t), e = 0.004, tebal = -0.0045, [ATASAN, BAWAHAN, PINGGIR] = PERISAI;
+  pita([(t) => [A(t), -0.011], (t) => [lerp(A(t), C(t), 0.5), 0.0015], (t) => [C(t), 0.009]], ATASAN); pita([(t) => [C(t), 0.009], (t) => [lerp(B(t), C(t), 0.45), 0.005], (t) => [B(t) + e, -0.006]], BAWAHAN); pita([(t) => [B(t) + e, -0.006], (t) => [B(t), -0.0105], (t) => [B(t) + e, -0.0115]], PINGGIR); // upper face, lower face, lower lip
+  pita([(t) => [B(t) + e, -0.0115], (t) => [C(t), 0.009 + tebal], (t) => [lerp(A(t), C(t), 0.5), 0.0015 + tebal], (t) => [A(t) - 0.001, -0.011 + tebal]], BAWAHAN); pita([(t) => [A(t) - 0.001, -0.011 + tebal], (t) => [A(t), -0.011]], PINGGIR); // inside and upper edge
   pita([(t) => [C(t) - 0.007, 0.0098], (t) => [C(t) - 0.0135, 0.0092]], [0xa4abb0, 0.4, 0], 3, 13); // a light line along the crease
   const bar = V(h.x0 - 0.02, h.y, h.z), dalam = K[1], luar = K[N]; // carried by a strip from the end of the bar round to a clamp inside the hand
   L.push(pipa([bar, V(h.x0 - 0.034, h.y, lerp(h.z, zl, 0.6)), V(dalam.x + 0.004, y, dalam.z - 0.004)], 0.006, ARANG, 8), arah(silinder(0.017, 0.02, ARANG, 12), V(1, 0, 0)).translate(bar.x, bar.y, bar.z), pipa([V(h.end - 0.004, h.y, h.z), V(ujung + 0.008, h.y, h.z + 0.008), V(luar.x - 0.003, y, luar.z)], 0.007, ARANG, 8), arah(silinder(0.013, 0.016, ARANG, 10), V(1, 0, 0)).translate(ujung, h.y, h.z));

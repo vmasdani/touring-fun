@@ -43,6 +43,8 @@ MODELS = {
     'p_siam': dict(dir='siam', moto=1, front='+z', length=1.8, susun='lurus_n4', tengah=1, polos=1, wheel=r'^roda', kisi=0.004, size=2048, tile=1024, halus=1, near=32000, far=0),
     'p_kurir': dict(dir='kurir', moto=1, front='-z', length=1.85, wheel='auto', kisi=0.004, size=512, halus=1, near=32000, far=0),  # no pictures in the file, only plain colours
     'p_bros': dict(dir='bros', moto=1, front='-z', length=2.05, wheel='auto', spokes=2, warna=[(r'^(Mirror|Chrome)$', (.52, .53, .55), .22, .6), (r'^FrontSuspension$', (.3, .3, .31), .45, .4), (r'^(Engine|ScratchedSteel)$', (.14, .14, .145), .55, .4), (r'^(BrakeDisk|Sprocket)$', (.4, .4, .41), .35, .6)], size=2048, tile=512, halus=1, near=32000, far=0),
+    'p_revo': dict(dir='revo', moto=1, front='+z', length=1.91, susun='lurus_revo', tengah=1, wheel=r'^roda', size=2048, tile=1792, near=36000, far=0),  # one skin: lurus_revo cuts the wheels out and builds them anew
+    'p_mxking': dict(dir='mxking', moto=1, front='-z', length=1.975, susun='exciter', level=1, wheel='auto', spokes=3, size=512, halus=1, near=32000, far=0, warna=[(r'_181818$|_000000$|_001800$', (.012, .0125, .014), .55, .1), (r'_f0', (.72, .006, .008), .3, .25), (r'^Plane\.001_181818', (.012, .0125, .014), .34, .2), (r'^Cube_', (.011, .011, .012), .85, 0), (r'^Torus\.0(01|21)_', (.012, .012, .0125), .95, 0), (r'^Torus\.0(02|05|06|20)_', (.72, .006, .008), .36, .25), (r'^Torus\.0(04|09|1[1-359])_|^Torus\.014__0$', (.05, .05, .053), .45, .5), (r'^Cylinder\.00[57]_', (.42, .42, .43), .32, .65), (r'^(Cylinder\.001_181818|Cube\.001_)', (.03, .03, .032), .5, .4), (r'^Cylinder\.0(13|01_48|02_)|^Cylinder_48|^(bolt|cilinder|material|cap|Braketube)', (.35, .35, .36), .35, .6), (r'^Plane\.007_', (.3, .3, .31), .45, .5), (r'^Cylinder\.011_', (.03, .03, .032), .5, .4), (r'^Caliper|^Cylinder_f0', (.6, .008, .008), .4, .3), (r'^Cube\.003_', (.012, .0125, .014), .5, .1), (r'^Plane\.017_f0', (.012, .016, .02), .08, 0), (r'^(lightglass|Material\.004)', (.8, .82, .84), .12, .1), (r'^(Material\.005|backlightglass|Plane\.0(15|22)_)', (.42, .004, .006), .15, .1), (r'^karet$', (.015, .015, .016), .9, 0)]),  # its picture is only a chart of colours: every part points at a few fields of it
 }
 
 def quat(q):
@@ -332,6 +334,94 @@ def lurus_n4(P, mats):
     q.update(V=np.vstack([q['V'][use], flip(q['V'][use], 0)]), N=np.vstack([q['N'][use], flip(q['N'][use], 1)]), UV=np.vstack([q['UV'][use]] * 2), F=np.vstack([inv, inv + len(use)]))  # the front tyre has no skin where the mudguard lay on it (top rear): the whole half is replaced by the lower front half, turned half round the axle
     a = out[2]['V'][:, 1].min(); b = out[3]['V'][:, 1].min(); t = np.arctan2(b - a, hub[2] - cr[2]); R = rot(X, t)  # both tyres on the ground
     for q in out: q['V'] = q['V'] @ R.T; q['N'] = q['N'] @ R.T
+    return out
+
+def exciter(P, mats):
+    """Only for the Yamaha Exciter 150 (MX King): its picture is a chart of plain colours, every part points at a few fields of it. Cuts each part by the colour of its triangles and gives every piece a material of its own,
+    called <part>_rrggbb (sRGB in steps of 24), so that no picture is needed and `warna` can name them. The file has no pegs for the rider: adds a pair, measured in metres for a length of 1.975."""
+    out = []; V = np.vstack([p['V'] for p in P]); k = 1.975 / np.ptp(V[:, 2]); mid = [0, V[:, 1].min(), (V[:, 2].min() + V[:, 2].max()) / 2]; new = lambda **m: (mats.append(dict(dict(image=None, mr=None, rough=.8, metal=0, blend=False), **m)), len(mats) - 1)[1]
+    for p in P:
+        m = mats[p['mat']]
+        if not m['image']: out.append(p); continue
+        a = np.asarray(Image.open(m['image']).convert('RGB')).astype(int); uv = p['UV'][p['F']].mean(1) % 1; u, inv = np.unique(a[(uv[:, 1] * a.shape[0]).astype(int), (uv[:, 0] * a.shape[1]).astype(int)] // 24 * 24, axis=0, return_inverse=True)
+        for i, c in enumerate(u): use, f = np.unique(p['F'][inv.ravel() == i], return_inverse=True); out.append(dict(p, V=p['V'][use], N=p['N'][use], UV=p['UV'][use], F=f.reshape(-1, 3), mat=new(name=p['name'].split('/')[-2] + '_%02x%02x%02x' % tuple(c), color=[float(v) for v in ((c + 6) / 255) ** 2.2] + [1])))
+    karet, besi = new(name='karet', color=[.015, .015, .016, 1]), new(name='bolt', color=[.35, .35, .36, 1]); g = np.linspace(0, 2 * np.pi, 11)[:-1]; ring = np.column_stack([np.zeros(10), np.cos(g), np.sin(g)])
+    for s in (1, -1):
+        for x0, x1, r, m in ((.1, .162, .008, besi), (.16, .245, .0145, karet)):  # stem and rubber
+            v = np.vstack([ring * r + [x, .281, -.03] for x in (x0, x1)]); n = np.vstack([ring, ring]); f = np.array([t for i in range(10) for j in [(i + 1) % 10] for t in ((i, 10 + i, j), (j, 10 + i, 10 + j))] + [(10, 10 + i + 1, 10 + i) for i in range(1, 9)]); f = f[:, ::-1]
+            v[:, 0] *= s; f = f if s > 0 else f[:, ::-1]; out.append(dict(V=v / k + mid, N=n, UV=np.zeros((20, 2)), F=f, mat=m, name='pijakan'))
+    return out
+
+def lurus_revo(P, mats):
+    """Only for the Revo (a Honda Wave made with an AI generator): its file is one closed skin, in which the wheels are grown together with the brake drums, the frame and the chain case, out of round by a centimetre and with broken spokes.
+    Its exhaust is missing and is added. Takes tyres, rims and spokes out by place and builds them anew, round, on the same axles (parts roda_depan and roda_belakang, which turn); drums, brake plates, fork and mudguards stay in the body. The tail lamp and the glass of the mirrors,
+    white in the picture, and the painted panels become parts of their own. The numbers were measured on the file (1.9 units long, y = 0 in the middle, nose at +z)."""
+    p = P[0]; V, F, UV = p['V'], p['F'], p['UV']; T = V[F]; cen = T.mean(1); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    a = np.asarray(Image.open(mats[p['mat']]['image']).convert('RGB')).astype(int); q = np.clip((UV[F].mean(1) * [a.shape[1], a.shape[0]]).astype(int), 0, [a.shape[1] - 1, a.shape[0] - 1]); terang = a[q[:, 1], q[:, 0]].mean(1)
+    def bahan(nama, warna, kasar, logam): mats.append(dict(name=nama, color=[*warna, 1], image=None, rough=kasar, metal=logam, blend=False, mr=None)); return len(mats) - 1
+    AS = [('roda_depan', -.33, .6685, .0315), ('roda_belakang', -.33, -.5495, .032)]; R = .272; buang = np.zeros(len(F), bool)  # axle y and z, half width of the drum
+    for _, y, z, _ in AS: r = np.hypot(T[:, :, 1] - y, T[:, :, 2] - z); X = np.abs(T[:, :, 0]); e = np.stack([np.linalg.norm(T[:, i] - T[:, (i + 1) % 3], axis=1) for i in range(3)], 1).max(1); buang |= ((X < np.where(r > .2, .0475 if z < 0 else .0375, .0345)) & (r > .0935) & (r < (.31 if z > 0 else .2875))).all(1) & ~((r.min(1) > .2755) & (cen[:, 1] > y) & (cen[:, 2] < z + .1)); buang |= (X < (.055 if z > 0 else .04)).all(1) & (r.max(1) > .0975) & (r.min(1) < .205) & (terang > (130 if z > 0 else 90)) & (np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) < .22 * e * e)  # the second: stumps of the spokes, long thin triangles
+    lampu = (np.abs(T[:, :, 0]) < .078).all(1) & (cen[:, 1] > .1) & (cen[:, 1] < .183) & (cen[:, 2] < -.74) & (n[:, 2] < 0) & (terang > 80) & ~((np.abs(cen[:, 0]) > .048) & (cen[:, 1] > .158)); kaca = (cen[:, 1] > .47) & (n[:, 2] < -.5) & (terang > 170); out = []
+    def bagian(nama, V, F, mat):  # a part with smooth normals of its own
+        V = np.array(V, float); F = np.array(F); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); N = np.zeros_like(V); [np.add.at(N, F[:, i], fn) for i in range(3)]; out.append(dict(V=V, N=N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12), UV=np.zeros((len(V), 2)), F=F, mat=mat, name=nama))
+    # the painted panels and the instrument get materials of their own (Cat, Meter): told apart point by point, by the picture and by outlines in metres; triangles over an edge are cut into four until they are about 2 cm long, and those along the edge itself
+    def dalam(P, u, v): P = np.array(P); q = np.roll(P, -1, 0); r = np.zeros(u.shape, bool); [np.logical_xor(r, ((a[1] > v) != (b[1] > v)) & (u < (b[0] - a[0]) * (v - a[1]) / (b[1] - a[1] + 1e-12) + a[0]), out=r) for a, b in zip(P, q)]; return r
+    def jenis(X, uv, n):  # 1 paint, 2 instrument, 0 the rest
+        x, y, z = np.abs(X[..., 0]), (X[..., 1] + .602) * 1.0053, X[..., 2] * 1.0053; q = np.clip((uv * [a.shape[1], a.shape[0]]).astype(int), 0, [a.shape[1] - 1, a.shape[0] - 1]); c = a[q[..., 1], q[..., 0]].mean(-1); w = c > 115
+        stang = (y > .9) & (z > .15) & (x < .245) & (y < 1.09) & ~((x > .15) & (y > 1.05)); lampu = (z > .3) & (n[..., 2] > .05) & ((x ** 2 / .0785 ** 2 + (y - .967) ** 2 / .052 ** 2 < 1) | dalam([(.119, 1.019), (.1, 1.031), (.06, 1.036), (-.01, 1.037), (-.01, .985), (.073, .985)], x, y) | dalam([(.192, .996), (.184, 1.002), (.12, .985), (.081, .957), (.083, .942), (.147, .939)], x, y))
+        dada = (y < .9) & (z > np.interp(y, [.19, .36, .42, .47, .5, .6, .66, .72, .85, .9], [.25, .15, .18, .255, .28, .318, .325, .325, .25, .2])) & np.where(y > .47, (z < .42) | (y > .508), (z < .42) & (x > .095)); kisi = (z > .36) & (y > .74) & (y < .87) & (x > .05)
+        zz = -z; ekor = (zz > .03) & (y > np.interp(zz, [.05, .2, .41, .45, .75, .78, .85], [.497, .497, .54, .54, .674, .694, .744])) & (y < np.interp(zz, [.05, .3, .56, .66, .73, .85], [.535, .695, .752, .768, .803, .835])) & ~((x < .062) & (y < .705)); gambar = dalam([(.16, .565), (.25, .612), (.42, .677), (.55, .708), (.63, .718), (.655, .68), (.45, .608), (.32, .567)], zz, y) & (x > .06); sein = dalam([(.718, .72), (.727, .741), (.758, .760), (.775, .760), (.803, .750), (.8, .742), (.776, .727), (.747, .690), (.728, .696)], zz, y) & (x > .04)
+        meter = stang & (x ** 4 / .098 ** 4 + (z - .268) ** 4 / .038 ** 4 < 1) & (n[..., 1] > .3) & (y > 1.0); return np.where(meter, 2, (stang & ~lampu | dada & (w | kisi) | ekor & (w | gambar) & ~sein) & (w | kisi | gambar)).astype(int)
+    m = ~(buang | lampu | kaca); q = [V[F[m]], p['N'][F[m]], UV[F[m]]]; hasil = []; B = np.array([(i / 6, j / 6, 1 - (i + j) / 6) for i in range(7) for j in range(7 - i)]); B = B * .94 + .02
+    for tahap in range(6):
+        nn = np.repeat(np.cross(q[0][:, 1] - q[0][:, 0], q[0][:, 2] - q[0][:, 0])[:, None], len(B), 1); nn /= np.maximum(np.linalg.norm(nn, axis=2, keepdims=True), 1e-12); J = jenis(np.einsum('kc,tcd->tkd', B, q[0]), np.einsum('kc,tcd->tkd', B, q[2]), nn); e = np.stack([np.linalg.norm(q[0][:, i] - q[0][:, (i + 1) % 3], axis=1) for i in range(3)], 1).max(1); bagi = (np.stack([(J == k).mean(1) for k in range(3)]).max(0) < .93) & (e > .022) & (tahap < 5)
+        hasil.append([x[~bagi] for x in q] + [np.array([np.bincount(j, minlength=3).argmax() for j in J[~bagi]], int)]); T4 = []
+        for x in q: x = x[bagi]; ab, bc, ca = (x[:, 0] + x[:, 1]) / 2, (x[:, 1] + x[:, 2]) / 2, (x[:, 2] + x[:, 0]) / 2; T4.append(np.concatenate([np.stack(t, 1) for t in ((x[:, 0], ab, ca), (ab, x[:, 1], bc), (ca, bc, x[:, 2]), (ab, bc, ca))]))
+        q = T4
+    bv, bn, bu, bj = (np.concatenate([h[i] for h in hasil if len(h[3])]) for i in range(4)); nn = np.cross(bv[:, 1] - bv[:, 0], bv[:, 2] - bv[:, 0]); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12); C = np.stack([jenis(bv[:, i] * .98 + bv.mean(1) * .02, bu[:, i] * .98 + bu.mean(1) * .02, nn) for i in range(3)], 1)
+    beda = np.where((C[:, 1] == C[:, 2]) & (C[:, 0] != C[:, 1]), 0, np.where((C[:, 0] == C[:, 2]) & (C[:, 1] != C[:, 0]), 1, np.where((C[:, 0] == C[:, 1]) & (C[:, 2] != C[:, 0]), 2, -1))); beda[np.stack([np.linalg.norm(bv[:, i] - bv[:, (i + 1) % 3], axis=1) for i in range(3)], 1).max(1) < .003] = -1; r = np.where(beda >= 0)[0]; o = np.stack([(beda[r] + i) % 3 for i in range(3)], 1); X, Y, Z = (np.take_along_axis(x[r], o[:, :, None], 1) for x in (bv, bn, bu)); k0, k1 = C[r, o[:, 0]], C[r, o[:, 1]]; t = []
+    for i in (1, 2):  # how far along the two edges from the odd corner its kind reaches
+        lo_, hi_ = np.zeros(len(r)), np.ones(len(r))
+        for _ in range(9): c = (lo_ + hi_) / 2; f = c[:, None]; sama = jenis(X[:, 0] * (1 - f) + X[:, i] * f, Z[:, 0] * (1 - f) + Z[:, i] * f, nn[r]) == k0; lo_ = np.where(sama, c, lo_); hi_ = np.where(sama, hi_, c)
+        t.append(lo_[:, None])
+    potong = lambda x: (lambda p, q: np.concatenate([np.stack([x[:, 0], p, q], 1), np.stack([p, x[:, 1], x[:, 2]], 1), np.stack([p, x[:, 2], q], 1)]))(x[:, 0] * (1 - t[0]) + x[:, 1] * t[0], x[:, 0] * (1 - t[1]) + x[:, 2] * t[1]); u = beda < 0; bv, bn, bu, bj = np.concatenate([bv[u], potong(X)]), np.concatenate([bn[u], potong(Y)]), np.concatenate([bu[u], potong(Z)]), np.concatenate([bj[u], k0, k1, k1]); print('revo: panels cut out,', len(bj), 'triangles of the body')
+    mats.append({**mats[p['mat']], 'name': 'Cat', 'color': [.82, .82, .83, 1], 'mr': None, 'rough': .3, 'metal': .05}); i_cat = len(mats) - 1
+    for nama, k, mat in (('badan', 0, p['mat']), ('cat', 1, i_cat), ('meter', 2, bahan('Meter', (.012, .013, .015), .15, 0))):
+        h = bj == k; W = np.hstack([bv[h].reshape(-1, 3), bn[h].reshape(-1, 3), bu[h].reshape(-1, 2)]); W, inv = np.unique(W.round(6), axis=0, return_inverse=True); out.append(dict(V=W[:, :3], N=W[:, 3:6], UV=W[:, 6:], F=inv.reshape(-1, 3), mat=mat, name=nama))
+    for nama, m, mat in ( ('lampu_belakang', lampu, bahan('Lampu', (.42, .012, .012), .18, 0)), ('kaca_spion', kaca, bahan('Kaca', (.55, .6, .64), .08, 1))):
+        use, inv = np.unique(F[m], return_inverse=True); out.append(dict(V=V[use], N=p['N'][use], UV=UV[use], F=inv.reshape(-1, 3), mat=mat, name=nama))
+    ban, alur, pelek, tromol, jari = bahan('Ban', (.014, .014, .015), .92, 0), bahan('Alur', (.004, .004, .004), .98, 0), bahan('Pelek', (.6, .61, .63), .3, .8), bahan('Tromol', (.42, .43, .45), .42, .6), bahan('Jari', (.62, .63, .65), .3, .7)
+    SISI = [(-.0300, .2270), (-.0325, .2360), (-.0340, .2460), (-.0330, .2560), (-.0290, .2635)]; TAPAK = [(-.0290, .2635), (-.0215, .2685), (-.0120, .2712), (-.0040, .2720), (.0040, .2720), (.0120, .2712), (.0215, .2685), (.0290, .2635)]; balik = lambda L: [(-x, r) for x, r in reversed(L)]
+    PELEK = [(-.0300, .2285), (-.0318, .2270), (-.0318, .2150), (-.0290, .2110), (-.0150, .2080), (-.0095, .2020), (.0095, .2020), (.0150, .2080), (.0290, .2110), (.0318, .2150), (.0318, .2270), (.0300, .2285)]  # the tyre stands on it; outline from -x to +x
+    for nama, y, z, w in AS:
+        def putar(L, seg, dalam=False, dr=None):  # a turned surface; dalam: seen from the axle
+            t = np.arange(seg) * 2 * np.pi / seg; V = [[x, y + (r - (dr[j][i] if dr is not None else 0)) * np.sin(b), z + (r - (dr[j][i] if dr is not None else 0)) * np.cos(b)] for i, b in enumerate(t) for j, (x, r) in enumerate(L)]; k = len(L); F = []
+            for i in range(seg):
+                for j in range(k - 1): a0, a1, b0, b1 = i * k + j, i * k + j + 1, (i + 1) % seg * k + j, (i + 1) % seg * k + j + 1; F += [[a0, b0, a1], [a1, b0, b1]] if dalam else [[a0, a1, b0], [a1, b1, b0]]
+            return V, F
+        for L in (SISI, balik(SISI)): bagian(nama, *putar(L, 80), ban)
+        seg = 80; geser = [2, 2, 1, 0, 0, 1, 2, 2]; dr = np.array([[.0032 if (i + g) % 4 == 0 and 0 < j < 7 else 0 for i in range(seg)] for j, g in enumerate(geser)]); V2, F2 = putar(TAPAK, seg, dr=dr); g = dr.T.ravel()[np.array(F2)] > 0; F2 = np.array(F2)
+        for m, mat in ((g.sum(1) < 2, ban), (g.sum(1) >= 2, alur)): use, inv = np.unique(F2[m], return_inverse=True); bagian(nama, np.array(V2)[use], inv.reshape(-1, 3), mat)  # tread: arrow shaped grooves, 3 mm deep and darker
+        bagian(nama, *putar(PELEK, 60, True), pelek); bagian(nama, *putar([(-w, .0880), (-w, .0955), (-w + .004, .0955), (-w + .006, .0915), (w - .006, .0915), (w - .004, .0955), (w, .0955), (w, .0880)], 36), tromol)  # rim, and a ring over the drum that carries the spokes
+        SV, SF = [], []
+        for i in range(36):  # wire spokes, crossed, as bars with three sides
+            s = 1 if i % 2 else -1; b = i * np.pi / 18; c = b + (.62 if i // 2 % 2 else -.62); e0, e1 = np.array([s * (w - .002), y + .0935 * np.sin(c), z + .0935 * np.cos(c)]), np.array([s * .005, y + .2035 * np.sin(b), z + .2035 * np.cos(b)]); ax = (e1 - e0) / np.linalg.norm(e1 - e0); u = np.cross(ax, [1., 0, 0]); u /= np.linalg.norm(u); v = np.cross(ax, u); ring = np.array([u * np.cos(g) + v * np.sin(g) for g in (0, 2.0944, 4.1888)]) * .0019; o = len(SV); SV += [*(e0 + ring), *(e1 + ring)]; SF += [t for g, h in ((0, 1), (1, 2), (2, 0)) for t in ([o + g, o + h, o + 3 + h], [o + g, o + 3 + h, o + 3 + g])]
+        bagian(nama, SV, SF, jari)
+    t = np.linspace(np.pi / 2, 3 * np.pi / 2, 13); O = [(-.33 + .097 * np.sin(b), -.5495 + .097 * np.cos(b)) for b in t] + [(-.4, -.3), (-.24, -.3)]; bagian('tutup_rantai', [(.0375, *q) for q in O], [[0, i, i + 1] for i in range(1, len(O) - 1)], bahan('Tutup', (.2, .2, .21), .6, .4))  # the inner side of the chain case went with the spokes that were grown into it
+    q = bv[bj == 2].reshape(-1, 3); q = q[np.abs(q[:, 0]) < .045]; c = np.linalg.lstsq(np.c_[q[:, 2], np.ones(len(q))], q[:, 1], rcond=None)[0]; z0 = .2665; naik = (q[:, 1] - c[0] * q[:, 2] - c[1]).max(); n0 = np.array([0, 1, -c[0]]) / np.hypot(1, c[0]); maju = np.array([0, -n0[2], n0[1]]); o = np.array([0, c[0] * z0 + c[1] + naik, z0])  # a dial with a needle on the panel, for the view of the rider
+    titik = lambda u, v, h: o + np.array([-u, 0, 0]) + v * maju + h * n0; ling = lambda r, h: [titik(r * np.sin(g), r * np.cos(g), h) for g in np.arange(28) * 2 * np.pi / 28]; sabuk = [t for i in range(28) for t in ([i, (i + 1) % 28, 28 + i], [(i + 1) % 28, 28 + (i + 1) % 28, 28 + i])]
+    bagian('muka_jam', ling(.0285, .0012) + [o + n0 * .0012], [[i, (i + 1) % 28, 28] for i in range(28)], bahan('Jam', (.03, .032, .036), .35, 0)); bagian('gelang_jam', ling(.0315, -.004) + ling(.0305, .002) + ling(.0282, .0012), sabuk + [[28 + i for i in t] for t in sabuk], bahan('Gelang', (.5, .51, .53), .25, .8)); garis_ = lambda g, r0, r1, w: [titik(r * np.sin(g) + s * w * np.cos(g), r * np.cos(g) - s * w * np.sin(g), .0018) for r, s in ((r0, -1), (r0, 1), (r1, 1), (r1, -1))]
+    G = np.radians(np.linspace(-130, 130, 9)); bagian('angka_jam', [p_ for g in G for p_ in garis_(g, .0205, .0262, .0008)], [[4 * i + a_, 4 * i + b_, 4 * i + c_] for i in range(9) for a_, b_, c_ in ((0, 2, 1), (0, 3, 2))], bahan('Angka', (.8, .8, .8), .6, 0)); bagian('jarum_jam', garis_(np.radians(-130), -.005, .021, .0009), [[0, 2, 1], [0, 3, 2]], bahan('Jarum', (.75, .03, .02), .5, 0))
+    def pipa(nama, L, mat, seg=12):  # a tube through points (x, y, z, radius); the file has no exhaust at all
+        L = np.array(L, float); V, F = [], []; d = np.gradient(L[:, :3], axis=0); d = np.array([q if np.linalg.norm(q) > 1e-9 else L[-1, :3] - L[0, :3] for q in d]); d[d[:, 2] > 0] *= -1; d /= np.linalg.norm(d, axis=1, keepdims=True)
+        for (x, y, z, r), t in zip(L, d): u = np.cross(t, [0, 1., 0]); u /= np.linalg.norm(u); v = np.cross(t, u); V += [np.array([x, y, z]) + r * (u * np.cos(b) + v * np.sin(b)) for b in np.arange(seg) * 2 * np.pi / seg]
+        for i in range(len(L) - 1):
+            for j in range(seg): a0, a1, b0, b1 = i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + j, (i + 1) * seg + (j + 1) % seg; F += [[a0, a1, b0], [a1, b1, b0]]
+        bagian(nama, V, F, mat)
+    hitam, krom = bahan('Knalpot', (.018, .018, .02), .5, .4), bahan('Krom', (.55, .56, .58), .25, .8)
+    pipa('pipa_knalpot', [(-.05, -.32, .15, .013), (-.088, -.375, .11, .013), (-.112, -.422, .03, .013), (-.12, -.437, -.08, .013), (-.124, -.435, -.2, .013), (-.134, -.41, -.3, .014), (-.146, -.382, -.375, .017)], krom)
+    M = lambda t, r: (-.146 - .018 * t, -.382 + .072 * t, -.375 - .425 * t, r); pipa('knalpot', [M(-.02, .012), M(0, .017), M(.1, .035), M(.16, .040), M(.17, .041), M(.94, .044)], hitam, 18)
+    pipa('tameng_knalpot', [M(.24, .0425), M(.25, .0465), M(.62, .0478), M(.63, .044)], krom, 18); pipa('ujung_knalpot', [M(.93, .0445), M(.935, .0462), M(.972, .0452), M(.99, .037), M(.99, .017), M(.96, .013)], krom, 18)
     return out
 
 def halus(L, crease=50):

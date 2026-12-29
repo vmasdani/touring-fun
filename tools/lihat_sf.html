@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>lihat_sf</title>
+<!-- Dev-only: a Sketchfab model from six sides, and what it is made of, without a download. Opened by tools/lihat_sf.py on the development server.
+     ?uid=<model id>  &kawat=1 draws the triangles' edges  &zoom=0.8 moves the camera (smaller is closer). The viewer comes from sketchfab.com: this page needs the network. -->
+<style>body{margin:0;background:#222}#g{display:grid;grid-template-columns:repeat(3,640px)}#g img{width:640px;height:400px;display:block}iframe{position:absolute;left:0;top:0;width:960px;height:600px;opacity:0.01;pointer-events:none}</style>
+<div id="g"></div><iframe id="f" allow="autoplay; fullscreen; xr-spatial-tracking"></iframe>
+<script src="https://static.sketchfab.com/api/sketchfab-viewer-1.12.1.js"></script>
+<script>
+const q = new URLSearchParams(location.search), P = (f) => new Promise((r, j) => f((e, v) => e ? j(e) : r(v))), tunggu = (s) => new Promise((r) => setTimeout(r, s * 1000));
+new Sketchfab(document.getElementById('f')).init(q.get('uid'), { autostart: 1, camera: 0, ui_stop: 0, ui_infos: 0, ui_controls: 0, ui_watermark: 0, preload: 1,
+  error: () => { window.__selesai = 'init error'; },
+  success: (api) => { api.start(); api.addEventListener('viewerready', async () => { try {
+    await tunggu(2); const R = {}, N = Object.values(await P((cb) => api.getNodeMap(cb))); R.simpul = N.length; R.jenis = {}; for (const n of N) R.jenis[n.type] = (R.jenis[n.type] || 0) + 1; // one Geometry = a model in one piece: its wheels are not parts of their own
+    R.nama = [...new Set(N.filter((n) => n.name).map((n) => n.type[0] + ':' + n.name))].slice(0, 80);
+    R.bahan = (await P((cb) => api.getMaterialList(cb))).map((m) => m.name + (m.channels && m.channels.AlbedoPBR && m.channels.AlbedoPBR.texture ? '*' : '')); // * = has a picture
+    R.gambar = (await P((cb) => api.getTextureList(cb))).map((t) => t.name + ' ' + (t.images && t.images.length ? Math.max(...t.images.map((i) => i.width)) : ''));
+    const c = await P((cb) => api.getCameraLookAt(cb)), t = c.target, r = Math.hypot(c.position[0] - t[0], c.position[1] - t[1], c.position[2] - t[2]) * (+q.get('zoom') || 0.8);
+    if (q.get('kawat')) await P((cb) => api.setWireframe(true, { color: '000000FF' }, cb));
+    for (const [a, h] of [[0, 0.12], [55, 0.2], [125, 0.2], [180, 0.12], [235, 0.25], [305, 0.25]]) { const s = a * Math.PI / 180; // the viewer's world has z up
+      await P((cb) => api.setCameraLookAt([t[0] + r * Math.sin(s) * Math.cos(h), t[1] - r * Math.cos(s) * Math.cos(h), t[2] + r * Math.sin(h)], t, 0, cb)); await tunggu(1.2);
+      const i = new Image(); i.src = await P((cb) => api.getScreenShot(960, 600, 'image/jpeg', cb)); document.getElementById('g').appendChild(i); }
+    window.__info = R; window.__selesai = 'ok'; } catch (e) { window.__selesai = 'error ' + e; } }); } });
+</script>

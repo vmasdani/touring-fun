@@ -1,0 +1,4 @@
+{
+ "pilih": "(np.abs(kasar - .3) < .01) & (np.abs(logam - .25) < .01) & (r > .5)",
+ "catatan": "Everything red on the body has a finish of its own in kendaraan.py (roughness .30, metalness .25): fairing sides and stripes, tail, front fender, chevrons, trim lines of the handlebar cowl. Left out: black panels, seat, lamps, engine, and the red accents that stay red under every colour: wheels, fork legs, brake calipers, levers. To give the wheels the body colour too: | ((np.abs(kasar - .36) < .01) & (np.abs(logam - .25) < .01) & (r > .5)) and \"roda\": true."
+}
