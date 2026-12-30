@@ -97,6 +97,8 @@ The vehicle names and shapes are trademarks of their makers.
 
 - "Pulsar2.ogg" (Pulsar 180) by Ashish j29, Wikimedia Commons, CC BY 3.0. Cut into loops and pitch-corrected.
 - "Engines - Startup, Idle & Rev" by dklon, OpenGameArt, CC BY-SA 3.0. One idle loop. `assets/sound/engine.wav` contains it, so that file is shared under CC BY-SA 3.0.
+- Two-stroke engine (`assets/sound/duatak.wav`, loops cut from the recording): "Suara Motor 2 Tak", uploaded by Roniofficial6619.Ty, https://tiengdong.com/id/id101577 . The site says that its sounds can be downloaded for free and used in projects; the page states no licence beyond that. Unduh efek suara gratis: https://TiengDong.com/id
+- Racing exhaust (`assets/sound/balap.wav`, loops cut from the recording): "motorbike hornet 600 onboard.clip 0005.N3.F.wav" by martian, https://freesound.org/people/martian/sounds/181161/ , CC0. Taken from https://pixabay.com/sound-effects/city-motorbike-hornet-600-onboardclip-0005n3f-59666/ , where the same clip is offered under the Pixabay Content License.
 
 ## Circuits and regions
 

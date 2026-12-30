@@ -665,6 +665,11 @@ Sound (`sound.js`)
 - `dekat` is already a name in `main.js`: run `node --check` before starting the browser, a duplicate name costs a full load timeout.
 - A Python replacement that turns `\n` into `\r\n` twice leaves `\r\r\n`. `node --check` does not notice; `git ls-files --eol` shows `w/-text`.
 - On a phone the keyboard covers the lower half of the screen and the page is not made smaller for it: a screen with a text field stands at the top (`body.touch #nama` in `index.html`).
+- Recorded engine loops (2026-12-30): a two-stroke bike (`tak: 2`, sound keys in `rekam`) plays `assets/sound/duatak.wav`, and a four-stroke with a racing exhaust plays `balap.wav`. Each set is fetched when such a bike is first shown with sound on (`muat()` in `sound.js`); until it arrives, and offline, the earlier synthetic voice plays. `audio.pakai` names the set in use (`''` is the standard one). The scripts that cut the loops from the recordings are not in the repository.
+- Loops cut from a recording of falling revs pulse at the loop rate, because the tone drifts inside the loop. Build each loop from its mean firing cycle plus the differences from cycle to cycle.
+- Matching a bass-heavy recording to another by dBA lets its peaks grow: also sweep slowly at full throttle and read the peak, not only the loudness table.
+- In a Playwright script `time.sleep` stops route handlers from running; use `page.wait_for_timeout`.
+- There is no ffmpeg on the user's machine: an MP3 is decoded with `decodeAudioData` in the headless browser.
 - A probe that returns an emoji or other non-ASCII text crashes `tools/shot.py` at its `print` (cp1252) before the picture is saved: set `PYTHONIOENCODING=utf-8`.
 - In a menu, left and right only reach a button whose centre is within 0.6 of a button height of the selected one. A button that stands alone in a corner (`#kopiGo`, `#bhs`) needs its own line in `move()` in `main.js`, in both directions.
 - The leaderboard rows are `[name, metres, bike]`. The game page and the Worker are deployed separately, so each must accept the other's older form: the game shows no bike when the third value is missing or not a key of `BIKES`.
