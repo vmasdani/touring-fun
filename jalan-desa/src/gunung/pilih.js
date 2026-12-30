@@ -4,16 +4,16 @@
 // C or Y opens the tabs: the arrows then walk the rows and every choice shows on the bike at once; Esc or B leaves them again. "Kembali" puts back what was there when the screen opened.
 import { tulis, atribut, koma } from './bahasa.js';
 import { JENIS, URUT, jenis, siluet, namai } from './siluet.js';
-import { WARNA, LAPIS, KACA, GUARD, VESPA } from './modif.js';
+import { WARNA, LAPIS, KACA, GUARD, KNALPOT, VESPA } from './modif.js';
 import { KINDS } from './boks.js';
 const $ = (id) => document.getElementById(id), JK = Object.keys(JENIS), DIAM = 220; // ms of rest before a model is loaded
 const garis = (v) => { const e = document.createElement('i'); e.style.setProperty('--v', v); return e; };
-const PAKAI = { 0: ['Tanpa'], 1: ['Pakai'] }, SUDUT = { warna: 0.95, modif: 0.5, bagasi: 2.45 }; // SUDUT: from where the camera looks at the bike for each tab (rad from straight ahead, toward its left)
+const PAKAI = { 0: ['Tanpa'], 1: ['Pakai'] }, SUDUT = { warna: 0.95, modif: 0.5, bagasi: 2.45 }, SUDUT_KNALPOT = -2.15; // SUDUT: from where the camera looks at the bike for each tab (rad from straight ahead, toward its left); the exhaust is at the right
 export class Pilih {
   // g: { BIKES, G, opt, ada(k) model ready, muat(k) fetches the files, pasang(k, simpan) puts the bike in the world, show, select, tetangga (false: do not fetch the next one),
   //      modifOf(k) colour and parts of bike k, setModif(k, o) changes and stores them, cocok(k) which parts fit it, simpan() what the bikes and the luggage look like now, pulih(s) puts that back, pas() fits the parts again }
   constructor(g) {
-    this.g = g; this.on = false; this.k = null; this.siap = false; this.jam = 0; this.tab = null; this.akhir = 'warna'; this.a = SUDUT.warna;
+    this.g = g; this.on = false; this.k = null; this.siap = false; this.jam = 0; this.tab = null; this.akhir = 'warna'; this.a = SUDUT.warna; this.y = 0.3;
     const V = Object.values(g.BIKES), maks = (f) => Math.max(...V.map(f)); this.skala = { top: maks((b) => b.top), acc: maks((b) => b.acc), flick: maks((b) => b.flick) };
     $('pJenis').replaceChildren(...JK.map((j) => { const e = document.createElement('button'), s = document.createElement('span'); e.dataset.j = j; e.tabIndex = -1; tulis(s, JENIS[j][0]); atribut(e, 'title', JENIS[j][0]); e.append(siluet(j), s); e.onclick = () => { if (jenis(this.k) !== j) this.ke(JENIS[j][1][0]); this.rumah(); }; return e; }));
     $('pKiri').onclick = () => { this.geser(-1); this.rumah(); }; $('pKanan').onclick = () => { this.geser(1); this.rumah(); }; $('pOk').onclick = () => this.pilih(); $('pBatal').onclick = () => this.batal(); this.tombol();
@@ -21,7 +21,7 @@ export class Pilih {
     // a row of choices: every button sets one value, by a click and already when the arrows reach it
     const baris = (id, L, key, buat) => $(id).replaceChildren(...Object.entries(L).map(([v, [n]]) => { const e = document.createElement('button'), val = isNaN(v) ? v : +v; e.dataset.k = v; buat ? buat(e, v, n) : tulis(e, n); e.onclick = e.onpick = () => this.atur(key, val); return e; }));
     baris('pWarna', WARNA, 'warna', (e, v, n) => { atribut(e, 'title', n); if (WARNA[v][1]) { atribut(e, 'aria-label', n); e.style.setProperty('--c', WARNA[v][1]); } else tulis(e, n); });
-    baris('pLapis', LAPIS, 'lapis'); baris('pKaca', KACA, 'kaca'); baris('pGuard', PAKAI, 'guard'); baris('pTembak', PAKAI, 'tembak'); baris('pTank', PAKAI, 'tank');
+    baris('pLapis', LAPIS, 'lapis'); baris('pKaca', KACA, 'kaca'); baris('pGuard', PAKAI, 'guard'); baris('pTembak', PAKAI, 'tembak'); baris('pTank', PAKAI, 'tank'); baris('pKnalpot', KNALPOT, 'knalpot');
     for (const [id, di] of [['pMuatB', 'boks'], ['pMuatS', 'samping']]) { const e = document.createElement('span'); e.id = id; e.hidden = true; e.style.color = 'var(--dim)'; $(di).parentElement.append(e); } // said in place of luggage that this bike cannot carry
     baris('pGuardW', GUARD, 'warnaGuard', (e, v, n) => { atribut(e, 'title', n); atribut(e, 'aria-label', n); e.style.setProperty('--c', GUARD[v][1]); });
   }
@@ -45,7 +45,7 @@ export class Pilih {
   tunggu(ya) { this.siap = !ya; $('pTunggu').hidden = !ya; if (!ya) return; tulis($('pTeks'), 'Memuat…'); const e = $('pTunggu'), j = jenis(this.k); if (e.dataset.j !== j) { e.dataset.j = j; e.querySelector('.slt')?.remove(); e.prepend(siluet(j)); } }
   // ---- the tabs ----
   ubah() { if (!this.on) return; if (this.tab) return this.selesai(); this.bukaTab(this.akhir); this.g.select($('pTab').querySelector('[aria-pressed=true]')); } // C or Y
-  bukaTab(t) { this.tab = this.akhir = t; const e = $('pilih'); e.classList.add('ubah'); e.dataset.t = t; for (const b of $('pTab').querySelectorAll('button')) b.setAttribute('aria-pressed', b.value === t); this.isi(); }
+  bukaTab(t) { this.tab = this.akhir = t; this.kanan = false; const e = $('pilih'); e.classList.add('ubah'); e.dataset.t = t; for (const b of $('pTab').querySelectorAll('button')) b.setAttribute('aria-pressed', b.value === t); this.isi(); }
   tutupTab() { this.tab = null; const e = $('pilih'); e.classList.remove('ubah'); delete e.dataset.t; for (const b of $('pTab').querySelectorAll('button')) b.setAttribute('aria-pressed', false); }
   selesai() { this.tutupTab(); if (this.on) this.g.select($('pOk')); }
   bahu(d) { if (!this.tab) return this.langkah(0, d); const T = Object.keys(SUDUT); this.bukaTab(T[(T.indexOf(this.tab) + d + T.length) % T.length]); this.g.select($('pTab').querySelector('[aria-pressed=true]')); } // LB, RB
@@ -55,12 +55,12 @@ export class Pilih {
     const i = R.findIndex((L) => L.includes(el)), kini = (L) => L.find((b) => b.getAttribute('aria-pressed') === 'true') || L[0]; if (i < 0) return kini(R[0]);
     if (dx) { const L = R[i]; return L[Math.min(L.length - 1, Math.max(0, L.indexOf(el) + dx))]; } return kini(R[Math.min(R.length - 1, Math.max(0, i + dy))]);
   }
-  atur(key, v) { const k = this.k; if (this.g.modifOf(k)[key] === v) return; this.g.setModif(k, { [key]: v }); this.isi(); }
+  atur(key, v) { const k = this.k; this.kanan = key === 'knalpot'; /* the camera goes round to the exhaust while its row is in use */ if (this.g.modifOf(k)[key] === v) return; this.g.setModif(k, { [key]: v }); this.isi(); }
   // what the open tab shows for this bike: the choice made, and only the parts that fit it
   isi() {
     const k = this.k, m = this.g.modifOf(k), c = this.g.cocok(k), tekan = (id, v) => { for (const e of $(id).children) e.setAttribute('aria-pressed', e.dataset.k === String(v)); }, ada = (id, ya) => { $(id).hidden = !ya; $(id).previousElementSibling.hidden = !ya; };
-    tekan('pWarna', m.warna); tekan('pLapis', m.lapis); ada('pLapis', m.warna !== 'asli'); tekan('pKaca', m.kaca); tekan('pGuard', m.guard); tekan('pTembak', m.tembak); tekan('pTank', m.tank);
-    ada('pKaca', c.kaca); ada('pGuard', c.guard); ada('pTembak', c.tembak); ada('pTank', c.tank); $('pKosong').hidden = c.kaca || c.guard || c.tembak || c.tank;
+    tekan('pWarna', m.warna); tekan('pLapis', m.lapis); ada('pLapis', m.warna !== 'asli'); tekan('pKaca', m.kaca); tekan('pGuard', m.guard); tekan('pTembak', m.tembak); tekan('pTank', m.tank); tekan('pKnalpot', m.knalpot); ada('pKnalpot', c.knalpot);
+    ada('pKaca', c.kaca); ada('pGuard', c.guard); ada('pTembak', c.tembak); ada('pTank', c.tank); $('pKosong').hidden = c.kaca || c.guard || c.tembak || c.tank || c.knalpot;
     tekan('pGuardW', m.warnaGuard); ada('pGuardW', c.guard && !!m.guard); tulis($('pTank').previousElementSibling, VESPA.includes(k) ? 'Rak depan' : 'Tank bag');
     const kotak = !c.boks && KINDS.Boks.some((v) => v[0] === this.g.opt.boks); $('pMuatB').hidden = !kotak; if (kotak) tulis($('pMuatB'), 'Boks tidak muat di motor ini'); $('boks2').hidden = kotak || !$('boks2').children.length; for (const e of $('boks').children) e.style.opacity = !c.boks && e.value === 'Boks' ? 0.5 : ''; // the choice is one for all bikes: it stays, and is only not carried here
     $('samping').hidden = !c.samping; $('samping2').hidden = !c.samping || !$('samping2').children.length; $('pMuatS').hidden = c.samping; if (!c.samping) tulis($('pMuatS'), 'Tidak muat di motor ini');
@@ -73,7 +73,7 @@ export class Pilih {
   }
   // called for every picture while the screen is open: the bike alone, larger than in the start menu, above the text. An open tab turns the camera to the part of the bike it changes.
   kamera(camera, P, putar, tanah) {
-    this.a += ((SUDUT[this.tab] ?? SUDUT.warna) - this.a) * 0.07; const a = P.yaw + this.a + putar, r = 4, l = innerWidth / innerHeight; camera.fov = 2 * Math.atan(0.31 * Math.max(1, 1.45 / l)) * 180 / Math.PI;
-    camera.position.set(P.x + Math.sin(a) * r, Math.max(P.y + 1.2, tanah(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r) + 0.7), P.z + Math.cos(a) * r); camera.lookAt(P.x, P.y + 0.3, P.z);
+    const pipa = this.tab === 'modif' && this.kanan, ke = pipa ? SUDUT_KNALPOT : SUDUT[this.tab] ?? SUDUT.warna, beda = ke - this.a; this.a += (beda - 2 * Math.PI * Math.round(beda / (2 * Math.PI))) * 0.07; /* the short way round */ const tuju = pipa ? 0.42 - (1 - ($('pJenis').getBoundingClientRect().bottom + $('pTab').getBoundingClientRect().top) / innerHeight) * 4.1 * 0.31 * Math.max(1, (1.45 * innerHeight) / innerWidth) : 0.3; this.y += (tuju - this.y) * 0.07; /* the exhaust sits low: on a phone the rows would cover it, so the middle of the free part of the screen looks at it */ const a = P.yaw + this.a + putar, r = 4, l = innerWidth / innerHeight; camera.fov = 2 * Math.atan(0.31 * Math.max(1, 1.45 / l)) * 180 / Math.PI;
+    camera.position.set(P.x + Math.sin(a) * r, Math.max(P.y + 1.2, tanah(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r) + 0.7), P.z + Math.cos(a) * r); camera.lookAt(P.x, P.y + this.y, P.z);
   }
 }

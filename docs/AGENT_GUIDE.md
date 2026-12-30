@@ -38,9 +38,9 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Jakarta and PIK | `kota.js`, `kota_data.js` (generated), `blok.js`, `ruko.js`, `rakit.js`, `simpang.js`, `simpul.js`, `jakarta.js`, `pik.js`, `arus.js`; land outside the height field (Pulau Golf, the mangrove): `pantai.js` (data and heights), `golf.js` (scenery) |
 | Time, sky, weather, light | `waktu.js`, `langit.js`, `rain.js`, `tapak.js`, `pasca.js`, `rinci.js`, `../awan.js` |
 | Traffic, people, vehicles | `traffic.js`, `people.js`, `../fleet.js` (model loading, instancing, lamps) |
-| Sound | `sound.js` (engine), `suasana.js` (sounds of the place), `musik.js` (YouTube; the player is in the page unseen, the rider sees a bar with the running title), `../audio.js` |
+| Sound | `sound.js` (engine, with the two-stroke voice for a bike with `tak: 2` and the racing exhaust; horn; `rivals()` race opponents; `lewat()` passing traffic, fed by `sekitar()` in `main.js`), `suasana.js` (sounds of the place), `musik.js` (YouTube; the player is in the page unseen, the rider sees a bar with the running title), `../audio.js` |
 | Modes | `race.js`, `foto.js`, `bantu.js` (auto steer), `net.js` and `teman.js` (online) |
-| Rider extras | luggage on the tail: `boks.js` (choices, menu table, top box) and `tas.js` (soft bags), option `boks`; at the sides: `samping.js` (panniers and rack), option `samping`; both fitted by `fitBox` in `main.js`. Paint colour, windshield, hand guards, extra lamps, tank bag: `modif.js` (the choices, `cocok()` = what fits which bike, `makeMods()` builds the parts in code), option `modif` with one entry per bike, fitted by `fitMods` and coloured by `catMaterial` in `main.js`. All of these are chosen in the bike selection, `pilih.js` (tabs Warna, Modifikasi, Bagasi) |
+| Rider extras | luggage on the tail: `boks.js` (choices, menu table, top box) and `tas.js` (soft bags), option `boks`; at the sides: `samping.js` (panniers and rack), option `samping`; both fitted by `fitBox` in `main.js`. Paint colour, windshield, hand guards, extra lamps, tank bag, racing exhaust (`DUDUK`: one row per bike): `modif.js` (the choices, `cocok()` = what fits which bike, `makeMods()` builds the parts in code), option `modif` with one entry per bike, fitted by `fitMods` and coloured by `catMaterial` in `main.js`. All of these are chosen in the bike selection, `pilih.js` (tabs Warna, Modifikasi, Bagasi) |
 | Texts and languages | `bahasa.js` (dictionary `KAMUS` keyed by the Indonesian text, `t()`, `tulis()`, `simpul()`, `atribut()`), `tombol.js` (button prompts), `kontrol.js` (controls page `#kontrol`) |
 | Phone | touch sticks and full screen at the end of `main.js`; `gyro.js` (leaning by tilting the phone, `setGyro` in `main.js`) |
 | Number plates | `../plat.js` (`PLAT`: one row per bike), drawn by `pelat()` in `main.js` and as one instanced mesh in `../fleet.js` |
@@ -627,6 +627,44 @@ Measured with `tools/cek_biaya.js` on the user's laptop (AMD Radeon integrated, 
 - `sed -i` in Git Bash removes the CRLF line endings of a file. So does a Python script that inserts `\n` into a CRLF file: write `\r\n` there.
 - A town in `towns` shapes the road of its region: taking one out changes the road hash, giving it another name does not. When the lake got its own region, the places Puncak Lawang and Kelok 44, the bend boards and the paragliders were taken out of Sumatera Barat (the user's decision), and its village at the lake was renamed, not removed. A place can be taken out of `places` without changing the road; take its line in `lihat`, its stop in the region file and its texts in `bahasa.js` with it.
 - `curl -o /dev/null` fails under `MSYS_NO_PATHCONV=1` (the path is not translated), and a chain of commands joined with `&&` then stops without a word.
+
+### Found while building the XSR 155 from photographs (2026-12-30)
+
+- A bike without a free model can be built in code from two or three photographs (right side, front three-quarter, rear three-quarter): `tools/xsr.py` is the example. Lay a grid in metres over the side photo (scale from the wheelbase) and type the outlines; widths come from the slanted photos. It takes only small parts whole from a donor (`p_naked.glb`: levers, switches, grips, sprocket, caliper, tank cap) and saves with `save()` of `kendaraan.py`. Rebuild: `python -P tools/xsr.py`, then `python -P tools/cat_motor.py xsr`; two runs give identical files.
+- Fit the camera of a slanted photo with `scipy` `least_squares` from about ten known points (bar ends, lamp, tyre contacts). The leftover errors show which part is misplaced.
+- A small z-buffer preview in numpy draws a bike in about 2 s: most shape work needs no browser. Compare with the photo on one sheet, photo left and game right.
+- Take donor parts whole, by `komp`. A cut by a box in space leaves black splinters that show in first person.
+- `front: 1` in the scene extras makes the game draw front faces only: closed parts can be oriented by the sign of their volume, open rings (tyre walls) need a rule of their own.
+- End turned outlines at radius 1e-9, not 0.0005, and drop triangles without area: this saves hundreds.
+- `tail` in `BIKES` places the glow of the tail lamp and also the soft bag. With a lamp far behind the seat, set `tail` to the lamp and `rak` for the bag.
+- A glossy dial face (roughness 0.22) turns white under the sky; 0.6 stays readable.
+- `cek_modif.js` has no view from the front right or the rear left, and `boks=` and `samping=` take keys (`boks=hitam&samping=kain`): `boks=1` throws in `ragam`. In `cek_pilih.js`, left and right change the bike, up and down the kind.
+- There is no list of files for offline play: `sw.js` keeps files as they are loaded. A new bike needs no entry there.
+- A rider fitted from `naked`: `python -P tools/lengan.py naked xsr --up -0.004 --back 0.07 --hand 0.036 -0.03 0.05 --foot 0 -0.023 0.103`, then delete `jk_coklat_xsr.bin` and `jk_kulit_xsr.bin`.
+- When the main folder moved on during a job, `git apply` refuses the whole patch for one long line: apply with `--exclude=<file>` and place that line by hand (`var BIKES` in `server/stats_page.js`).
+
+### Found while adding the racing exhaust, the two-stroke voice and the sound of traffic (2026-12-30)
+
+The exhaust (`modif.js`)
+- The stored choice is `knalpot` (`standar` or `racing`) in the `modif` of each bike. A bike offers it only when it has a row in `DUDUK`: a new bike needs one, and until then its Modifikasi tab shows no Knalpot row.
+- A row of `DUDUK` holds the link pipe, the clamp, the can and its hanger, and `potong`: points `[x, y, z, limit]`. The connected part of the bike nearest to a point loses its triangles that lie wholly behind `z = limit`; wheel triangles (`_wheel` above 0) are never dropped. A box or cylinder in space takes bolts, brake parts and pieces of the swingarm with it. `potong` works by position: check it again after a new conversion of the model.
+- `tanpaKnalpot(k, g)` returns a second geometry that shares the corner buffers and has its own index. The loaded geometry is never changed: race opponents and online riders draw the same buffers, and `makeMods` measures the whole bike (`utuhnya` in `fitMods`).
+- After removing a silencer look for bolts of its heat shield left floating (Pulsar and R15 had them), and at the rider's right heel (R15: 13 mm).
+- The exhaust stays on at the circuits, where `fitMods` switches the other parts off. `racing` in `main.js` is set there before anything else and goes to `audio.update` in the bike object.
+- `tools/cat_motor.py` can be imported (`Motor(k)`): its connected parts name a stock silencer exactly. `cek_modif.js` takes `knalpot=racing`, `condong=maks` (the bike's own `maxLean`) and the views `pipa`, `pipa2` to `pipa7`; with `condong` the bike moves between pictures, so the backgrounds differ.
+- Lean check: for the lowest outer point of the can, y / |x| divided by tan(`maxLean`) must be above 1. On NMax, PCX and Skywave the stock header pipe is already below that.
+- In the bike selection the lower half of the bike is behind the rows on a phone: a part low on the bike needs the camera aimed lower (the Knalpot row turns it to the right rear).
+- The helper scripts of this job are not in git: `.work/alat/knalpot` (`uji.py` draws bike, rider and exhaust without a browser and prints clearances and lean, `biji.py` makes the `potong` points, `jepret.py` puts the hanger bolt on the nearest surface; they hold the paths of the worktree they were written in).
+
+Sound (`sound.js`)
+- `shot.py` starts the game muted, so `audio.ctx` does not exist. In a probe: `opt.mute = false`, `audio.setVolume(0.6)`, `audio.start()`, `await audio.ready`, `audio.wake()`. `?motor=` is read only by `cek_modif.js`; elsewhere use `await __g.setBike(k)`.
+- Sound can be rendered faster than real time and measured: replace `window.AudioContext` by a function that returns an `OfflineAudioContext` and call `update()` 60 times a second through `suspend()` and `resume()` (`.work/alat/suara/alat.py`, not in git). With `Math.random` seeded two versions can be compared sample by sample; discard the first render of a page, because loading the modules uses up random numbers.
+- The `rpm` values in `engine.json` are those of a single-cylinder four-stroke (firing = rpm / 120). A two-stroke needs about twice the `pitch`, a four-cylinder car about four times.
+- The engine runs `eng -> gate -> rongga -> master`; both added nodes are neutral on a standard four-stroke. `cincin` in `BIKES` is a factor on the ring frequency of a two-stroke. If its idle pops too much, lower the factors in `pukul` and `goyang`.
+- Traffic has a pool of four voices of its own (`this.jalur`), made on first use; `rivals([])`, called every frame outside a race, does not touch it. A voice stays with its vehicle and fades for 0.45 s before it moves on. Its loudness is `this.lalin.gain`. Count the live ones in a probe with `audio.jalur.filter((v) => v.o && !v.sisa).length`.
+- `dekat` is already a name in `main.js`: run `node --check` before starting the browser, a duplicate name costs a full load timeout.
+- A Python replacement that turns `\n` into `\r\n` twice leaves `\r\r\n`. `node --check` does not notice; `git ls-files --eol` shows `w/-text`.
+- On a phone the keyboard covers the lower half of the screen and the page is not made smaller for it: a screen with a text field stands at the top (`body.touch #nama` in `index.html`).
 
 ## 9. Keeping this guide
 

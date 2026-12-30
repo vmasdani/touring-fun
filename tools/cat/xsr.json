@@ -1,0 +1,1 @@
+{"pilih": "(np.abs(kasar - 0.4) < 0.004) & (np.abs(logam - 0.45) < 0.004)", "catatan": "the painted sides of the tank: CAT in tools/xsr.py gives them roughness 0.4 and metalness 0.45, nothing else has that pair. All other panels of this bike are black plastic, the strip along the top of the tank too"}

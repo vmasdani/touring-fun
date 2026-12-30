@@ -32,7 +32,7 @@ import { perangkat, terpasang, LANGKAH, bisa, pasang, saatUbah } from './pasang.
 import { Buku } from './buku.js';
 import { Pilih } from './pilih.js';
 import { jenis } from './siluet.js';
-import { WARNA, LAPIS, utuh, cocok, makeMods, kataCat, bacaCat } from './modif.js';
+import { WARNA, LAPIS, utuh, cocok, makeMods, tanpaKnalpot, kataCat, bacaCat } from './modif.js';
 import { Waktu, pijar } from './waktu.js';
 import { DW, DH, drawWorld, pick, TITIK } from './dunia.js';
 import { RUAS, warnaPeta } from './pantai.js';
@@ -51,7 +51,7 @@ export const BIKES = {
   cb: { name: 'Honda CB300R', note: 'Neo retro satu silinder', dive: 1.6, top: 38, acc: 6.6, flick: 4.7, maxLean: 0.9, gears: 6, l: 1.96, tail: [0.9, -0.76], pitch: 0.94, calm: 0, tone: 1.05, body: 5 },
   mt: { name: 'Yamaha MT-15', note: 'Bodi MT-07', dive: 1.6, top: 39, acc: 7.0, flick: 4.8, maxLean: 0.91, gears: 6, l: 1.98, tail: [0.92, -0.86], pitch: 1.1, calm: 0.55, tone: 0.9, body: 1.5, thin: 65, vol: 0.9 },
   naked: { name: 'Neo Retro 900', note: 'Tiga silinder, lampu bulat', dive: 1.6, top: 38, acc: 6.4, flick: 4.5, maxLean: 0.9, gears: 6, l: 2.0, tail: [0.84, -0.74], pitch: 0.84, calm: 0, tone: 1.2, body: 6, vol: 1.05 },
-  rxk: { name: 'Yamaha RX-King', note: 'Dua tak, enteng', top: 38, acc: 6.8, flick: 4.6, maxLean: 0.8, gears: 5, l: 1.97, tail: [0.68, -0.93], pitch: 1.45, calm: 0.35, tone: 1, body: 0, thin: 85, vol: 0.85 },
+  rxk: { name: 'Yamaha RX-King', note: 'Dua tak, enteng', tak: 2, top: 38, acc: 6.8, flick: 4.6, maxLean: 0.8, gears: 5, l: 1.97, tail: [0.68, -0.93], pitch: 1.75, calm: 0.3, tone: 1.05, body: -2, thin: 110, vol: 0.76, cincin: 1 },
   r15: { name: 'Yamaha R15', note: 'Sport 155 cc', dive: 1.6, top: 41, acc: 7.0, flick: 4.5, maxLean: 0.93, gears: 6, l: 1.99, tail: [0.87, -0.76], pitch: 1.12, calm: 0.55, tone: 0.92, body: 1.5, thin: 65, vol: 0.9 },
   r3: { name: 'Yamaha YZF-R3', note: 'Rebah paling dalam', dive: 1.6, top: 46, acc: 7.8, flick: 4.3, maxLean: 0.93, gears: 6, l: 2.05, tail: [0.9, -0.88], pitch: 1.02, calm: 0.15, tone: 1.05, body: 3.5 },
   pcx: { name: 'Honda PCX 160', note: 'Skuter besar, halus dan irit', top: 33.5, acc: 5.1, flick: 4.2, maxLean: 0.76, cvt: true, l: 1.94, tail: [0.77, -0.87], pitch: 1.12, calm: 0.9, tone: 0.68, body: 0, thin: 80, vol: 0.76 },
@@ -61,8 +61,9 @@ export const BIKES = {
   siam: { name: 'Listrik 2', note: 'Skuter listrik kecil, paling gesit', top: 22, acc: 5.2, flick: 5.6, maxLean: 0.68, cvt: true, l: 1.8, tail: [0.43, -0.89], rak: -0.75, pitch: 1.85, calm: 1, tone: 0.48, body: -3, thin: 140, vol: 0.36 },
   kurir: { name: 'Listrik 3', note: 'Skuter listrik pengantar paket', top: 19, acc: 4.6, flick: 5.0, maxLean: 0.66, cvt: true, l: 1.84, tail: [0.65, -0.89], pitch: 1.6, calm: 1, tone: 0.46, body: -3, thin: 130, vol: 0.36 },
   mxking: { name: 'Yamaha MX King 150', note: 'Bebek sport 150 cc', top: 34, acc: 5.7, flick: 5.0, maxLean: 0.84, gears: 5, l: 1.97, tail: [0.85, -0.81], pitch: 1.16, calm: 0.6, tone: 0.84, body: 0.5, thin: 80, vol: 0.85 },
-  ss180: { name: 'Vespa SS180', note: 'Skuter dua tak klasik, paling kencang di kelasnya', top: 29.2, acc: 4.9, flick: 5.2, maxLean: 0.72, gears: 4, l: 1.8, tail: [0.49, -0.875], jok: [0.795, -0.3, -0.72, 0], rakBoks: [0.69, -0.89], tunduk: 0.05, pitch: 1.5, calm: 0.4, tone: 0.9, body: -1, thin: 100, vol: 0.8 },
-  sprint: { name: 'Vespa Sprint', note: 'Vespa 70-an dengan ban serep di belakang', top: 25, acc: 4.0, flick: 5.0, maxLean: 0.7, gears: 4, l: 1.82, tail: [0.54, -0.85], jok: [0.845, -0.27, -0.655, 0.1], tunduk: 0.145, pitch: 1.4, calm: 0.45, tone: 0.82, body: -1.5, thin: 105, vol: 0.78 },
+  ss180: { name: 'Vespa SS180', note: 'Skuter dua tak klasik, paling kencang di kelasnya', tak: 2, top: 29.2, acc: 4.9, flick: 5.2, maxLean: 0.72, gears: 4, l: 1.8, tail: [0.49, -0.875], jok: [0.795, -0.3, -0.72, 0], rakBoks: [0.69, -0.89], tunduk: 0.05, pitch: 1.55, calm: 0.5, tone: 0.8, body: -1, thin: 100, vol: 0.7, cincin: 0.86 },
+  sprint: { name: 'Vespa Sprint', note: 'Vespa 70-an dengan ban serep di belakang', tak: 2, top: 25, acc: 4.0, flick: 5.0, maxLean: 0.7, gears: 4, l: 1.82, tail: [0.54, -0.85], jok: [0.845, -0.27, -0.655, 0.1], tunduk: 0.145, pitch: 1.48, calm: 0.6, tone: 0.72, body: -1, thin: 95, vol: 0.7, cincin: 0.8 },
+  xsr: { name: 'Yamaha XSR 155', note: 'Neo retro 155 cc, lampu bulat', dive: 1.6, top: 37.5, acc: 6.9, flick: 4.8, maxLean: 0.9, gears: 6, l: 1.98, tail: [0.826, -0.89], rak: -0.74, tunduk: 0.1, pitch: 1.1, calm: 0.55, tone: 0.9, body: 1.5, thin: 65, vol: 0.9 },
 };
 // jok: [height, front edge, rear edge (z), tilt] of the place for a soft bag where the seat cannot be measured (a long seat with the rider on its front half, a spare wheel behind the pillion seat): the bag is made smaller until it fits.
 // rakBoks: [height, z] of a top box on a chrome carrier of its own behind the seat. What a bike cannot carry at all is in cocok() of modif.js.
@@ -71,6 +72,7 @@ export const BIKES = {
 const HEAD = { cub: [0, 0.93], cb125: [0, 0.83], ola: [0, 0.98], vino: [0, 0.83], nmax: [0.11, 0.74], pulsar: [0, 0.87], cb: [0, 0.8], mt: [0, 0.86], naked: [0, 0.9], rxk: [0, 0.9], r15: [0.13, 0.735], r3: [0.14, 0.79] }, lens = {};
 Object.assign(HEAD, { revo: [0, 0.965] });
 Object.assign(HEAD, { ss180: [0, 1.02], sprint: [0, 1.035] });
+Object.assign(HEAD, { xsr: [0, 0.84] });
 Object.assign(HEAD, { pcx: [0.13, 0.72], skywave: [0.14, 0.7], ybr: [0, 0.85], bros: [0, 0.95], siam: [0, 0.69], kurir: [0, 0.595], mxking: [0, 1.0] });
 const KEY = 'jalan-gunung', store = { all() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, get(k, d) { return this.all()[k] ?? d; }, set(k, v) { try { localStorage.setItem(KEY, JSON.stringify({ ...this.all(), [k]: v })); } catch { /* private mode */ } } };
 const opt = { blur: !!store.get('blur', !matchMedia('(pointer: coarse)').matches) /* motion blur: on unless chosen otherwise; off on a phone, where its extra reads of the picture cost most */, bike: store.get('bike', 'r3'), sky: store.get('sky', 'jalan'), cars: store.get('cars', 26), helm: store.get('helm', 'putih'), jaket: store.get('jaket', 'pelindung'), boks: store.get('boks', 'tanpa'), rebah: store.get('rebah', 'standar'), steer: store.get('steer', true) !== false, gyro: store.get('gyro', false) === true, pad: store.get('pad', 'a') === 'b' ? 'b' : 'a', mute: store.get('mute', false), grafik: store.get('grafik', null) }; if (!BIKES[opt.bike]) opt.bike = 'r3'; const found = new Set(store.get('found', [])); for (const p of PLACES) if (p.old && found.has(p.old)) { found.delete(p.old); found.add(p.id); } for (const id of found) if (!PLACES.some((p) => p.id === id)) found.delete(id); /* a place that was taken out of the game no longer counts */ // petrol stations were once named after their road sample, which moves when a region before them gets a longer road
@@ -190,12 +192,14 @@ const sides = (k, mesh, tone) => { const m = new THREE.Mesh(mesh.geometry, new T
 // Colour and modifications of the bike (modif.js), kept per bike in the option `modif`; the luggage above is one choice for all bikes.
 // The painted panels are marked in the models: alpha 0 in the corner colours (tools/cat_motor.py), or 0.25 where the light and dark of the picture stay under the colour. uCat: the colour drawn there in place of the picture (w = 0: the bike keeps its livery); uCatRM: roughness and metalness of that paint.
 function catMaterial(m, u) { const base = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { base(s, r); Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uCat; uniform vec2 uCatRM;').replace('#include <color_fragment>', '#include <color_fragment>\nfloat cat=uCat.w*step(vColor.a,.5); diffuseColor.rgb=mix(diffuseColor.rgb,uCat.rgb*mix(1.,min(dot(diffuseColor.rgb,vec3(1.3,2.6,.45)),1.25),step(.1,vColor.a)),cat);').replace('float roughnessFactor=vRM.x;', 'float roughnessFactor=mix(vRM.x,uCatRM.x,cat);').replace('float metalnessFactor=vRM.y;', 'float metalnessFactor=mix(vRM.y,uCatRM.y,cat);'); }; m.customProgramCacheKey = () => 'bike-cat'; return m; }
-const catBaru = () => ({ uCat: { value: new THREE.Vector4(0, 0, 0, 0) }, uCatRM: { value: new THREE.Vector2(0.3, 0.4) } }), catU = catBaru(), _cat = new THREE.Color(), modOn = []; let tembak = null; // catU: the colour of the player's bike; tembak: places of its extra lamps while they are fitted
+const catBaru = () => ({ uCat: { value: new THREE.Vector4(0, 0, 0, 0) }, uCatRM: { value: new THREE.Vector2(0.3, 0.4) } }), catU = catBaru(), _cat = new THREE.Color(), modOn = []; let tembak = null, racing = 0; /* racing: 1 while the shown bike has the racing exhaust; the engine sound reads it */ // catU: the colour of the player's bike; tembak: places of its extra lamps while they are fitted
 function catSet(u, m) { const c = WARNA[m.warna]?.[1]; if (!c) { u.uCat.value.w = 0; return; } _cat.set(c); u.uCat.value.set(_cat.r, _cat.g, _cat.b, 1); u.uCatRM.value.set(LAPIS[m.lapis][1], LAPIS[m.lapis][2]); }
 opt.modif = store.get('modif', {}); if (!opt.modif || typeof opt.modif !== 'object') opt.modif = {}; const modifOf = (k = opt.bike) => utuh(opt.modif[k], k, jenis(k));
-function fitMods() { // colour and parts of the bike that is shown; on the circuits only the colour
-  if (modOn.length) bikeRoot.remove(...modOn); modOn.length = 0; tembak = null; const k = opt.bike, mesh = cache[k]?.[0]; if (!mesh) return; const m = modifOf(k); catSet(catU, m); if (suitOn.value && G.state !== 'pilih') return; // on a circuit only the colour, but the bike selection shows everything
-  const r = cache[k][1], kit = makeMods(k, m, { bike: mesh.geometry, rider: r.userData.full || r.geometry, lens: lens[k], spec: BIKES[k], jenis: jenis(k) }); for (const o of kit.parts) { bikeRoot.add(o); modOn.push(o); } if (kit.lamps?.length) tembak = kit.lamps;
+function fitMods() { // colour and parts of the bike that is shown; on the circuits only the colour and the exhaust
+  if (modOn.length) bikeRoot.remove(...modOn); modOn.length = 0; tembak = null; const k = opt.bike, mesh = cache[k]?.[0]; if (!mesh) return; const m = modifOf(k); catSet(catU, m); racing = m.knalpot === 'racing' ? 1 : 0;
+  if (suitOn.value && G.state !== 'pilih') Object.assign(m, { kaca: 'tanpa', guard: 0, tembak: 0, tank: 0 }); // on a circuit only the colour and the exhaust, but the bike selection shows everything
+  const utuhnya = (mesh.userData.utuh ||= mesh.geometry); mesh.geometry = racing ? tanpaKnalpot(k, utuhnya) : utuhnya; // the racing exhaust takes the place of the bike's own silencer; the parts are measured on the whole bike
+  const r = cache[k][1], kit = makeMods(k, m, { bike: utuhnya, rider: r.userData.full || r.geometry, lens: lens[k], spec: BIKES[k], jenis: jenis(k) }); for (const o of kit.parts) { bikeRoot.add(o); modOn.push(o); } if (kit.lamps?.length) tembak = kit.lamps;
 }
 function setModif(k, o, simpan = true) { opt.modif = { ...opt.modif, [k]: utuh({ ...opt.modif[k], ...o }, k, jenis(k)) }; if (simpan) store.set('modif', opt.modif); if (k === opt.bike) fitMods(); } // simpan false: only tried in the bike selection
 const bikeFiles = {}, files = (k) => (bikeFiles[k] ||= Promise.all([loadModel('p_' + k), loadModel('rl_' + k, 'rl_cub')]).then((a) => { siku(a[1].L[0]); /* shape 10: elbows in */ mata(a[1].L[0]); /* eyes for first person */ return a; }).catch((e) => { delete bikeFiles[k]; throw e; })); // bike and rider, shared by the player, the race opponents and the riders of online mode
@@ -401,6 +405,13 @@ function drawField(dt) {
 }
 function drawRider(f, o, y, pitch, dt) { // o: { p, v, yaw, dyaw, lean, steer, tuck, brk, foot }; leaves the matrix of the bike in Mx
   f.b.material.spin.value = o.roll = ((o.roll || 0) + rolled(o.v, dt)) % 20000; E.set(-pitch, o.yaw + (o.dyaw || 0), o.lean - 0.09 * o.foot); Mx.compose(A.set(o.p.x, y, o.p.z), Q.setFromEuler(E), ONE); f.b.matrix.copy(Mx); f.r.matrix.copy(Mx); f.b.matrixWorldNeedsUpdate = f.r.matrixWorldNeedsUpdate = true; f.b.matrixWorld.copy(Mx); f.r.matrixWorld.copy(Mx); headlamp(f.k, Mx); const m = f.r.morphTargetInfluences, q = 1 - o.foot, s = clamp(o.steer, -1, 1); m[0] = Math.max(0, -s) * q; m[1] = Math.max(0, s) * q; m[2] = o.tuck * (1 - Math.abs(s) * 0.7) * q; m[3] = o.brk * Math.max(0, 1 - o.tuck) * q; m[4] = o.foot; m[10] = clamp(m[2] * 2 - 1, 0, 1); if (f.c) { f.c.matrix.copy(Mx); f.c.matrixWorld.copy(Mx); f.c.matrixWorldNeedsUpdate = true; for (let j = 0; j < 9; j++) f.c.morphTargetInfluences[j] = m[j]; f.c.morphTargetInfluences[9] = m[10]; } E.set(-pitch, o.yaw, 0); fleet.shadow(new THREE.Matrix4().compose(A, Q.setFromEuler(E), ONE), 0.8 + Math.abs(o.lean) * 0.6, 2.1);
+}
+// the nearest four vehicles of the traffic within 80 m, for their sound (audio.lewat); one that is already heard counts as nearer, so that two at the same distance do not take turns
+const empat = [];
+function sekitar() {
+  empat.length = 0; const fl = Math.hypot(F.x, F.z) || 1;
+  for (const V of [traffic.v, arus.v]) for (const o of V) { if (!o.p) continue; const dx = o.p.x - P.x, dz = o.p.z - P.z; if (dx * dx + dz * dz > 6400) continue; const d = Math.hypot(dx, dz, o.p.y - P.y) || 0.1, q = d * (audio.bersuara(o) ? 0.75 : 1); let i = empat.length; while (i && empat[i - 1].q > q) i--; if (i < 4) { empat.splice(i, 0, { o, q, dist: d, pan: clamp((-dx * F.z + dz * F.x) / fl / Math.max(d, 4), -1, 1) * 0.85 }); if (empat.length > 4) empat.length = 4; } }
+  return empat;
 }
 // what the rider hears of the opponents, seen from the direction of the camera
 const FPITCH = { r3: 1.02, r15: 1.12, cb: 0.94, mt: 1.1 };
@@ -657,7 +668,7 @@ let last = 0, slow = 0, frames = 0, acc = 0; function loop(t) {
   requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw || 0.016, 0.001, 0.05); last = t; if (G.manual) return; const play = G.state === 'play'; if (play) { let q = dt; while (q > 1e-6) { const h = Math.min(q, 1 / 90); step(h); q -= h; } hud(); } else { input(); if (diMenu()) traffic.update(dt, G.mid ? P : { near: false }); }
   if (net.want || net.mode !== 'off') online(play); if (kabar && play) { toast(...kabar); kabar = null; } if (G.state === 'map' && (teman.on || petaT) && t > petaT) { petaT = teman.on ? t + 1000 : 0; bigMap(); }
   foto.update(dt);
-  audio.update(dt, { rpm: P.rpm, throttle: P.throttle, speed: P.v, shiftT: P.shiftT, mati: parkir.on }, BIKES[opt.bike], { cur: { rain: (world.weather.rain || 0) * (play && inTunnel() ? 0.2 : 1) }, night: world.weather.night, pos: P, inside: play && inTunnel() }, !play); audio.rivals(play ? hear() : []); draw(play || diMenu() ? dt : 0);
+  audio.update(dt, { rpm: P.rpm, throttle: P.throttle, speed: P.v, shiftT: P.shiftT, mati: parkir.on, racing }, BIKES[opt.bike], { cur: { rain: (world.weather.rain || 0) * (play && inTunnel() ? 0.2 : 1) }, night: world.weather.night, pos: P, inside: play && inTunnel() }, !play); audio.rivals(play ? hear() : []); audio.lewat(play && !opt.mute ? sekitar() : []); draw(play || diMenu() ? dt : 0);
   if (raw < 0.25) { acc += raw; frames++; } if (acc > 1.5) { const f = frames / acc; G.fps = f; slow = f < 42 && pr > 0.62 ? slow + 1 : f > 57 && pr < maxPR ? slow - 0.34 : slow * 0.5; if (slow >= 2) { pr = Math.max(0.6, pr * 0.85); slow = 0; resize(); pasca.render(scene, camera); } else if (slow <= -2) { pr = Math.min(maxPR, pr * 1.1); slow = 0; resize(); pasca.render(scene, camera); } acc = frames = 0; }
 }
 void wrap; void VIL;
