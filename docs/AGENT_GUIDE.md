@@ -665,6 +665,11 @@ Sound (`sound.js`)
 - `dekat` is already a name in `main.js`: run `node --check` before starting the browser, a duplicate name costs a full load timeout.
 - A Python replacement that turns `\n` into `\r\n` twice leaves `\r\r\n`. `node --check` does not notice; `git ls-files --eol` shows `w/-text`.
 - On a phone the keyboard covers the lower half of the screen and the page is not made smaller for it: a screen with a text field stands at the top (`body.touch #nama` in `index.html`).
+- A probe that returns an emoji or other non-ASCII text crashes `tools/shot.py` at its `print` (cp1252) before the picture is saved: set `PYTHONIOENCODING=utf-8`.
+- In a menu, left and right only reach a button whose centre is within 0.6 of a button height of the selected one. A button that stands alone in a corner (`#kopiGo`, `#bhs`) needs its own line in `move()` in `main.js`, in both directions.
+- The leaderboard rows are `[name, metres, bike]`. The game page and the Worker are deployed separately, so each must accept the other's older form: the game shows no bike when the third value is missing or not a key of `BIKES`.
+- The live websocket refuses a connection without the game's `Origin` header (it closes with 1006); a check from outside sends `Origin: https://vmasdani.my.id`.
+- `DUDUK.xsr.potong` in `modif.js` has one point per loose part of the stock silencer (46 dots on its heat shield). If `tools/xsr.py` builds the model again, check that row again.
 
 ## 9. Keeping this guide
 

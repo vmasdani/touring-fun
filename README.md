@@ -77,7 +77,7 @@ The game starts offline, and everything works that way.
   - The riding screen says how many riders are in your area.
   - There is no chat.
 - **Going offline:** there is no limit of riders or of time. You go offline when you choose to, when you stop riding for a minute or when the connection is lost.
-- **Leaderboard ("Peringkat"):** in the menu and on the map. It lists the kilometres ridden today and this week, for every player who has a rider name, online or not. The game asks for a name before the first ride, and it can be skipped.
+- **Leaderboard ("Peringkat"):** in the menu and on the map. It lists the kilometres ridden today and this week, with the bike ridden longest, for every player who has a rider name, online or not. The game asks for a name before the first ride, and it can be skipped.
 - **When the server is away:** the server is a Cloudflare Worker with daily limits, set to whatever the Cloudflare plan of the account that runs it allows (`server/cloudflare.config.ts`). When it is missing or has used up its limits for the day, Online cannot be selected and the menu says why.
 - **A local copy** has no server. The one in `server/` can be run locally, see [server/README.md](server/README.md).
 - **LAN:** playing together over a local network is not supported yet.

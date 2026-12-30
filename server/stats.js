@@ -70,14 +70,16 @@ export class Statistik {
       now, n, A, B, s, jarak, bulat(m.f, 2000), m.o === 1 || a.ol ? 1 : 0, 1 << jamWib(now), tambah(r.wil, A, ds), tambah(r.mot, B, ds), h, sid).rowsWritten; this.simpan();
   }
 
-  // Today's distance of every player who has a name (the day is counted in WIB), the longest first; a player's visits of the day add up and the newest name counts.
+  // Today's distance of every player who has a name (the day is counted in WIB), the longest first; a player's visits of the day add up and the newest name counts. Each entry is [name, metres, bike].
   // `w` is the same list for the week, from Monday up to today. Both come from one pass over the visits of the week.
   // Kept for a minute. Its reads come out of the budget of the owner's page; when that is used up the list stays as it is
   papan() {
     const now = Date.now(), h = hariWib(now), lama = this.pp?.h === h ? this.pp : null, j = this.pakai(); if (lama && (now - lama.t < (this.dev ? 1000 : 60000) || j.baca >= this.cap.baca)) return lama;
     const kosong = () => ({ top: [], n: 0, urut: new Map() }), p = { h, t: now, ...kosong(), w: kosong() }, per = new Map(), perW = new Map(); if (j.baca >= this.cap.baca) return p;
-    const q = this.sql.exec('SELECT hari, vid, n, m, t1 FROM kunjung WHERE hari >= ? AND hari <= ?', senin(h), h); for (const r of q) for (const P of r.hari === h ? [per, perW] : [perW]) { const o = P.get(r.vid) || { n: '', m: 0, t: 0 }; o.m += r.m; if (r.n && r.t1 >= o.t) { o.n = r.n; o.t = r.t1; } P.set(r.vid, o); } j.baca += q.rowsRead;
-    for (const [P, d] of [[per, p], [perW, p.w]]) { const list = [...P].filter((x) => x[1].n && x[1].m > 0).sort((x, y) => y[1].m - x[1].m); list.forEach(([vid, o], i) => d.urut.set(vid, [i + 1, o.m])); d.n = list.length; d.top = list.slice(0, TOP).map(([, o]) => [o.n, o.m]); }
+    const q = this.sql.exec('SELECT hari, vid, n, m, t1, b, mot FROM kunjung WHERE hari >= ? AND hari <= ?', senin(h), h); for (const r of q) { const mot = isi(r.mot); for (const P of r.hari === h ? [per, perW] : [perW]) { const o = P.get(r.vid) || { n: '', m: 0, t: 0, k: {}, b: '', tb: 0 }; o.m += r.m; if (r.n && r.t1 >= o.t) { o.n = r.n; o.t = r.t1; } for (const k of Object.keys(mot)) if (mot[k] > 0) o.k[k] = (Object.hasOwn(o.k, k) ? o.k[k] : 0) + mot[k]; if (r.b && r.t1 >= o.tb) { o.b = r.b; o.tb = r.t1; } P.set(r.vid, o); } } j.baca += q.rowsRead;
+    // the bike shown with a player is the one ridden longest in that day or week; without any riding time recorded, the last one
+    const motor = (o) => { let k = '', s = 0; for (const [a, n] of Object.entries(o.k)) if (n > s) { k = a; s = n; } k ||= o.b; return typeof k === 'string' && KEY.test(k) ? k : ''; };
+    for (const [P, d] of [[per, p], [perW, p.w]]) { const list = [...P].filter((x) => x[1].n && x[1].m > 0).sort((x, y) => y[1].m - x[1].m); list.forEach(([vid, o], i) => d.urut.set(vid, [i + 1, o.m])); d.n = list.length; d.top = list.slice(0, TOP).map(([, o]) => [o.n, o.m, motor(o)]); }
     return this.pp = p;
   }
 
