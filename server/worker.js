@@ -5,11 +5,12 @@
 // nobody is online. A rider who switches to online sends position frames; the object passes each frame
 // to the other online riders with the rider's id in front. Riders never collide: they are ghosts.
 //
-// It is built to stay inside the Workers Free plan (100,000 Durable Object requests and 13,000 GB-s a day):
-// - one object for everybody: awake all day it uses 0.128 GB x 86,400 s = 11,059 GB-s, under the limit;
+// It runs on the Workers Paid plan (1 million Durable Object requests and 400,000 GB-s a month included) and is built to cost little:
+// - one object for everybody: awake all day it uses 0.128 GB x 86,400 s = 11,059 GB-s, so a whole month stays inside what the plan includes;
 // - no timers; one alarm every SWEEP_SEC, only while somebody is online, so the object sleeps when the last online rider has left;
 // - incoming messages are billed 20 to 1; the object counts them and closes online mode for the day
-//   when DAY_MESSAGES is used up (the count starts again at 00:00 UTC, with the plan's own limits).
+//   when DAY_MESSAGES is used up (the count starts again at 00:00 UTC), so a day has a highest price.
+// The defaults in the code are the smaller limits that fit the Workers Free plan (100,000 requests and 13,000 GB-s a day); cloudflare.config.ts sets the real ones.
 // A rider stays online as long as the page sends: there is no limit of riders or of time. A rider leaves by going offline, by closing the
 // connection, or by sending nothing for IDLE_SEC, which the alarm finds. RIDERS is not a rule: the id in front of a frame is one byte.
 // Visit statistics (messages hi and st, the owner's page at /touring-fun/stats) are in stats.js; they have a daily budget of their own.

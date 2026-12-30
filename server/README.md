@@ -9,25 +9,27 @@ What it does:
 - It keeps visit statistics, which only the owner can see on a page of their own (chapter *Statistics*).
 - It tells every game page today's leaderboard: the kilometres ridden today by the players who gave themselves a name, online or not.
 
-## Limits (Workers Free plan)
+## Limits (Workers Paid plan)
 
-The free plan allows 100,000 Durable Object requests and 13,000 GB-s a day. Twenty incoming WebSocket messages count as one request; outgoing messages are free. The limits in `cloudflare.config.ts` keep the server inside the plan:
+The server ran on the Workers Free plan until 2026-12-30 and now runs on Workers Paid (5 dollars a month), because a day of players no longer fitted into the free plan. The paid plan includes 1 million Durable Object requests and 400,000 GB-s a month, and has no daily limit: more requests cost 0.15 dollars a million. Twenty incoming WebSocket messages count as one request; outgoing messages are free. The limits in `cloudflare.config.ts` bound what a day can cost:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `DAY_MESSAGES` | 1,500,000 | incoming messages a day (75,000 requests); after that online mode is closed until 00:00 UTC |
-| `MAX_SOCKETS` | 300 | open game pages |
+| `DAY_MESSAGES` | 20,000,000 | incoming messages a day (1 million requests, 0.15 dollars); after that online mode is closed until 00:00 UTC |
+| `MAX_SOCKETS` | 2,000 | open game pages |
 | `IDLE_SEC` | 90 | an online rider who sends no position for this long is put offline |
 | `STALE_SEC` | 300 | a page that sent no ping for this long is closed (the game pings every 100 s and connects again by itself) |
 | `SWEEP_SEC` | 120 | how often the alarm looks for such riders and pages, while somebody is online |
 | `ORIGINS` | the game's site | pages that may connect |
-| `STATS_VISITS` | 1,000 | new visits recorded a day |
-| `STATS_WRITES` | 30,000 | rows the statistics write a day; after that `st` messages are dropped until 00:00 UTC |
-| `STATS_READS` | 1,500,000 | rows the statistics page may read a day |
+| `STATS_VISITS` | 10,000 | new visits recorded a day |
+| `STATS_WRITES` | 150,000 | rows the statistics write a day; after that `st` messages are dropped until 00:00 UTC |
+| `STATS_READS` | 100,000,000 | rows the statistics page and the leaderboard may read a day |
 
-One object serves everybody, so even awake all day it uses 11,059 GB-s. It sleeps when no online rider is sending.
+One object serves everybody, so even awake all day it uses 11,059 GB-s, about 343,000 in a month of 31 days: inside what the plan includes. It sleeps when no online rider is sending.
 
-There is no limit of riders and no limit of time. A rider is online until the game says `off` (the player's choice, or one minute without riding), until the connection closes, or until the rider has sent nothing for `IDLE_SEC`. A closed connection is noticed at once. Silence is found by a Durable Object alarm, which is set when a rider goes online and set again every `SWEEP_SEC` as long as somebody is online; after the last rider it runs once more and then stops, so it never keeps the object awake. The same check runs whenever a page connects or closes. What still bounds a day is `DAY_MESSAGES`: a riding rider sends 5 positions a second, so the budget is about 81 hours of riding a day, shared by everybody. One technical ceiling remains: 250 riders at once, because the rider id in front of a position frame is one byte.
+To go back to the free plan (100,000 requests, 100,000 rows written and 5 million rows read a day), use the defaults in the code: `DAY_MESSAGES` 1,500,000, `MAX_SOCKETS` 300, `STATS_VISITS` 1,000, `STATS_WRITES` 30,000, `STATS_READS` 1,500,000. On 2026-12-30 those were too small by midday: 1,000 visits were recorded before 11:00 WIB.
+
+There is no limit of riders and no limit of time. A rider is online until the game says `off` (the player's choice, or one minute without riding), until the connection closes, or until the rider has sent nothing for `IDLE_SEC`. A closed connection is noticed at once. Silence is found by a Durable Object alarm, which is set when a rider goes online and set again every `SWEEP_SEC` as long as somebody is online; after the last rider it runs once more and then stops, so it never keeps the object awake. The same check runs whenever a page connects or closes. What still bounds a day is `DAY_MESSAGES`: a riding rider sends 5 positions a second, so the budget is about 1,080 hours of riding a day, shared by everybody. One technical ceiling remains: 250 riders at once, because the rider id in front of a position frame is one byte.
 
 ## Run and test locally
 
@@ -65,7 +67,7 @@ Later deploys keep it. A new key ends all sessions. For a local server put `STAT
 
 The session is checked in the Worker, so a stranger never reaches the Durable Object. Rate limits: 5 logins in 10 minutes and 60 requests a minute for the page and the API, per client (an IPv6 /64 counts as one client), then 429 with `Retry-After`. The counters are in the Cache API under a keyed hash of the address, so they count per Cloudflare data centre and can let a few more through when requests arrive at the same moment. They do not replace a long key.
 
-What it costs of the free plan (100,000 rows written and 5 million rows read a day): a new visit writes 2 rows and an `st` message 2, so a page that is ridden for an hour writes about 42. The limits above keep a day under about 35,000 rows written, also when old visits are cleared away. The leaderboard reads today's visits at most once a minute, out of the same budget of rows read as the statistics page. When the budget is used up, online mode goes on as usual.
+What it costs of the plan (50 million rows written and 25 billion rows read a month are included): a new visit writes 2 rows and an `st` message 2, so a page that is ridden for an hour writes about 42. The limits above keep a month far inside that, also when old visits are cleared away. The leaderboard reads today's visits at most once a minute, out of the same budget of rows read as the statistics page. When the budget is used up, online mode goes on as usual.
 
 To see the page with sample data, run a local server with an empty database and fill it:
 

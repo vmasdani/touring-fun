@@ -426,7 +426,7 @@ The server is in `server/`; its README has the messages, the frame layout and th
 
 Choosing Online in a menu does not start the session. It starts when the ride goes on, so that time spent in menus does not count.
 
-What the page sends, because the free plan counts incoming messages:
+What the page sends, because the plan counts incoming messages:
 
 | Situation | Messages |
 |---|---|

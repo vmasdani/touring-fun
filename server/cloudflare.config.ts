@@ -15,17 +15,17 @@ export default defineConfig({
 		env: {
 			// pages that may connect, separated by commas
 			ORIGINS: bindings.text("https://vmasdani.my.id"),
-			// limits that keep the server inside the Workers Free plan (see worker.js and README.md)
-			DAY_MESSAGES: bindings.text("1500000"),
-			MAX_SOCKETS: bindings.text("300"),
+			// limits that bound what a day can cost on the Workers Paid plan (see worker.js and README.md)
+			DAY_MESSAGES: bindings.text("20000000"),
+			MAX_SOCKETS: bindings.text("2000"),
 			// who is still there: a rider silent for IDLE_SEC goes offline, a page without a ping for STALE_SEC is closed; the alarm looks every SWEEP_SEC while somebody is online
 			IDLE_SEC: bindings.text("90"),
 			SWEEP_SEC: bindings.text("120"),
 			STALE_SEC: bindings.text("300"),
 			// statistics: rows written and rows read a day, new visits a day (see README.md)
-			STATS_WRITES: bindings.text("30000"),
-			STATS_READS: bindings.text("1500000"),
-			STATS_VISITS: bindings.text("1000"),
+			STATS_WRITES: bindings.text("150000"),
+			STATS_READS: bindings.text("100000000"),
+			STATS_VISITS: bindings.text("10000"),
 			DUNIA: bindings.durableObject({ worker: "touring-fun-mp", exportName: "Dunia" }),
 		},
 		exports: { Dunia: exports.durableObject({ storage: "sqlite" }) },
