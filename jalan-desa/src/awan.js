@@ -1,5 +1,6 @@
 // Things in the air that land, road, props and plants must share: slow cloud shadows, and fog that lies thicker below the rider than above.
 import * as THREE from 'three';
+import { H } from './gunung/hemat.js';
 export const uCl = { value: new THREE.Vector3(0, 0, 0) }; // drift x, z and how much of the sun the clouds take away
 export const CLOUDS = { cerah: 0.72, senja: 0.55, malam: 0.3, mendung: 0.18 };
 export function drift(dt) { uCl.value.x = (uCl.value.x + dt * 0.024) % 512; uCl.value.y = (uCl.value.y + dt * 0.011) % 512; } // about 6 m/s
@@ -26,6 +27,7 @@ export function hazeSun(o, c, s, e) { const m = Math.max(c[0], c[1], c[2]) * s *
 export function aces(c, exposure) { const q = c.map((v) => (v * exposure) / 0.6), m = (M, v) => M.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]); return m([[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]], m([[0.59719, 0.35458, 0.04823], [0.076, 0.90834, 0.01566], [0.0284, 0.13383, 0.83777]], q).map((v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081))).map((v) => Math.min(1, Math.max(0, v))); }
 // Lamps that do not reach a pixel cost almost nothing: their light is not worked out. So the street lamps stay part of every shader, by day too, and dusk needs no new shaders.
 C.lights_fragment_begin = C.lights_fragment_begin.replaceAll('RE_Direct( directLight', 'if ( directLight.visible ) RE_Direct( directLight');
+if (!H.pantul) C.lights_fragment_maps = C.lights_fragment_maps.replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', 'radiance += iblIrradiance * RECIPROCAL_PI;'); // hemat.js: the light of the sky from one side only, without a mirror image
 // lets the sun of a standard material be dimmed by the cloud above the pixel
 export const SUNLIT = C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight ); directLight.color *= cloudK;');
 export const CLOUDK = 'float cloudK = cloudAt( cameraPosition.xz - ( transpose( mat3( viewMatrix ) ) * vViewPosition ).xz );\n';

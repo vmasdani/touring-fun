@@ -40,7 +40,10 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Traffic, people, vehicles | `traffic.js`, `people.js`, `../fleet.js` (model loading, instancing, lamps) |
 | Sound | `sound.js` (engine, with the two-stroke voice for a bike with `tak: 2` and the racing exhaust; horn; `rivals()` race opponents; `lewat()` passing traffic, fed by `sekitar()` in `main.js`), `suasana.js` (sounds of the place), `musik.js` (YouTube; the player is in the page unseen, the rider sees a bar with the running title), `../audio.js` |
 | Modes | `race.js`, `foto.js`, `bantu.js` (auto steer), `net.js` and `teman.js` (online) |
+| Who is on the bike | `awak.js` (the kinds `pria`, `wanita`, `hijab`; options `diri`, `bonceng`, `helmB`; the look word of online mode), `wanita.js` (the woman: the seated rider and its jacket reshaped at load, the standing figure, hair and headscarf built in code), `bonceng.js` (the passenger: table `DUDUK` with one row per bike, pose rows, class `Bonceng`); fitted by `dandan`, `setDiri`, `setBonceng`, `penumpang` in `main.js`; menu rows Pengendara and Penumpang |
 | Rider extras | luggage on the tail: `boks.js` (choices, menu table, top box) and `tas.js` (soft bags), option `boks`; at the sides: `samping.js` (panniers and rack), option `samping`; both fitted by `fitBox` in `main.js`. Paint colour, windshield, hand guards, extra lamps, tank bag, racing exhaust (`DUDUK`: one row per bike): `modif.js` (the choices, `cocok()` = what fits which bike, `makeMods()` builds the parts in code), option `modif` with one entry per bike, fitted by `fitMods` and coloured by `catMaterial` in `main.js`. All of these are chosen in the bike selection, `pilih.js` (tabs Warna, Modifikasi, Bagasi) |
+| Graphics levels and what a picture costs | `pasca.js` (finishing), `hemat.js` (the knobs: desktop, phone, "Ultra ringan"), `tekstur.js` (smaller pictures before the upload), `rinci.js`; chosen by `ukurGrafik`, `pilihGrafik` in `main.js` |
+| Loading | `muat.js` (the script of the page: loading texts, the bar, the text on the black screen; it starts `main.js`); a lost graphics context: `hilang()`, `pulihkan()` in `main.js` |
 | Texts and languages | `bahasa.js` (dictionary `KAMUS` keyed by the Indonesian text, `t()`, `tulis()`, `simpul()`, `atribut()`), `tombol.js` (button prompts), `kontrol.js` (controls page `#kontrol`) |
 | Phone | touch sticks and full screen at the end of `main.js`; `gyro.js` (leaning by tilting the phone, `setGyro` in `main.js`) |
 | Number plates | `../plat.js` (`PLAT`: one row per bike), drawn by `pelat()` in `main.js` and as one instanced mesh in `../fleet.js` |
@@ -675,6 +678,130 @@ Sound (`sound.js`)
 - The leaderboard rows are `[name, metres, bike]`. The game page and the Worker are deployed separately, so each must accept the other's older form: the game shows no bike when the third value is missing or not a key of `BIKES`.
 - The live websocket refuses a connection without the game's `Origin` header (it closes with 1006); a check from outside sends `Origin: https://vmasdani.my.id`.
 - `DUDUK.xsr.potong` in `modif.js` has one point per loose part of the stock silencer (46 dots on its heat shield). If `tools/xsr.py` builds the model again, check that row again.
+
+### Found while building the CBR250R from photographs (2026-12-30)
+
+- `tools/cbr.py` is the second bike built from photographs (six of them, key `cbr`), and the example for a bike with a full fairing and a livery. Rebuild: `python -P tools/cbr.py`, then `python -P tools/cat_motor.py cbr`; `--potong` prints the cut points for `DUDUK.cbr.potong` in `modif.js`, `--daftar` the triangles per part.
+- Solve the cameras of all photographs together from landmarks that exist on both sides of the bike (33 points, errors of 1 to 3 px): this gives positions in metres and a numpy preview from the same viewpoints as the photos, and saves many browser runs. The scripts of that job are `ba.py`, `foto.py` and `banding.py` in `.work/tmp/cbr` (not in the repository).
+- A livery is a projection from the side into the picture. Only painted parts may use it; every other part needs the plain white spot of the picture, or it shows pieces of the tyre tread.
+- The livery shows only while no colour is chosen (`uCat.w = 0`). A chosen colour covers every painted panel: do not set `"gambar": 1` for such a bike, or the bands stay visible under the colour.
+- The height in `HEAD` decides whether the headlamp glow washes out the front plate: 0.806 did, 0.812 with the two lamps further apart did not.
+- A new faired bike needs `tunduk` in `BIKES` and a tank bag row in `modif.js`. Compare `pandang=mata&tuck=1` with the R3 early. `cocok()` already switches the touring screen and the hand guards off for the kind `fairing`.
+- A rider fitted from `r3`: `python -P tools/lengan.py r3 cbr --up 0.012 --back 0.02 --hand -0.008 0.031 -0.061 --foot 0.008 -0.002 0.049`, then delete `jk_coklat_cbr.bin`, `jk_kulit_cbr.bin` and `r_cbr.glb`.
+- `cek_pilih.js` with its 250 ms per key skips a bike that is still loading (it went from `r15` to `r3`): use `jeda=2500` before calling it a fault of the menu.
+- One run of `shot.py` takes 40 to 60 s: more than two in one command pass the 120 s limit. Run them in the background.
+- Nothing in the game turns the fork or the bars of any bike: there is nothing to check there.
+- The user found the first model "too smooth" and its tank "too round". A flat-sided part needs few rings and narrow bevels: normals are weighted by area, so many rings or a wide rounded edge turn it back into a dome. A 7 mm bevel between large faces reads as a crisp edge.
+- Wear at no cost per picture: patches for plastic, seat, tyre wall, brushed steel and bare metal in the empty parts of the one picture (78 kB became 183 kB), each unpainted part projected onto its patch at its own place so that left and right differ, plus dust, rubbed edges and uneven gloss in the colour and roughness of the corners. The picture can only darken: divide a part's colour by the mean brightness of its patch (corner colours are floats, above 1 is fine). Vary the corner colours only after `halus()` of `tools/xsr.py`, which groups by exact colour. Judge dust in the game: the numpy preview shows it far dirtier.
+- Under a chosen colour the painted panels are clean: the paint replaces the picture there. The dust on the lower fairing exists only in the bike's own livery. `catMaterial` was not changed.
+- Replacing `window.fetch` in a probe does not swap a model; put the other file in place for one run. `banding.py` of that job always writes the same file names: copy old sheets away before the next round.
+- Known weak points left: the tail lamp is too wide and blunt, the screen nearly opaque, the knee pad has no facet, and in the riding view the rider hides most of the wear.
+
+### Found while adding the female rider and the passenger (2026-12-30)
+
+- A new bike needs a row in `DUDUK` of `bonceng.js` (`jok` seat under the hips, `kaki` foot rest, `tangan` what the hand holds, optional `pijak` for pegs built in code); without one the menu says "Motor ini tanpa jok penumpang". Measure seat and tail from the bike's corners (highest y per 5 cm of z, in the middle and at |x| 0.09 to 0.17), start from a bike of the same kind, then look at `cek_modif.js` with `bonceng=pria&pandang=dua,dua4,tangan,tangan2,injak,injak2,dua2,punggung,dua3`. `kurir` has a saddle for one and no row.
+- Probes: `tools/cek_awak.js` shows man, woman and woman with headscarf side by side; `tools/cek_modif.js` takes `diri`, `bonceng`, `helmb`, `ayun` (-1 to 1, thrown back or forward), `turun=1` (both on foot). A wrong `boks` key makes `fitBox` throw; the keys are in `BOXES` of `boks.js`.
+- The woman is made in code when first chosen, once per bike and kind (75 to 250 ms); the man's geometry is shared with opponents and online riders and is only read. The seated riders share the picture layout of pedestrian model 2: matching uv corners and a rigid fit that drops outliers give every body part's place and turn in each shape. The hips have no usable matches; they come from the two thigh joints and the chest.
+- Hair and headscarf are part of the rider's geometry (no draw call). Their colour is the corner colour over the white pixel of the picture at uv (0.25, 0.75), with alpha 1 so that the helmet tint skips them. In first person the shader drops everything at that pixel.
+- A jacket has a lining: about 40 % of its corners face inward. Drop those before using it as a surface. Clearing hair or cloth from the jacket must be done in every shape, not only the resting one, or the collar comes through in the crouch. The back of the helmet has a hollow at standing height 1.55 to 1.65 m: what is tucked in stays in front of z = -0.09 there.
+- The passenger is pedestrian model 2 with the helmet, drawn as one instanced mesh with its own picture of bone matrices: three rows per bike (back, rest, forward), blended by the shader of `people.js`, so nothing is worked out per frame. Joint places were solved from the clips; arms and legs are two-bone chains. The right-side bones of that figure are mirrored in x. Its clothes are the walker's picture (`people.diri.material.map` from `pakaian()`); `Image.onload` of that picture belongs to `pakaian()`, so listen with `addEventListener('load')`.
+- With a passenger a soft bag on the seat is not drawn (the stored choice stays), a top box moves back to clear the passenger's back (`batasBoks`), and side cases move back 5 cm on some bikes (`mundurSamping`). `fitBox()` returns early in several places: a line added low in it may never run without a top box.
+- No passenger in the race suit, in the bike selection, or on a bike without a row. On foot the passenger stands on the right of the parked bike.
+- The look of online mode now has eight keys (`o` holds rider, passenger and the passenger's helmet, as `wp.merah`); the server passes no more than eight. A ninth value has to share a key.
+- `sosokBerdiri()` returns a new geometry on every call: keep it. The size of a woman (`SKALA`) is not in the geometry; it goes into the instance matrix.
+- A whole file shown as changed by `git diff` means a stray `\r\r\n` somewhere: Git then takes the file as binary. `git ls-files --eol` shows `w/-text`.
+- With the gamepad the option rows of the start menu are reached by going up from "Berangkat"; going down leads to the corner buttons.
+- Another session may be merging into the main folder at the same time (here: the CBR, a minute before this merge). Never copy an agent's file over a file of the main folder, even right after checking it: merge every shared file with `tools/gabung.py` against the base saved when the worktree was made, and compare the result with `git diff`. Where both agents filled a stub side by side, `gabung.py` reports FAIL and the block is moved by hand.
+
+### Found while building the Satria F150 and the Norton ES2 from photographs, with wear (2026-12-30)
+
+- Licences: a Sketchfab model labelled "Standard" or "Free Standard" may not be put where others can download the file (clause 2.2 b and h on `https://sketchfab.com/licenses`; the page answers curl with an empty 202 and opens only in a browser), so it cannot be used, also not as a base to reshape. RenderHub's free models are "editorial use only". The base for a bike of a kind the game already has is the game's own CC BY bike (`mxking` for the Satria).
+- Reference photographs: Wikimedia Commons has studio side views of many old bikes by year (`action=query&generator=search&gsrnamespace=6`; it refuses after a few quick requests, wait 20 s). A dealer's walkaround set gives every angle of one bike. Image search works only in a real browser; scraped result pages return unrelated pictures.
+- Scale the side photo from the hub and the tyre radius, not from the ground contact (the tyre is squashed there). A side photo has perspective: correct each reading for its distance from the centre plane, or outer parts come out several centimetres off. Fit the cameras of all slanted photos together with shared unknown widths, and use the fitted camera in the game for the comparison sheet.
+- A new bike script can import its building blocks from `tools/xsr.py`. `donor()` reads corner colours only: donor parts come out white unless given `mat=`.
+- `maxLean` from the model: the smallest y / |x| over the parts that are not wheels, then arctan (the Norton's silencer touches at 0.757, so it got 0.72).
+- `potong` in `DUDUK` takes the part with the nearest corner, not the nearest face, and corners are welded at 0.5 mm: pick points on corners far from other parts and look at `pandang=pipa3,pipa4,pipa6` for leftovers.
+- Wear on a bike built in code costs no draw call and no triangle: broad wear (rust, soot, dust, heat colours, faded plastic) goes into the corner colours, roughness and metalness, fine wear (scratches, specks, chips) into free areas of the bike's one picture. Do it after `halus()`, which groups corners by finish. The colour menu finds paint by roughness and metalness: do not change those on the paint.
+- The picture multiplies the corner colour, so it can only darken: for light marks on dark paint brighten the corner colour and darken the picture by the same factor. Pad each painted area with its own edge colour, keep every triangle inside one area, and remember that bike pictures do not repeat.
+- `"gambar": 2` in `tools/cat/<key>.json` (paint mark alpha 0.4): the chosen colour is multiplied by the picture alone, where a linear brightness of 0.25 means no change, so scratches stay under any colour (`catMaterial` in `main.js`; marks 0 and 0.25 behave as before). The shader reads `sampledDiffuseColor`: every bike needs its `p_<key>.jpg`.
+- The numpy preview shows wear much stronger than the game does: judge its strength in the game only.
+- Before and after in one browser session: load the old model under a second name, or let Playwright serve the old `p_<key>` files through `page.route`.
+- With several agents and the limit of three headless browsers, separate `shot.py` runs starve: use one browser session that works through a list of jobs, and check for a free place every 3 s.
+- `tools/gabung_daerah.py <name>` also merges a bike agent's worktree: it places the inserted lines and lists the replaced ones (`siluet.js`, `var BIKES` in `server/stats_page.js`), which are then done by hand.
+
+### Found while adding the loading steps, the recovery from a lost graphics context and the two-stroke mix (2026-12-30)
+
+Loading (`muat.js`)
+- `muat.js` is the script of the page and starts `main.js`. It holds every loading text, the bar (`garap(step)`, `satu(kind)`, `selesai()`) and the text on the black `#fade` and in the tunnel (`tirai()`, `tahap()`). The bar moves by `transform`: nothing sets `#bar` `style.width`. After `selesai()` it never writes to `#lMsg` again, so later notices there are safe.
+- A region is built in named steps: `Site.build()` runs the generator `*tahap()`, and `siapkan(st)` in `main.js` awaits it with a frame between steps before `put()`. The file counts of the bar (12 textures, 36 vehicles and so on) are fixed numbers in `muat.js`.
+- A CSS transition started just before a long block is never drawn: wait for a frame first. Only animations of `transform` and `opacity` keep moving while the page is blocked.
+- Compiling shaders in the first render blocks the whole browser, CSS animations included. `renderer.compile()` followed by polling `renderer.info.programs[i].isReady()` does not (`siapkanWarna()` in `main.js`).
+- Playwright's screencast (`Page.startScreencast`) shows what is really on the screen while the page is blocked.
+- `kabar`, `langkah` and `areaAt` are already names in `main.js`.
+- `prepare(st)` in `terrain.js` is the slow part of a first visit: with the processor slowed four times it took 104 s for Sumatera Barat and 31 s for Bali, against 6 s for Bromo.
+
+A lost graphics context (`hilang()` and `pulihkan()` in `main.js`)
+- A white canvas with the browser's sad face in its corner and only the HUD left is a lost WebGL context: the phone ran out of graphics memory. three.js gets the context back in a test, but everything drawn into a texture once stays lost (the rider turns black, signs lose their writing), so the game loads again instead and returns to the same place (`pulih` in the store: road position, direction, time, count). The second loss within ten minutes while the page was in view stores `grafik: 'ringan'`; after the fourth the page waits for a tap.
+- To test: `__g.renderer.forceContextLoss()` in a probe (`.work/tmp/putih/pulih.py` is not in git). In headless Brave the lost canvas is black, on Android it is white.
+- Graphics memory is nearly all textures: 109 to 117 uploaded at `kelok` and `kilometernol`, 178 to 261 reachable from the scene with about 900 MB as RGBA with mipmaps (a 2048 x 2048 model picture is 21 MB), against 16 MB for the shadow map and 9 MB for the finishing targets.
+- A toast set while the menu is shown is not seen: queue it in `kabar`, which the loop shows when the ride is on the screen.
+
+Sound
+- The two highest open-throttle loops of `duatak.wav` hold nothing below 300 Hz and nothing above 3 kHz. Played alone they are a buzz without the beat of the firing, so the open set never gets more than half of the mix (`* 0.5` in the two-stroke branch of `update()` in `sound.js`).
+- An offline render page needs the import map of `index.html`: `sound.js` imports `suasana.js`, which imports `terrain.js` and three.js.
+- A Playwright route handler is called with `(route, request)`: a lambda that keeps a loop value in a default argument needs a second positional argument before it, or the request lands in it and the run hangs without an error.
+
+### Found while adding the X-ADV, the SR GT 200, the ZX-6R and the Mio Sporty (2026-12-30)
+
+Looking for a model
+- Texture names like `texture_pbr_20250901_*.png` with one material and one `Geometry` mean a model made by an AI generator (the X-ADV 2025 on Sketchfab, 1.5 million triangles). `lihat_sf.py` shows both before anything is downloaded.
+- Two uploads by different users with the same triangle count (the ZX-6R: one "CC Attribution", one "Free Standard", both 335,509) are copies of something else. With an uploader whose other models are cars of known games, the label means nothing: build from photographs.
+- `license.txt` in the download names the author by account name, which can differ from the name shown on the page (`joaobernardo31235`, shown as "model prisma ou nomad"). Credit both.
+
+Converting a downloaded bike (`xadv`, function `xadv()` in `tools/kendaraan.py`)
+- Rebuild: `python -P tools/kendaraan.py p_xadv`, `python -P tools/cat_motor.py xadv`, `python -P tools/lengan.py skywave xadv --up 0.165 --back 0.03 --hand 0.02 0.035 -0.08 --foot 0 -0.1 0.0`. Check `DUDUK.xadv.potong` after every rebuild: it works by position.
+- A file can lack nearly all its colours (materials without `baseColorFactor`, pictures of 4 x 4 pixels) and still look right in the Sketchfab viewer in places. Draw each part in a colour of its own in a small z-buffer preview first, then give finishes in a `susun` function.
+- Two thin parts with the same box are a doubled decal and flicker: drop one. Raised lettering is found as small connected pieces at a tolerance of 0.0002; a joined word can be larger than its letters.
+- `thin()` eats wire spokes: rebuild each as a three-sided bar with the `S` flag (`spokes=2` still finds them). `wheel='auto'` with `spokes=2` misses loose tread blocks: name the tyre parts `roda_...` and use `wheel=r'^roda_'`.
+- `gears: 6` for a dual-clutch scooter: `cvt` only glides the revs and shows "D"; with gears the revs step and the dial shows the gear.
+- A bike with hand guards and lamps of its own is taken out in `cocok()` of `modif.js` by its key.
+- `python -P` also removes the script's own folder from the path: scratch scripts need `sys.path.insert`.
+
+Building from photographs (`tools/srgt.py`, `tools/zx6r.py`)
+- Rebuild: `python -P tools/srgt.py`, `python -P tools/cat_motor.py srgt`, `python -P tools/lengan.py pcx srgt --up 0.06 --hand 0.005 -0.01 -0.02 --foot 0.032 -0.013 -0.125 --toe 12`; `python -P tools/zx6r.py` (`--potong` prints the exhaust points, `--miring` the parts that touch down first), `python -P tools/cat_motor.py zx6r`, `python -P tools/lengan.py r3 zx6r --up 0.036 --back 0.0 --hand 0.015 -0.101 0.015 --foot 0.035 -0.004 -0.08`. After `lengan.py` delete `jk_coklat_<key>.bin`, `jk_kulit_<key>.bin` and `r_<key>.glb`. `srgt.py` imports `xsr.py` and `satria.py`; its donor parts (grips, switches, levers of the X-ADV) are kept in `tools/srgt_donor.npz`, so it needs no download.
+- The Mio Sporty (`tools/mio.py`, key `mio`) takes engine, fan housing, air box, swing plate, rear shock, stand, grips, switches and levers from the Vino; the Vino's round body and 10-inch wheels fit nothing else. Rebuild: `python -P tools/mio.py`, `python -P tools/cat_motor.py mio`, `python -P tools/lengan.py vino mio --scale 0.98 --up 0.022 --hand 0.030 -0.022 -0.022 --foot 0.020 -0.008 -0.125 --toe 9`.
+- Never run a bike's build script with `--help`: it ignores the flag and rebuilds the model. `--potong` and `--daftar` also rewrite the model without paint marks: run `cat_motor.py` after every run of a builder.
+- Wear projected with one axis per part leaves long streaks on curved panels: choose the axis per face and split the corners where it changes (2,200 more corners on the Mio, no triangles).
+- A body panel with one crease looks crisp as two flat slopes meeting at a fold line; a smooth curve through three widths gives blotchy highlights.
+- Set `tunduk` of a scooter with the rider visible: too low cuts off the dial, too high shows the jacket.
+- Wikimedia Commons has no photographs of some local bikes (Mio Sporty): sales listings give the best walkaround views.
+- Folded plastic: `lipat()` in `srgt.py` builds a panel from named corner points and lists of faces, with narrow broken edges, a rim and a lining. Orient faces through their neighbours; deciding each face alone by an inner point fails on concave panels.
+- A face with more than three corners is rarely flat and its triangles show as facets: `RATA` in `srgt.py` blends each corner's normal 70 % towards the normal of the whole face after `halus()`.
+- A sharp tank needs its shoulder bend above the 42 degree smoothing limit, with a hollow below it for the knee.
+- The bike material is opaque. A clear screen is a rim and a dark foot in the model plus a pane listed in `KACA_ASLI` of `modif.js` (one draw call, the player's bike only; opponents and online riders show no pane).
+- A side projection of a livery smears on a nose that faces forward: give the nose a front projection in a free corner of the picture (`uvmuka` in `zx6r.py`). A panel floated 1 cm over a curved one pokes through as spikes: draw small vents in the picture (they vanish under a chosen colour).
+- A livery is drawn anew, not traced from the maker's graphic, and carries no words.
+- Wear tuned for a metal bike turns a mostly black plastic one grey: lower the contrast of the general patch (power 0.6) and halve the dust.
+- `tail` in `BIKES` is also where the tail lamp glows: use the lamp's height, not the grab rail's or the tip of the tail. Put the front plate below and ahead of the lamps, or the glow covers its text.
+- `potong` points: take the corner of the part that is farthest from all other parts, and make them anew after every change to the exhaust.
+- `cek_roda.js` gives low shares (0.05 to 0.12) on a scooter whose belt case covers the wheel: judge by the difference picture. In `cek_modif.js` luggage and passenger stay stored from one job to the next within one browser session: set or clear them in each job.
+
+Merging
+- `tools/gabung_daerah.py <name> <flat folder>` takes the base files by file name only: copy the saved base into one flat folder first. It skips untracked files that the main folder already has (`bonceng.js` before its first commit): place those lines by hand.
+- An agent can leave bare LF on the lines it added to a CRLF file (`modif.js` of the ZX-6R job). The tool then reports an insert before an empty line that it cannot place. Read the worktree file with `replace('\r\n', '\n')`, and count CRLF and bare LF in every merged file afterwards.
+
+### Found while adding "Ultra ringan", the knob table and the texture cap for phones (2026-12-31)
+
+- `hemat.js` holds what a picture costs as knobs: `DASAR` (the game on a desktop), `PONSEL` (laid over it on a phone, at every level: smaller textures), `RINGAN` (laid over both for the level "Ultra ringan") and `H`, the values in force. They are read once when the page loads and never change: some are written into shaders or set the number of lights. So "Ultra ringan" is taken up or left with a reload (`pilihGrafik`, `muatUlang` in `main.js`; the rider comes back at the same place through `pulih`), and the other three levels switch live as before.
+- Every knob can be turned alone by the address, at any level: `?hemat=bayangan:0,tekstur:512`. The words `ringan`, `ponsel` and `dasar` in that list force a whole table for that load (`dasar` = the desktop values, also on a phone); nothing is stored. A new knob goes into `DASAR` with today's value first.
+- A phone is what the touch controls call one: `(pointer: coarse)`, or touch points with a mobile browser name. Tablets count as phones.
+- `tekstur.js` shrinks pictures before they are uploaded, for both image loaders of three.js: Chrome loads the pictures inside GLB files through `ImageBitmapLoader`, not `ImageLoader`. Canvas textures are wrapped in `atlas()` or `papan()` (sheets with writing keep more). A bike to ride (`p_*.jpg`) has its own cap `motor`: at 512 its lettering and dials blur.
+- Graphics memory uploaded at `kelok` in a phone-sized window: 896 MB before, about 300 MB with the phone table, 171 MB at "Ultra ringan". After riding through five stops: 1,228, 546 and 385 MB. The game keeps the last two regions; photographs of models stay for the whole session, and geometry (about 170 MB) is the largest part that is left.
+- One knob alone at 1920 x 1080, ms per picture at `kelok`, `suramadu`, `kilometernol` (baseline 19.3, 21.0, 23.1): no shadows 2.4, 4.8, 3.4; straight to the canvas without samples 4.9, 4.0, 3.9; anisotropy 2 instead of 16 1.9, 1.6, 1.2; no sky reflections 1.4, 1.7, 1.0; plant groups outside the view not drawn 1.8, 0.9, 0.8; far plants at 40 % 1.3, 0.2, none. The whole level: 9 to 10 ms left.
+- Measure: `python tools/shot.py --port 8101 --place kelok --w 1920 --h 1080 --path "/?jam=10&hemat=ringan" --init tools/cek_memori.js --js @tools/cek_ringan.js --load 150 --wait 2`. `cek_memori.js` must load before the game (`--init`): it listens to the real WebGL uploads. It does not count the canvas, the shaders or the 2D canvases of the map.
+- The level is chosen by itself (`ukurGrafik`): the fastest single picture at render scale 0.75, "Ultra ringan" above 24 ms, with two more rounds a second apart before deciding. An average is useless on a busy machine. It runs at a first start, and once for a player who has `rendah` stored (`grafikUkur` marks that it was done).
+- `veg.js` read the plant atlas by a fixed size of 4096 x 2048; it now follows the size of the picture.
+- `tools/gabung.py` fails on a change that adds whole lines next to lines the other side also added (import lines), and on a change that wraps existing words in braces: place those by hand and compare word counts of (branch minus base) with (merged minus before).
 
 ## 9. Keeping this guide
 

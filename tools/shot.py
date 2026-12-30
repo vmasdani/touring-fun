@@ -34,6 +34,7 @@ def main():
     ap.add_argument('--place', default=None); ap.add_argument('--weather', default=None); ap.add_argument('--js', default=None, help='body of an async function, or @file')
     ap.add_argument('--wait', type=float, default=4); ap.add_argument('--w', type=int, default=1280); ap.add_argument('--h', type=int, default=720)
     ap.add_argument('--top', type=float, default=0); ap.add_argument('--hide', action='store_true'); ap.add_argument('--load', type=float, default=180)
+    ap.add_argument('--init', default=None, help='script file that runs before the page does (cek_memori.js)')
     a = ap.parse_args(); errors = []
     js = open(a.js[1:], encoding='utf-8').read() if a.js and a.js.startswith('@') else a.js
     with sync_playwright() as pw, tempfile.TemporaryDirectory(ignore_cleanup_errors=True, dir=TMP) as prof:
@@ -41,6 +42,7 @@ def main():
                                                     args=['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--disable-brave-update', '--no-first-run'])
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None); page.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+        if a.init: page.add_init_script(path=a.init)
         page.goto(f'http://localhost:{a.port}{a.path}', wait_until='domcontentloaded')
         try: page.wait_for_function('window.__g || window.__err', timeout=a.load * 1000)
         except Exception as e: print('LOAD TIMEOUT', e); print('\n'.join(errors)); ctx.close(); sys.exit(2)

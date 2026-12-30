@@ -1,6 +1,7 @@
 // The scenery of pantai.js: Pulau Golf (bridge, ring road with a promenade, houses, golf course) and the Hutan Mangrove Angke Kapuk (road, boardwalk, look-out tower).
 // Everything is a few large meshes and pools; light after sunset comes from emissive colour (nyala, see rakit.js) and from the shared street lamps (items 'pju').
 import * as THREE from 'three';
+import { atlas } from './tekstur.js';
 import { hook } from '../world.js';
 import { VegList } from '../veg.js';
 import { rng, smooth } from '../road.js';
@@ -40,7 +41,7 @@ function denah(rumah) {
   for (const R of RUAS) if (!R.closed && R.id !== 'bakau' && R.id !== 'jembatan') garis(R.x.map((x, i) => [x, R.z[i]]), R.hw * 2 + 3.6, '#b3aca0'); { const j = ruasId('jembatan'), k = j.z.findIndex((z) => z > 4452); garis([[JX, j.z[k]], [JX, j.z.at(-1)]], 16, '#b3aca0'); }
   for (const h of rumah) { const s = Math.sin(h.yaw), q = Math.cos(h.yaw), at = (a, b) => [h.x + a * q + b * s, h.z - a * s + b * q]; isi([at(-6.6, -6.4), at(6.6, -6.4), at(6.6, 5.6), at(-6.6, 5.6)], '#a8a095'); isi([at(-5.3, 5), at(-0.2, 5), at(-0.2, 11.5), at(-5.3, 11.5)], '#c2b9aa'); isi([at(2.2, 5), at(3.6, 5), at(3.6, 11.5), at(2.2, 11.5)], '#c2b9aa'); }
   for (const R of RUAS) if (R.id !== 'bakau') garis(R.x.map((x, i) => [x, R.z[i]]), R.hw * 2, '#5a5957', R.closed); // under the real asphalt, for the view from far away
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  const t = new THREE.CanvasTexture(atlas(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 // ---------- ground ---------- the grid of pantai.js, a level band along the water, and the stone bank down into the sea
 function tanah({ far, rumah }) {

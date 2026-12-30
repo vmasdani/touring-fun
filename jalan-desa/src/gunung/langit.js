@@ -3,6 +3,9 @@
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { nightSky } from './lampu.js';
+import { garap } from './muat.js';
+import { H as HEMAT } from './hemat.js';
+import { kecilLangit } from './tekstur.js';
 const FOTO = ['cerah', 'mendung', 'senja', 'malam'], PI2 = Math.PI * 2;
 // picture, mirrored, sunless: cerah to malam are the fixed skies; biru = the clear photo with its painted-in sun held down, barat = sunset in the west, timur = the same mirrored for sunrise in the east
 export const LAPIS = { cerah: [0], mendung: [1], senja: [2], malam: [3], biru: [0, 0, 1], barat: [2], timur: [2, 1] }, NL = Object.keys(LAPIS).length, NAMA = Object.keys(LAPIS);
@@ -25,8 +28,8 @@ export class Langit {
   // loads and measures the pictures, builds the dome and one light map per layer; behind the loading screen
   load() { return (this.ready ||= this.muat()); }
   async muat() {
-    const [a, b, c] = await Promise.all(['cerah', 'mendung', 'senja'].map((n) => new RGBELoader().loadAsync('assets/sky/' + n + '.hdr'))), I = b.image, n = new THREE.DataTexture(I.data.slice(), I.width, I.height, THREE.RGBAFormat, THREE.HalfFloatType); nightSky(n.image.data, I.width, I.height); n.flipY = b.flipY;
-    const S = [a, b, c, n]; S.forEach((t, i) => { this.info[FOTO[i]] = ukur(t.image.data, t.image.width, t.image.height, i === 2); t.wrapS = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; });
+    const [a, b, c] = await Promise.all(['cerah', 'mendung', 'senja'].map((n) => new RGBELoader().loadAsync('assets/sky/' + n + '.hdr'))); await garap('langit'); const I = b.image, n = new THREE.DataTexture(I.data.slice(), I.width, I.height, THREE.RGBAFormat, THREE.HalfFloatType); nightSky(n.image.data, I.width, I.height); n.flipY = b.flipY;
+    const S = [a, b, c, n]; S.forEach((t, i) => { this.info[FOTO[i]] = ukur(t.image.data, t.image.width, t.image.height, i === 2); kecilLangit(t, HEMAT.langit); t.wrapS = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; });
     const q = this.info; q.biru = q.cerah; q.barat = q.timur = q.senja; const putar = (u, want) => u - 0.75 + want / PI2; // turns a picture so that the point u of it stands at the compass angle want (0 = north = +z, a quarter turn = west = +x)
     this.sh = { cerah: putar(q.cerah.bu, 2.2), mendung: putar(q.mendung.bu, 2.2), senja: putar(q.senja.bu, 0.35), malam: putar(q.malam.bu, 2.2), biru: putar(q.cerah.bu, Math.PI), barat: 0.165, timur: 0.665 }; this.putar = putar;
     const u = (this.u = { G: { value: this.G }, uM: { value: new THREE.Vector3(q.senja.mu, 0.665, 0.665) }, uL: { value: q.cerah.L }, uB: { value: 1 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uC: { value: new THREE.Vector3() }, uD: { value: new THREE.Vector3() }, uK: { value: 0 } }); /* uD: colour of the low sun's disc, uK: how much of the disc shows (both set in waktu.js) */ S.forEach((t, i) => { u['S' + i] = { value: t }; });
@@ -45,7 +48,7 @@ export class Langit {
         #include <colorspace_fragment>
         }` })); this.dome.frustumCulled = false; this.dome.matrixAutoUpdate = false; this.dome.renderOrder = 50; // drawn after everything solid, only where the sky is really seen
     // light maps: each layer alone, then the mix that the materials look at
-    const room = new THREE.Scene(), pm = new THREE.PMREMGenerator(this.r); room.add(this.dome); this.E = NAMA.map((k, i) => { this.G.forEach((g, j) => { const e = j === i ? 1 : 0; g.set(e, e, e, this.sh[NAMA[j]]); }); return pm.fromScene(room, 0, 0.1, 10).texture; }); pm.dispose();
+    const room = new THREE.Scene(), pm = new THREE.PMREMGenerator(this.r); if (HEMAT.kubus !== 256) pm._setSize = () => THREE.PMREMGenerator.prototype._setSize.call(pm, HEMAT.kubus); room.add(this.dome); this.E = NAMA.map((k, i) => { this.G.forEach((g, j) => { const e = j === i ? 1 : 0; g.set(e, e, e, this.sh[NAMA[j]]); }); return pm.fromScene(room, 0, 0.1, 10).texture; }); pm.dispose();
     const { width: w, height: h } = this.E[0].image, rt = (this.rt = new THREE.WebGLRenderTarget(w, h, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false, type: THREE.HalfFloatType, colorSpace: THREE.LinearSRGBColorSpace, depthBuffer: false })); rt.texture.mapping = THREE.CubeUVReflectionMapping; rt.texture.name = 'langit';
     const ue = { G: { value: this.G } }; this.E.forEach((t, i) => { ue['E' + i] = { value: t }; }); this.q = quad(); this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.q.material = new THREE.ShaderMaterial({ uniforms: ue, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }',

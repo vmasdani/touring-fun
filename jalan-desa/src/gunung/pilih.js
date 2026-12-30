@@ -6,6 +6,8 @@ import { tulis, atribut, koma } from './bahasa.js';
 import { JENIS, URUT, jenis, siluet, namai } from './siluet.js';
 import { WARNA, LAPIS, KACA, GUARD, KNALPOT, VESPA } from './modif.js';
 import { KINDS } from './boks.js';
+import { bisaBonceng } from './bonceng.js';
+import { TANPA } from './awak.js';
 const $ = (id) => document.getElementById(id), JK = Object.keys(JENIS), DIAM = 220; // ms of rest before a model is loaded
 const garis = (v) => { const e = document.createElement('i'); e.style.setProperty('--v', v); return e; };
 const PAKAI = { 0: ['Tanpa'], 1: ['Pakai'] }, SUDUT = { warna: 0.95, modif: 0.5, bagasi: 2.45 }, SUDUT_KNALPOT = -2.15; // SUDUT: from where the camera looks at the bike for each tab (rad from straight ahead, toward its left); the exhaust is at the right
@@ -63,6 +65,7 @@ export class Pilih {
     ada('pKaca', c.kaca); ada('pGuard', c.guard); ada('pTembak', c.tembak); ada('pTank', c.tank); $('pKosong').hidden = c.kaca || c.guard || c.tembak || c.tank || c.knalpot;
     tekan('pGuardW', m.warnaGuard); ada('pGuardW', c.guard && !!m.guard); tulis($('pTank').previousElementSibling, VESPA.includes(k) ? 'Rak depan' : 'Tank bag');
     const kotak = !c.boks && KINDS.Boks.some((v) => v[0] === this.g.opt.boks); $('pMuatB').hidden = !kotak; if (kotak) tulis($('pMuatB'), 'Boks tidak muat di motor ini'); $('boks2').hidden = kotak || !$('boks2').children.length; for (const e of $('boks').children) e.style.opacity = !c.boks && e.value === 'Boks' ? 0.5 : ''; // the choice is one for all bikes: it stays, and is only not carried here
+    const tas = this.g.opt.bonceng !== TANPA && bisaBonceng(k); if (tas && !kotak && KINDS[Object.keys(KINDS).find((n) => n !== 'Boks' && n !== 'Tanpa' && KINDS[n].some((v) => v[0] === this.g.opt.boks))]) { $('pMuatB').hidden = false; tulis($('pMuatB'), 'Tidak dipasang: tempatnya dipakai penumpang'); } if (tas) for (const e of $('boks').children) if (e.value !== 'Boks' && e.value !== 'Tanpa') e.style.opacity = 0.5; // a soft bag lies where the passenger sits: it stays chosen and is left off as long as somebody rides along
     $('samping').hidden = !c.samping; $('samping2').hidden = !c.samping || !$('samping2').children.length; $('pMuatS').hidden = c.samping; if (!c.samping) tulis($('pMuatS'), 'Tidak muat di motor ini');
   }
   lukis() {

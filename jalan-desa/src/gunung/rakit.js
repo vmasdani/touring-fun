@@ -1,6 +1,7 @@
 // A small building kit for PIK: everything made with it shares one painted sheet and one material, so a whole street is one draw call.
 // Colours come from the corners; things that shine after sunset carry their light in aG (red, green, blue) or in the second picture of the sheet.
 import * as THREE from 'three';
+import { papan } from './tekstur.js';
 import { rng } from '../road.js';
 export const nyala = { value: 0 }; // brightness of all these lights: 0 by day
 const W = 2048, R = {}; let mat = null;
@@ -34,7 +35,7 @@ function sheet() {
   reg('loreng', 1670, 1324, 372, 40, (w, h) => { for (let i = 0; i < 10; i++) box(i % 2 ? '#ffffff' : '#c4211b', i * 37.2, 0, 37.2, h); }); reg('hazard', 1670, 1370, 372, 40, (w, h) => { box('#efb81a', 0, 0, w, h); g.fillStyle = '#17181a'; for (let i = -1; i < 12; i++) { g.beginPath(); g.moveTo(i * 36, h); g.lineTo(i * 36 + 18, h); g.lineTo(i * 36 + 42, 0); g.lineTo(i * 36 + 24, 0); g.fill(); } });
   reg('loket', 1670, 1416, 372, 68, (w, h) => { box('#e8e6df', 0, 0, w, h); for (let i = 0; i < 3; i++) pane(i * 124 + 8, 8, 108, h - 8, 0.9, '#fff0cc'); });
   reg('kios', 1290, 1492, 372, 200, (w, h) => { box('#3f2a1a', 0, 0, w, h); pane(16, 20, w - 32, 110, 1, '#ffcf8a', ['#8a7a5a', '#3a2c1c']); inside(16, 20, w - 32, 110); box('#b98a52', 0, 134, w, 66); for (let i = 0; i < 12; i++) box('rgba(40,20,0,.3)', i * 32, 134, 2, 66); });
-  const T = (q) => { const t = new THREE.CanvasTexture(q); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; return [T(c), T(e)];
+  const T = (q) => { const t = new THREE.CanvasTexture(papan(q)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; return [T(c), T(e)];
 }
 export function bahan() {
   if (mat) return mat; const [map, em] = sheet(); mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.72, emissive: 0xffffff, emissiveMap: em, envMapIntensity: 0.9 });

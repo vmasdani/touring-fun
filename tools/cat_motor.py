@@ -3,6 +3,7 @@
 # A rule per bike says which triangles are paint: tools/cat/<key>.json
 #   { "pilih": "<expression>", "komponen": [0.25, 0.75], "gambar": 1, "catatan": "why" }
 # `gambar`: 1 keeps the light and dark of the picture under a chosen colour (marked with alpha 0.25 in place of 0): for a bike whose creases, slots and dirt are only painted.
+# 2 multiplies the chosen colour by the picture alone, where a brightness of 0.25 (linear) means "no change" (marked with alpha 0.4): for a bike with wear in its picture (satria).
 # `pilih` is a Python expression over numpy arrays with one value per triangle; true = paint. `komponen` is optional: a connected part
 # of the mesh with at most the first share of its area marked loses the mark, with at least the second share it is marked whole.
 #
@@ -202,4 +203,4 @@ if __name__ == '__main__':
         f = m.pilih(rule); share = m.luas[f].sum() / m.luas[m.ada].sum(); c = m.cen[f]
         print(f'{k}: {int(f.sum())} of {int(m.ada.sum())} triangles are paint, {share * 100:.1f} % of the surface' + (f', y {c[:, 1].min():.2f}..{c[:, 1].max():.2f}, z {c[:, 2].min():.2f}..{c[:, 2].max():.2f}' if f.any() else ''))
         if a.lihat: print(m.gambar(m.warna_uji(f), os.path.join(KERJA, f'{k}.png')))
-        else: print(f'  written, {m.simpan(f, .25 if rule.get('gambar') else 0)} corners doubled at the edge of the paint')
+        else: print(f'  written, {m.simpan(f, {1: .25, 2: .4}.get(rule.get('gambar'), 0))} corners doubled at the edge of the paint')

@@ -5,6 +5,8 @@ import { SECTIONS, FINISH, RIVER, SHOULDER, section, halfWidth, four, ground, po
 import { VegList, loadVeg, vegU } from './veg.js';
 import { CLOUDS, aces, uCl, clouds, drift, hazeSun } from './awan.js';
 import { initProps, Props } from './props.js';
+import { H } from './gunung/hemat.js';
+import { atlas } from './gunung/tekstur.js';
 
 const CH = 120, TEX = '../assets/textures/';
 export const ZEBRA = [330, 3040, 4520, 6860];
@@ -24,7 +26,7 @@ export const WEATHER = {
 export class World {
   constructor(scene, renderer) {
     this.scene = scene; this.r = renderer; this.chunks = new Map(); this.queue = []; this.ahead = 7; this.statics = [];
-    this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(H.bayangan || 2048, H.bayangan || 2048);
     const c = this.sun.shadow.camera; c.left = -32; c.right = 32; c.top = 46; c.bottom = -32; c.near = 1; c.far = 220; this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.05; this.sun.shadow.radius = 5;
     scene.add(this.sun, this.sun.target); this.sunDir = new THREE.Vector3(0.4, 0.8, 0.3); scene.fog = new THREE.FogExp2(0xffffff, 0.002);
   }
@@ -66,7 +68,7 @@ export class World {
       g.fillStyle = `rgb(${depth},0,0)`; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 4) { const a = (x / W) * f, n = (k, o) => { const p = a * k, q = noise(p + o, seed), e = noise(p - f * k + o, seed), t = x / W; return q * (1 - t) + e * t; }; let y = base + amp * (n(1, 0) * 0.62 + n(3, 9) * 0.26 + n(11, 4) * 0.12); for (const [cx, ch, cw] of cone) { const u = Math.abs(x - cx) / cw; y = Math.max(y, ch * Math.pow(Math.max(0, 1 - u), 1.55) + (n(9, 2) - 0.5) * 46 + (n(37, 5) - 0.5) * 14); } g.lineTo(x, H - y); } g.lineTo(W, H); g.fill();
     };
     ridge(70, 60, 50, 7, 3, [[W * 0.5 + 150, 330, 900], [W * 0.5 + 420, 300, 700], [W * 0.5 - 520, 260, 620], [W * 0.5 - 760, 215, 500]]); ridge(125, 40, 95, 11, 8, []); ridge(190, 20, 70, 17, 15, []);
-    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping;
+    const t = new THREE.CanvasTexture(atlas(c)); t.wrapS = THREE.RepeatWrapping;
     this.mt = new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, fog: false, uniforms: { t: { value: t }, uF: vegU.uFogC, uL: { value: new THREE.Color() }, uK: { value: 1 } },
       vertexShader: 'varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `uniform sampler2D t; uniform vec3 uF,uL; uniform float uK; varying vec2 u; void main(){ vec4 q=texture2D(t,vec2(u.x,u.y)); vec3 m=mix(vec3(.13,.24,.33),vec3(.10,.2,.15),smoothstep(.25,.75,q.r))*uL; float k=mix(.62,.8,q.r)*smoothstep(-.05,.42,u.y+.02)*uK; gl_FragColor=vec4(mix(uF,m,k),q.a);
@@ -178,7 +180,7 @@ function groundGeo(s0) {
 }
 function geo(P, N, U, A, I, n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute(n, new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); return g; }
 
-export const NOISE = `float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
+export const NOISE = !H.derau ? 'float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} float vn(vec2 p){return textureLod(tN,p/16.,0.).r;}' /* hemat.js; tN is declared by clouds() */ : `float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
 export function hook(m, uniforms, attr, decl, color, rough) {
   m.onBeforeCompile = (q) => {
     Object.assign(q.uniforms, shared, uniforms);

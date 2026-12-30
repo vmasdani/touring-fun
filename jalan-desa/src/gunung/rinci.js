@@ -2,6 +2,7 @@
 // One picture holds eight surfaces below each other (R,G = normal map, B = brightness, 0.5 = no change); on the graphics card it is one array texture.
 // Shading only: the shape of the ground is not touched. "Grafik" rendah leaves it out, sedang and tinggi draw it up to `far` metres.
 import * as THREE from 'three';
+import { H } from './hemat.js';
 const N = 512, L = 8, FAR = { rendah: 0, sedang: 34, tinggi: 60 }; let level = 'rendah', ready = false;
 // surface: metres per picture, strength of the bumps, strength of the grain
 const KIND = [[1.9, 1.1, 0.8], [2.6, 1.2, 1.0], [2.0, 1.1, 0.9], [1.7, 1.25, 1.2], [2.3, 0.85, 0.75], [3.4, 1.5, 1.2], [2.1, 0.45, 0.4], [2.4, 0.75, 0.5]]; // 0 grass, 1 forest floor, 2 soil, 3 beach, 4 volcanic sand, 5 rock, 6 paving, 7 stony ground
@@ -9,7 +10,7 @@ const blank = () => { const t = new THREE.DataArrayTexture(new Uint8Array(L * 4)
 export const uDet = { tRinci: { value: blank() }, uFar: { value: 0 }, uKind: { value: KIND.map(([m, b, g]) => new THREE.Vector3(1 / m, b, g)) } };
 export function detail(k) { level = k; uDet.uFar.value = ready ? FAR[k] || 0 : 0; }
 let begun = false; export function loadDetail(url = 'assets/textures/tanah_detail.jpg') {
-  if (begun) return; begun = true; (async () => {
+  if (begun || !H.rinci) return; begun = true; (async () => {
     const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), c = document.createElement('canvas'); c.width = N; c.height = N * L; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); b.close();
     const t = new THREE.DataArrayTexture(new Uint8Array(g.getImageData(0, 0, N, N * L).data.buffer), N, N, L); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     uDet.tRinci.value.dispose(); uDet.tRinci.value = t; ready = true; detail(level);

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { terr, groundAt, FAR, CITY0 } from './terrain.js';
 import { surface } from './simpang.js';
+import { H } from './hemat.js';
 const N = 512, UP = 0.24, SEE = 300; // most discs at once; metres above the road (clear of kerbs and pavements); metres up to which a disc is drawn
 export const KUAT = { v: 0.09 }; // brightness in the middle of a disc, matched by eye to the real lamp light on asphalt
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _n = new THREE.Vector3(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), clamp = THREE.MathUtils.clamp;
@@ -48,6 +49,6 @@ export class Tapak {
   flush(on, exposure) {
     const L = this.L, o = this.o; if (!on || !L.length) { o.visible = false; o.count = 0; L.length = 0; return; }
     const M = o.instanceMatrix.array, K = this.k.array; let n = 0; for (const i of L) { M.set(i.tf.m, n * 16); K[n * 2] = i.ts * i.tf.a * (1 - (i.tw || 0)) * clamp((SEE - i.td) / 50, 0, 1); K[n * 2 + 1] = i.tf.k; i.tw = 0; n++; }
-    for (const d of [o.instanceMatrix, this.k]) { d.clearUpdateRanges(); d.addUpdateRange(0, n * d.itemSize); d.needsUpdate = true; } o.count = n; o.visible = true; o.material.uniforms.uA.value = KUAT.v / exposure; L.length = 0;
+    for (const d of [o.instanceMatrix, this.k]) { d.clearUpdateRanges(); d.addUpdateRange(0, n * d.itemSize); d.needsUpdate = true; } o.count = n; o.visible = true; o.material.uniforms.uA.value = (KUAT.v * H.cakram) / exposure; L.length = 0;
   }
 }

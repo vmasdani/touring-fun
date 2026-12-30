@@ -1,5 +1,6 @@
 // Houses, stalls, poles, signs and rails. Everything uses one painted atlas so each chunk needs one draw call.
 import * as THREE from 'three';
+import { papan } from './gunung/tekstur.js';
 import { SECTIONS } from './road.js';
 import { clouds } from './awan.js';
 const W = 2048, R = {};
@@ -51,7 +52,7 @@ export async function initProps(tex, extra) {
   reg('jend0', 1024, 1904, 144, 144, (w, h) => { g.fillStyle = '#4a2f1b'; g.fillRect(0, 0, w, h); const k = g.createLinearGradient(0, 0, w, h); k.addColorStop(0, '#62767e'); k.addColorStop(0.5, '#1e272c'); k.addColorStop(1, '#3b4a50'); g.fillStyle = k; g.fillRect(9, 9, w - 18, h - 18); g.fillStyle = 'rgba(232,222,200,.6)'; g.fillRect(9, 44, (w - 18) * 0.3, h - 53); g.fillRect(w - 9 - (w - 18) * 0.26, 44, (w - 18) * 0.26, h - 53); g.fillStyle = '#5b3a22'; g.fillRect(w / 2 - 3, 9, 6, h - 18); g.fillRect(9, 38, w - 18, 6); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, h - 7, w, 7); });
   reg('jend1', 1168, 1904, 144, 144, (w, h) => { g.fillStyle = '#d9d6cc'; g.fillRect(0, 0, w, h); g.fillStyle = '#20292e'; g.fillRect(8, 8, w - 16, h - 16); for (let y = 12; y < h - 14; y += 15) { const k = g.createLinearGradient(0, y, 0, y + 12); k.addColorStop(0, 'rgba(150,176,184,.85)'); k.addColorStop(1, 'rgba(60,78,86,.85)'); g.fillStyle = k; g.fillRect(10, y, w - 20, 11); } g.fillStyle = '#b9b6ac'; g.fillRect(w / 2 - 3, 8, 6, h - 16); g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(0, h - 6, w, 6); });
   extra?.({ reg, g, text, wall });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const t = new THREE.CanvasTexture(papan(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   propMat = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.88, side: THREE.DoubleSide, envMapIntensity: 0.8 }); weather(propMat);
 }
 // Age for painted and concrete things: mud near the ground, faint streaks, pale worn edges. aH = metres above the foot, aE = place on the face and its size

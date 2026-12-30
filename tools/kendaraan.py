@@ -47,6 +47,7 @@ MODELS = {
     'p_mxking': dict(dir='mxking', moto=1, front='-z', length=1.975, susun='exciter', level=1, wheel='auto', spokes=3, size=512, halus=1, near=32000, far=0, warna=[(r'_181818$|_000000$|_001800$', (.012, .0125, .014), .55, .1), (r'_f0', (.72, .006, .008), .3, .25), (r'^Plane\.001_181818', (.012, .0125, .014), .34, .2), (r'^Cube_', (.011, .011, .012), .85, 0), (r'^Torus\.0(01|21)_', (.012, .012, .0125), .95, 0), (r'^Torus\.0(02|05|06|20)_', (.72, .006, .008), .36, .25), (r'^Torus\.0(04|09|1[1-359])_|^Torus\.014__0$', (.05, .05, .053), .45, .5), (r'^Cylinder\.00[57]_', (.42, .42, .43), .32, .65), (r'^(Cylinder\.001_181818|Cube\.001_)', (.03, .03, .032), .5, .4), (r'^Cylinder\.0(13|01_48|02_)|^Cylinder_48|^(bolt|cilinder|material|cap|Braketube)', (.35, .35, .36), .35, .6), (r'^Plane\.007_', (.3, .3, .31), .45, .5), (r'^Cylinder\.011_', (.03, .03, .032), .5, .4), (r'^Caliper|^Cylinder_f0', (.6, .008, .008), .4, .3), (r'^Cube\.003_', (.012, .0125, .014), .5, .1), (r'^Plane\.017_f0', (.012, .016, .02), .08, 0), (r'^(lightglass|Material\.004)', (.8, .82, .84), .12, .1), (r'^(Material\.005|backlightglass|Plane\.0(15|22)_)', (.42, .004, .006), .15, .1), (r'^karet$', (.015, .015, .016), .9, 0)]),  # its picture is only a chart of colours: every part points at a few fields of it
     'p_ss180': dict(dir='ss180', moto=1, front='-z', susun='ss180', tengah=1, wheel=r'^roda', size=512, halus=1, near=32000, far=0),  # no pictures, only plain colours; its script badge is left out
     'p_sprint': dict(dir='sprint', moto=1, front='+z', susun='sprint', tengah=1, wheel=r'^roda', size=2048, tile=1792, halus=1, near=32000, far=0),  # without its outline shell; the maker's name on the spare wheel is painted over
+    'p_xadv': dict(dir='xadv', moto=1, front='-z', susun='xadv', tengah=1, wheel=r'^roda_', spokes=2, size=1024, tile=512, halus=1, near=28000, far=0),  # nearly no colours in the file; its plate and the maker's names are left out
 }
 
 def quat(q):
@@ -530,6 +531,67 @@ def sprint(P, mats):
         if z < 0: x = V[(lab == i) & (r < .03), 0].min(); _piring(out, nm, (x + .004, y, z), (-1, 0, 0), [(0, .016), (.004, .0155), (.009, .011), (.0105, .0005)], _bahan(mats, 'Tutup', (.2, .2, .205), .45, .4), 14)  # the axle on the right side is an open hole in the file
     M = V[np.linalg.norm(V - [0, 1.0425, .3445], axis=1) < .024]; o = M.mean(0); n = np.linalg.svd(M - o)[2][2]; n *= np.sign(n[1]); n[0] = 0; n /= np.linalg.norm(n); o = o + n * (((M - o) @ n).max() + .0005); o[0] = 0
     _kelengkapan(out, mats, ((.165, 1.018, .372), (.262, 1.19, .345)), (o, n, .021), [(.17, .46, -.765, -1), (.17, .988, .42, 1)]); return out
+
+def xadv(P, mats):
+    """Only for the Honda X-ADV: 7.8 units long, turned 1.2 degrees about its middle, and most parts have no colour in the file. Sets it straight, leaves out the Brazilian plate, the maker's names and emblem, the hidden lamp insides and the second copy of the stripes,
+    gives every part a finish, and builds what is missing: a picture on the empty instrument and two mirrors."""
+    from PIL import ImageDraw, ImageFont
+    a = np.vstack([p['V'] for p in P]); lo, hi = a.min(0), a.max(0); k = 2.245 / (hi[2] - lo[2]); o = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]); out = []; B = lambda *q: _bahan(mats, *q)
+    merah, hitam, plastik, bodi, rangka, karet, jok = B('Cat', (.72, .006, .008), .31, .21), B('Hitam', (.011, .0115, .012), .42, .3), B('Plastik', (.014, .0145, .015), .6, 0), B('Bodi', (.021, .0215, .0225), .5, .05), B('Rangka', (.024, .0245, .026), .45, .4), B('Karet', (.013, .013, .014), .93, 0), B('Jok', (.013, .013, .0135), .78, 0)
+    baja, gelap, garis, lensa, amber, belakang, krom, layar = B('Baja', (.42, .42, .43), .34, .65), B('Baja gelap', (.2, .2, .21), .4, .6), B('Garis', (.33, .34, .35), .35, .4), B('Lensa', (.62, .65, .68), .1, .1), B('Sein', (.72, .2, .01), .2, 0), B('Lampu', (.42, .006, .008), .15, .05), B('Krom', (.55, .56, .58), .2, .8), B('LCD', (.1, .115, .1), .5, 0)
+    t = -np.arctan2(.034, 1.639); c, s = np.cos(t), np.sin(t); R = np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]); geser = None
+    for p in P: p['V'] = (p['V'] - o) * k
+    for gi, p in enumerate(P):
+        V, F, nm = p['V'], p['F'], mats[p['mat']]['name']; lab = pieces(V, F, .0002); n = int(lab.max()) + 1; lo, hi = np.full((n, 3), 9.), np.full((n, 3), -9.); np.minimum.at(lo, lab, V); np.maximum.at(hi, lab, V); d = (hi - lo).max(1); m = (lo + hi) / 2; ada = np.ones(n, bool); mt = np.full(n, plastik); S = np.zeros(n, bool)
+        di = lambda x0, y0, z0, x1, y1, z1: (np.abs(m[:, 0]) >= x0) & (np.abs(m[:, 0]) <= x1) & (lo[:, 1] >= y0) & (hi[:, 1] <= y1) & (lo[:, 2] >= z0) & (hi[:, 2] <= z1)  # pieces wholly inside a box, both sides
+        if nm in ('Rabeta0121Mtl', 'Rabeta0071Mtl', 'Rabeta0111Mtl', 'Rabeta0101Mtl'): continue  # the plate of the file
+        if nm == 'Uni00451Mtl': mt[:] = gelap; ada &= ~(di(0, .58, -.97, .2, .73, -.88) | di(0, .62, .76, .1, .66, .9))  # letters of the plate, emblem on the front mudguard
+        elif nm == 'Lateral0011Mtl': mt[:] = merah
+        elif nm == 'Mudguard1Mtl': mt[:] = amber
+        elif nm == 'Part1Mtl': g = di(.14, .74, -.5, .3, .88, -.1); mt[:] = np.where(g, garis, baja); S = g
+        elif nm == 'Piscas0011Mtl': mt[:] = np.where((lo[:, 1] > .84) & (hi[:, 1] < 1.01) & (lo[:, 2] > .55), krom, np.where((lo[:, 1] > 1.13) & (d > .15), gelap, np.where(di(0, 1.1, .2, .1, 1.25, .5) & (d > .03), layar, baja))); ada &= ~di(0, 1.155, .5, .1, 1.19, .53)  # letters under the instrument
+        elif nm == 'Chassis0031Mtl': mt[:] = hitam
+        elif nm == 'Forksfront0021Mtl':
+            g = hi[:, 2] < -.6; h = di(0, .94, .55, .1, 1.1, .74); mt[:] = np.where(g, belakang, np.where(h, garis, hitam)); S = ~g; ada &= hi[:, 1] > .38  # letters on the floor boards
+        elif nm == 'SuporteBa1Mtl': mt[:] = rangka
+        elif nm == 'Farol1Mtl': mt[:] = lensa; ada &= ~di(.05, .85, .7, .11, .92, .75)  # projectors behind the closed lens
+        elif nm in ('Piscas1Mtl', 'Redkoco1Mtl'): mt[:] = lensa
+        elif nm in ('Chrme1Mtl', 'Clerglass1Mtl'): mt[:] = amber
+        elif nm == 'Adesivos0012Mtl': mt[:] = garis; S[:] = True
+        elif nm == 'Adesivos0013Mtl': g = di(0, .94, .55, .1, 1.11, .74); h = di(.14, .73, -.5, .3, .89, -.1); mt[:] = hitam; S[:] = True; ada &= g | h  # the rest lies exactly on the silver stripes
+        elif nm == 'Chassis0041Mtl':
+            ban = (hi[:, 1] - lo[:, 1] > .5) & (lo[:, 1] < .03) & (hi[:, 0] - lo[:, 0] < .25); y, z, r = ((.311, .812, .31), (.2955, -.827, .2955))[gi != 14]; jr = np.hypot(V[:, 1] - y, V[:, 2] - z); r0, r1 = np.full(n, 9.), np.zeros(n); np.minimum.at(r0, lab, jr); np.maximum.at(r1, lab, jr); ban |= (r0 > .8 * r) & (r1 < 1.02 * r) & (np.abs(m[:, 0]) < .1)  # with the loose blocks of the tread
+            kursi = (lo[:, 2] < -.8) & (hi[:, 2] > 0) & (lo[:, 1] > .65); kursi |= (gi != 14) & di(0, .84, -.8, .12, 1, -.3)  # a pale patch and a strap on the seat
+            mt[:] = np.where(ban, karet, np.where(kursi, jok, bodi if gi == 14 else rangka)); ada &= ~(di(.18, .46, -.25, .29, .612, .07) & ((d < .052) | ((gi == 15) & (hi[:, 2] < -.07))))  # the maker's name and the name of the model on the side covers
+        if nm == 'Piscas0011Mtl':  # wire spokes: thin() would eat them, so each becomes a bar with three sides that it leaves alone
+            for j in np.where(d > .08)[0]:
+                X = V[lab == j]; M = X.mean(0); w, U = np.linalg.eigh(np.cov((X - M).T)); r = min(np.hypot(X[:, 1] - y, X[:, 2] - z).max() for y, z in ((.311, .812), (.2955, -.827)))
+                if r < .3 and w[1] ** .5 < .004: ada[j] = False; e = (X - M) @ U[:, 2]; _pipa(out, 'jari', [(*(M + U[:, 2] * e.min()), .0024), (*(M + U[:, 2] * e.max()), .0024)], baja, 3); out[-1]['F'] = out[-1]['F'][:6]; out[-1]['S'] = np.ones(len(out[-1]['V']), bool)
+        q = lab[F[:, 0]]
+        for x in np.unique(mt):
+            for u in (False, True):
+                e = ada[q] & (mt[q] == x) & (S[q] == u)
+                if e.any(): i = np.unique(F[e]); out.append(dict(V=V[i], N=p['N'][i], UV=np.zeros((len(i), 2)), F=np.searchsorted(i, F[e]), mat=int(x), name=f"{'roda_' if x == karet else ''}{nm}_{mats[x]['name']}", S=np.full(len(i), u)))
+    # the instrument: a picture on its empty face
+    f = os.path.join(ROOT, '.work', 'gambar'); os.makedirs(f, exist_ok=True); f = os.path.join(f, 'xadv_jam.png'); im = Image.new('RGB', (512, 448), (13, 17, 20)); D = ImageDraw.Draw(im); w, r = (226, 233, 236), (206, 44, 34)
+    def tulis(x, y, t, h, warna=w):
+        try: hf = ImageFont.truetype('arialbd.ttf', h)
+        except OSError: hf = ImageFont.load_default()
+        D.text((x, y), t, font=hf, fill=warna, anchor='mm')
+    for i in range(24): x = 36 + i * 18.5; D.rectangle((x, 92 - i * 1.6, x + 13, 128), fill=w if i < 5 else r if i > 19 else (62, 72, 78))
+    for i in range(9): tulis(40 + i * 54, 40, str(i), 24, r if i > 6 else w)
+    tulis(250, 238, '0', 170); tulis(388, 290, 'km/h', 34); tulis(92, 236, 'N', 92, (74, 196, 108)); tulis(92, 308, 'D', 34); D.line((30, 350, 482, 350), fill=(80, 92, 98), width=4); tulis(120, 394, '10:24', 44); tulis(300, 394, 'TRIP 0.0', 36); [D.rectangle((410 + i * 15, 378, 420 + i * 15, 410), fill=w if i < 4 else (62, 72, 78)) for i in range(5)]
+    im.save(f); mats.append(dict(name='Jam', color=[1, 1, 1, 1], image=f, rough=.55, metal=0, blend=False, mr=None)); Q = np.array([[.0615, 1.1885, .517], [.0645, 1.2885, .5515], [-.0575, 1.2885, .5535], [-.0555, 1.1885, .519]]) + [0, .0006, -.0016]  # seen from the saddle +x is on the left
+    _bagian(out, 'jam', Q, [[0, 2, 1], [0, 3, 2]], len(mats) - 1); out[-1]['UV'] = np.array([[.0, 1], [0, 0], [1, 0], [1, 1]], float); out[-1]['S'] = np.ones(4, bool); i0 = len(out)
+    for p in out: p['V'] = (p['V'] - [(.009 - .025) / 2, 0, (.812 - .827) / 2]) @ R.T; p['N'] = p['N'] @ R.T
+    cermin = B('Cermin', (.55, .6, .64), .06, 1); mata = np.array([0, 1.55, -.2])
+    for s in (1, -1):  # mirrors on stalks from the brackets of the brake reservoirs
+        C = np.array([.335 * s, 1.355, .335]); n = (mata - C) / np.linalg.norm(mata - C) + np.array([0, 0, -1.]); n /= np.linalg.norm(n); u = np.cross([0, 1., 0], n); u /= np.linalg.norm(u); v = np.cross(n, u); u = u * np.sign(u[0]) * s  # u outward, v up
+        L = np.array([(-.066, -.03), (-.058, .026), (-.02, .042), (.056, .036), (.074, .012), (.06, -.034), (-.03, -.043)]); ring = lambda q, h: C + (L * q)[:, :1] * u + (L * q)[:, 1:] * v + h * n; m = len(L)
+        X = [ring(.45, -.03), ring(.86, -.02), ring(1, -.004), ring(1, .002), ring(.93, .002)]; Fk = [[i * m + j, i * m + (j + 1) % m, (i + 1) * m + j] for i in range(4) for j in range(m)] + [[i * m + (j + 1) % m, (i + 1) * m + (j + 1) % m, (i + 1) * m + j] for i in range(4) for j in range(m)] + [[0, j + 1, j] for j in range(1, m - 1)]
+        _bagian(out, 'spion', np.vstack(X), Fk, hitam); _bagian(out, 'spion', ring(.935, .0012), [[0, j, j + 1] for j in range(1, m - 1)], cermin); _pipa(out, 'spion', [(s * .205, 1.185, .335, .0075), (s * .215, 1.24, .338, .0065), (s * .262, 1.31, .352, .006), (*(C - .022 * n - .02 * u), .006)], hitam, 7)
+    for p in out[i0:]: p['S'] = np.ones(len(p['V']), bool)
+    return out
 
 def halus(L, crease=50):
     """Smooth normals over every edge that bends less than `crease` degrees, and one corner for all corners that are alike: a file cut into many small pieces of picture gets smaller and loses its facets."""

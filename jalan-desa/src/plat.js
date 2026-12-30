@@ -11,6 +11,13 @@ Object.assign(DEPAN, { pcx: [0.595, 0.825, 0], skywave: [0.575, 0.95, 0], ybr: [
 Object.assign(PLAT, { revo: [0.553, -0.866, 0.57] }); Object.assign(DEPAN, { revo: [0.785, 0.54, 0.71] });
 Object.assign(PLAT, { ss180: [0.365, -0.885, 0.3], sprint: [0.385, -0.875, 0.4] }); Object.assign(DEPAN, { ss180: [0.505, 0.9, 0.35], sprint: [0.475, 0.925, 0.15] });
 Object.assign(PLAT, { xsr: [0.585, -0.994, 0.42] }); Object.assign(DEPAN, { xsr: [0.675, 0.555, 0.1] });
+Object.assign(PLAT, { cbr: [0.672, -1.013, 0.38] }); Object.assign(DEPAN, { cbr: [0.668, 0.748, 0.35] });
+Object.assign(PLAT, { es2: [0.51, -1.108, -0.08] }); Object.assign(DEPAN, { es2: [0.72, 0.545, 0.1] });
+Object.assign(PLAT, { satria: [0.665, -0.918, 0.72] }); Object.assign(DEPAN, { satria: [0.665, 0.612, 0.5] });
+Object.assign(PLAT, { xadv: [0.655, -0.945, 0.5] }); Object.assign(DEPAN, { xadv: [0.79, 0.803, 0.06] });
+Object.assign(PLAT, { srgt: [0.4, -0.945, 0.31] }); Object.assign(DEPAN, { srgt: [0.683, 0.714, 0.1] });
+Object.assign(PLAT, { zx6r: [0.7, -1.022, 0.62] }); Object.assign(DEPAN, { zx6r: [0.642, 0.845, 0.35] });
+Object.assign(PLAT, { mio: [0.588, -0.832, 0.62] }); Object.assign(DEPAN, { mio: [0.797, 0.556, 0.9] });
 let geo = null, mat = null;
 // white with black letters, as issued since 2022: frame, the number, and below it the month and year until which it is valid. The strip below the plate is dark, for its back
 function gambar(c) {

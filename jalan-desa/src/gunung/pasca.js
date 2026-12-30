@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { detail } from './rinci.js';
 import { vegU } from '../veg.js';
-const SAMPEL = 2; vegU.uStep.value = SAMPEL; // samples per pixel of the scene target at every level (4 cost 3 to 4 ms more); the leaves must know it
+import { H } from './hemat.js';
+const SAMPEL = H.sampel; vegU.uStep.value = SAMPEL || 1; // samples per pixel of the scene target at every level (4 cost 3 to 4 ms more); the leaves must know it
 const C = THREE.ShaderChunk; // the 8 bit target of rendah cuts off alpha above 1, so it is not changed by this. Things that shine by themselves (lit signs, windows) count three times. OPAQUE: not for blended or cut-out materials
 C.tonemapping_fragment = C.tonemapping_fragment.replace('gl_FragColor.rgb = toneMapping', '#ifdef OPAQUE\n\tgl_FragColor.a = 1. + min(max(gl_FragColor.r, max(gl_FragColor.g, gl_FragColor.b)) * toneMappingExposure, 24.);\n\t#ifdef STANDARD\n\tgl_FragColor.a += 2. * toneMappingExposure * max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b));\n\t#endif\n\t#endif\n\tgl_FragColor.rgb = toneMapping');
 C.fog_fragment = C.fog_fragment.replace('\n#endif', '\n\t#endif').replace(/#endif\s*$/, '#ifdef OPAQUE\n\tgl_FragColor.a = mix(gl_FragColor.a, 1., fogFactor);\n\t#endif\n#endif');
@@ -82,6 +83,7 @@ export class Pasca {
   }
   blit(m, to) { this.quad.material = m; this.r.setRenderTarget(to); this.r.render(this.quad, this.cam); }
   render(scene, camera) {
+    if (H.langsung) { this.r.getDrawingBufferSize(this.size); this.r.setRenderTarget(null); this.r.render(scene, camera); return; } // Ultra ringan (hemat.js): the canvas itself, nothing after it
     const r = this.r, penuh = Math.min(1, r.getPixelRatio() / (globalThis.devicePixelRatio || 1)); this.mOut.uniforms.sh.value.set(THREE.MathUtils.mapLinear(Math.max(0.6, penuh), 1, 0.6, TAJAM[0], TAJAM[1]), TAJAM[2]);
     r.getDrawingBufferSize(this.size); const w = this.size.x, h = this.size.y; if (!this.all || this.main.width !== w || this.main.height !== h) this.make(w, h);
     r.setRenderTarget(this.main); r.render(scene, camera); const auto = r.info.autoReset, clear = r.autoClear; r.info.autoReset = r.autoClear = false; const B = this.B; // the counters keep showing the scene
@@ -93,5 +95,5 @@ export class Pasca {
     this.mOut.uniforms.t.value = this.main.texture; this.mOut.uniforms.tB.value = B[0].texture; this.blit(this.mOut, null); r.info.autoReset = auto; r.autoClear = clear;
   }
   // milliseconds for one picture including the graphics chip: reading one pixel waits until it is done
-  measure(scene, camera, n = 8) { const g = this.r.getContext(), b = new Uint8Array(4), one = () => { this.render(scene, camera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); }; one(); one(); const t = performance.now(); for (let i = 0; i < n; i++) one(); return (performance.now() - t) / n; }
+  measure(scene, camera, n = 8, awal = 2) { const g = this.r.getContext(), b = new Uint8Array(4), one = () => { this.render(scene, camera); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); }; for (let i = 0; i < awal; i++) one(); const t = performance.now(); for (let i = 0; i < n; i++) one(); return (performance.now() - t) / n; }
 }

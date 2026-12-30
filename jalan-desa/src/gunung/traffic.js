@@ -2,6 +2,7 @@
 // How an overtake goes: held up -> `lihat` looks whether there is room -> signal (sl 1) -> out and past (sl 2) -> back in (sl 3), or given up and back behind the slower one (sl 4). `galak` (0 to 1) says how bold the drivers are.
 // Across the road everything here is counted in x: metres from the centre line to the vehicle's own (left) side, below 0 on the oncoming side; d = -dir * x.
 import { SITES, SPURS, LINKS, M, W, loopLen, LEN, mod, curv, halfW, pos, DS, wrap, LIM, ZN, MED, VIL, CITY, lanes, laneD, LANE, elev } from './terrain.js';
+import { H } from './hemat.js';
 const MIX = ['m_cub', 'm_cub', 'm_ola', 'm_vino', 'm_nmax', 'm_pulsar', 'avanza', 'ace', 'carter', 'urban', 'pajero', 'conquer', 'kiri', 'shvan', 'mikrolet', 'truk_dump', 'truk_lct95', 'truk_lct07', 'truk_dump', 'bus', 'truk_lct07'], TOWN = ['m_cub', 'm_cub', 'm_ola', 'm_ola', 'm_vino', 'm_nmax', 'm_pulsar', 'm_nmax', 'avanza', 'avanza', 'ace', 'carter', 'urban', 'pajero', 'kiri', 'kiri', 'conquer', 'mikrolet', 'mikrolet', 'bus', 'truk_lct07', 'shvan'], COL = [0xffffff, 0xffffff, 0xc4c8cc, 0x1d2024, 0x6d1518, 0x4d5763];
 // how bold the drivers are at the highest traffic setting, by region id: the boldest are in Sumatra
 const GALAK = { toba: 1, lampung: 0.9, sumbar: 0.85, aceh: 0.65, sabang: 0.5, maninjau: 0.8 }, JAWA = 0.35, SUMATRA = 0.8, RAMAI = 52; // RAMAI: the highest setting of the menu
@@ -24,7 +25,7 @@ export class Traffic {
       r: 0, x: 0, tx: 0, vd: 0, ya: 0, sein: 0, sg: 0, lean: 0, p: null, sl: 0, tg: null, xp: 0, b: 0.75 + Math.random() * 0.4, g: 0, tc: 0, v0: 9, vb: 9, n: 1, hw: 3.5, nx: 1 + Math.random() * 2, sb: 0, mg: 0, dl: 0, yd: 0, rem: 1e9, kilat: 0, tr: 0, th: 99, ts: 0, beri: 0, bv: 0 }; c.x = c.tx = -dir * c.d;
     for (const o of this.v) if ((o.dir === dir || o.sl) && Math.abs(rel(o.s - s)) < (o.l + c.l) / 2 + (city ? 5 : 20) && Math.abs(o.d - c.d) < 2.4) return null; c.p = pos(c.s, c.d); return c;
   }
-  fill(n, s0 = 0) { LP = loopLen(s0); this.v = []; this.n = n; this.last = s0; for (let i = 0, k = this.want(s0); i < k * 3 && this.v.length < k; i++) { const s = s0 + (Math.random() * 2 - 1) * R; if (Math.abs(s - s0) < 45) continue; const c = this.make(s, i % 2 ? 1 : -1); if (c) this.v.push(c); } }
+  fill(n, s0 = 0) { LP = loopLen(s0); this.v = []; this.n = Math.min(n, H.mobil); this.last = s0; for (let i = 0, k = this.want(s0); i < k * 3 && this.v.length < k; i++) { const s = s0 + (Math.random() * 2 - 1) * R; if (Math.abs(s - s0) < 45) continue; const c = this.make(s, i % 2 ? 1 : -1); if (c) this.v.push(c); } }
   // room left on the oncoming side for vehicle o, seen from c: metres from the centre line to its nearest edge, now or (edge) when it has moved over as far as it can. The rider is only expected in the left half of the lane
   sisa(o, hw, edge) { return o.rider ? Math.min(o.x, hw / 2) - 0.35 : o.sl ? Math.min(o.x, o.tx) - o.w / 2 : edge ? hw - o.w - 0.25 : Math.min(o.x, o.tx) - o.w / 2; }
   // May c (at place i of the row) overtake T now? Sets c.tg, the last vehicle to pass before there is a gap to move into, and c.xp, the line on which it passes

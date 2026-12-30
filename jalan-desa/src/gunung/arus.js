@@ -1,6 +1,7 @@
 // Traffic on the city streets: vehicles on closed tracks. The tracks come from LOOPS of kota_data.js; three of them also use the ring, the roundabout and the loop ramp.
 // Only tracks near the rider are alive.
 import * as THREE from 'three';
+import { H } from './hemat.js';
 import { RING, ROUND, surface, near, G0 } from './simpang.js';
 import { ST, LOOPS, streetE } from './kota.js';
 import { RUAS, mulut, pantaiY } from './pantai.js';
@@ -29,6 +30,7 @@ export class Arus {
   }
   fill(n) { for (const T of this.T) { T.c = []; const N = Math.round((T.len / (T.k0 < 3 ? 95 : 140)) * Math.min(1.6, n / 26)); for (let i = 0; i < N; i++) { const type = KIND[Math.floor(Math.random() * KIND.length)], t = this.f.T[type]; T.c.push({ type, T, u: ((i + 0.2 + Math.random() * 0.5) * T.len) / N, l: t.l, w: t.w - 0.15, moto: !!t.moto, k: 0.85 + Math.random() * 0.3, v: 8, dir: 1, brake: 0, lean: 0, p: new THREE.Vector3(), tint: COL[Math.floor(Math.random() * COL.length)] }); } } this.n = n; }
   update(dt, P, n) {
+    n = Math.min(n, H.mobil);
     const here = n > 0 && P.x < 1400 && P.z > 2000; if (!here) { this.v = []; return; } if (this.n !== n) this.fill(n); this.v = [];
     const live = this.T.filter((T) => T.box[0] - 260 < P.x && P.x < T.box[1] + 260 && T.box[2] - 260 < P.z && P.z < T.box[3] + 260), all = live.flatMap((T) => T.c); for (const T of live) { const L = T.c; for (let j = 0; j < L.length; j++) { const c = L[j], o = L[(j + 1) % L.length]; let gap = L.length > 1 ? (o.u - c.u + T.len) % T.len - (o.l + c.l) / 2 : 1e9, lv = o.v; const i = Math.floor(c.u / STEP) % T.n;
         { const dx = P.x - c.p.x, dz = P.z - c.p.z, f = dx * Math.sin(c.yw || 0) + dz * Math.cos(c.yw || 0), r = dx * Math.cos(c.yw || 0) - dz * Math.sin(c.yw || 0), g = f - c.l / 2 - 1; if (f > 0 && g < 30 && g < gap && Math.abs(r) < c.w / 2 + 0.7 && Math.abs(P.y - c.p.y) < 2) { gap = g; lv = P.v * Math.cos(P.yaw - c.yw); } }

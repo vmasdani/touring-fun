@@ -1,0 +1,1 @@
+{"pilih": "(kasar > 0.3) & (kasar < 0.32) & (logam > 0.2) & (logam < 0.22)", "catatan": "the red panels: xadv() in tools/kendaraan.py gives them, and nothing else, this pair of roughness and metalness"}

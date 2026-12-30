@@ -1,5 +1,6 @@
 // The sheet of invented shops for the ground floors, and the small things on shop houses: awnings, boards, air conditioners, water tanks.
 import * as THREE from 'three';
+import { papan } from './tekstur.js';
 import { rng } from '../road.js';
 import { Kolam } from './kolam.js';
 // 48 kinds of shop, each drawn three times with another name and other colours. Slot = variant * JENIS + kind: the kind of a shop front does not depend on the number of variants.
@@ -84,7 +85,7 @@ export function shopSheet() {
     g.restore(); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, BH, CW, 9); // shade under the board
     if (t) for (const [q, k] of [[g, 1], [l, 0.7]]) { q.globalAlpha = k; q.fillStyle = a; q.fillRect(4, 3, CW - 8, BH - 3); const x0 = ic ? 54 : 8, wid = CW - 10 - x0, mid = x0 + wid / 2; if (ic) pic(q, ic, 10, 9, 40, b, a); q.fillStyle = b; q.textAlign = 'center'; q.textBaseline = 'middle'; let px = 34; do q.font = `900 ${px}px "Barlow Condensed","Arial Narrow",Arial,sans-serif`; while (q.measureText(t).width > wid && --px > 12); q.fillText(t, mid, sub ? 23 : 30); if (sub) { q.font = '600 14px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; q.fillText(sub, mid, 46); } q.globalAlpha = 1; }
     g.fillStyle = 'rgba(40,34,28,.55)'; g.fillRect(0, 0, 2.5, CH); g.restore(); l.restore(); }
-  const T = (q) => { const t = new THREE.CanvasTexture(q); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; return { map: T(c), em: T(e) };
+  const T = (q) => { const t = new THREE.CanvasTexture(papan(q)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }; return { map: T(c), em: T(e) };
 }
 // ---------- details ---------- instanced per piece of 150 m and only drawn near the rider
 const M4 = new THREE.Matrix4(), Q = new THREE.Matrix4(), V = new THREE.Vector3();

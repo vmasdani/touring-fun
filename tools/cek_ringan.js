@@ -1,0 +1,14 @@
+// Probe: what the level of this page costs, for the knobs of "Ultra ringan" (jalan-desa/src/gunung/hemat.js). They are fixed when the page loads, so two settings are two loads:
+//   python tools/shot.py --port 8101 --place kelok --w 1920 --h 1080 --path "/?jam=10&hemat=dasar" --js @tools/cek_ringan.js --load 150 --wait 2 --out .work/shots/dasar.png
+//   ... --path "/?jam=10&hemat=ringan"        the whole preset;   --path "/?jam=10&hemat=bayangan:0"        one knob against the baseline
+// Prints ms per picture with the graphics chip included (pasca.measure; of 48 single pictures the middle one and the third fastest, which other programs disturb least) at render scale 1, 0.75 and 0.5, draw calls, triangles, plant cards built and drawn, and the knobs that differ from the baseline.
+// With --init tools/cek_memori.js it also prints `memori`: the megabytes in graphics memory, listed by size.
+// &tingkat=sedang or tinggi for another level (rendah), &jam=20 for night, &langit=hujan for a fixed sky, &skala=1.5,1 for other scales. Traffic is off while it measures. Run two settings in turns, several times.
+const g = window.__g, w = (ms) => new Promise((r) => setTimeout(r, ms)), R = g.renderer, P = g.pasca, Q = new URLSearchParams(location.search), { H, DASAR, ringan } = await import('/jalan-desa/src/gunung/hemat.js');
+g.setGrafik(Q.get('tingkat') || 'rendah'); if (Q.get('langit')) await g.waktu.pilih(Q.get('langit')); if (Q.get('jam')) { g.waktu.speed = 0.0001; g.waktu.set(+Q.get('jam')); }
+await w(3500); g.traffic.fill(0, g.P.s); g.G.manual = true; g.draw(0.001);
+const ukur = (pr) => { R.setPixelRatio(pr); R.setSize(innerWidth, innerHeight, false); const a = []; P.measure(g.scene, g.camera, 1); for (let i = 0; i < 48; i++) a.push(P.measure(g.scene, g.camera, 1, 0)); a.sort((x, y) => x - y); return [+a[24].toFixed(1), +a[2].toFixed(1)]; };
+const out = { tingkat: g.opt.grafik, knob: Object.fromEntries(Object.entries(H).filter(([k, v]) => v !== DASAR[k])) }; ukur(1); for (const s of (Q.get('skala') || '1,0.75,0.5').split(',')) out['x' + s] = ukur(+s);
+const i = R.info.render; out.calls = i.calls; out.tris = i.triangles; let kartu = 0, digambar = 0; g.scene.traverse((o) => { if (!o.material?.uniforms?.tAtlas) return; kartu += o.geometry.attributes.iPos.count; let v = true; for (let p = o; p; p = p.parent) v &&= p.visible; if (v) digambar += o.geometry.instanceCount; }); Object.assign(out, { kartu, digambar, tekstur: R.info.memory.textures, program: R.info.programs.length, ringan, memori: window.__mem?.() });
+{ const t = performance.now(); for (let k = 0; k < 40; k++) g.draw(0.0001); out.cpu = +((performance.now() - t) / 40).toFixed(1); } // the whole draw() without waiting for the chip: mostly the work of the processor
+g.setGrafik(Q.get('tingkat') || 'rendah'); g.G.manual = false; g.traffic.fill(g.opt.cars, g.P.s); await w(1500); return JSON.stringify(out);
