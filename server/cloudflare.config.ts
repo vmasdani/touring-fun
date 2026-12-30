@@ -16,11 +16,12 @@ export default defineConfig({
 			// pages that may connect, separated by commas
 			ORIGINS: bindings.text("https://vmasdani.my.id"),
 			// limits that keep the server inside the Workers Free plan (see worker.js and README.md)
-			MAX_ONLINE: bindings.text("12"),
-			SESSION_MIN: bindings.text("30"),
 			DAY_MESSAGES: bindings.text("1500000"),
 			MAX_SOCKETS: bindings.text("300"),
+			// who is still there: a rider silent for IDLE_SEC goes offline, a page without a ping for STALE_SEC is closed; the alarm looks every SWEEP_SEC while somebody is online
 			IDLE_SEC: bindings.text("90"),
+			SWEEP_SEC: bindings.text("120"),
+			STALE_SEC: bindings.text("300"),
 			// statistics: rows written and rows read a day, new visits a day (see README.md)
 			STATS_WRITES: bindings.text("30000"),
 			STATS_READS: bindings.text("1500000"),
