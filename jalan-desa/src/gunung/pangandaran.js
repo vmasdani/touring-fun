@@ -131,3 +131,4 @@ export const HENTI_PANGANDARAN = {
   wilhelmina(q, p) { q.cart(q.at(p, 16, 3)); q.table(q.at(p, 13, 8), true); q.bench(q.at(p, -10, 8), 0); q.folk(p, -8, 8, 6, 10, 1); for (let i = 0; i < 4; i++) q.bike(q.at(p, -16 + i * 0.95, 2.6), Math.PI + 0.25); return false; },
 };
 export { kulit, palang, bola, titik, arah, sampan }; // for pacitan.js
+export { monyet }; // for maninjau.js

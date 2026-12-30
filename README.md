@@ -2,7 +2,7 @@
 
 ![A rider on a sport bike passes the Puncak Pass rest stop at dusk](docs/img/touring-fun.jpg)
 
-A free motorcycle touring game in the browser: twisty Indonesian roads from Kilometer Nol in Sabang to Lombok. On Sumatra: Sabang, Banda Aceh, Danau Toba, Sumatera Barat and Lampung. On Java, Bali and Lombok: West Java, Tangerang and Citorek, Ciletuh and Pelabuhan Ratu, Subang and Bandung, Pangandaran, Dieng, Merbabu and Merapi, Jogja, Lawu, Pacitan, Tulungagung and Trenggalek, Surabaya and Madura, Malang and Batu, Bromo, Baluran and Banyuwangi, Bali, East Bali and Lombok. Plus three circuits. Free roam: nothing is locked, and a travel book keeps the places, tunnels and circuits you have found.
+A free motorcycle touring game in the browser: twisty Indonesian roads from Kilometer Nol in Sabang to Lombok. On Sumatra: Sabang, Banda Aceh, Danau Toba, Sumatera Barat, Danau Maninjau and Lampung. On Java, Bali and Lombok: West Java, Tangerang and Citorek, Ciletuh and Pelabuhan Ratu, Subang and Bandung, Pangandaran, Dieng, Merbabu and Merapi, Jogja, Lawu, Pacitan, Tulungagung and Trenggalek, Surabaya and Madura, Malang and Batu, Bromo, Baluran and Banyuwangi, Bali, East Bali and Lombok. Plus three circuits. Free roam: nothing is locked, and a travel book keeps the places, tunnels and circuits you have found.
 
 Play it in the browser: https://vmasdani.my.id/touring-fun
 

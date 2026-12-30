@@ -295,8 +295,6 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Menara jam beratap gonjong di jantung Bukittinggi': 'Clock tower with a horned roof in the heart of Bukittinggi',
   'Ngarai Sianok': 'Sianok Canyon',
   'Ngarai dalam di tepi kota, dilihat dari Taman Panorama': 'Deep canyon beside the town, seen from Taman Panorama',
-  'Danau Maninjau jauh di bawah, dari bibir kaldera': 'Lake Maninjau far below, from the rim of the caldera',
-  '14 dari 44 tikungan ada di sini, turun ke Danau Maninjau': '14 of the 44 bends are here, down to Lake Maninjau',
   'Patung Suro dan Boyo di tepi Selat Madura': 'Statue of the shark and the crocodile by the Madura Strait',
   // places: Lampung
   'Gerbang Sumatera, kapal feri ke Merak': 'Gateway to Sumatra, ferry to Merak',
@@ -335,6 +333,19 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Makam batu Raja Sidabutar dan dermaga feri': 'Stone tomb of King Sidabutar and the ferry pier',
   'Semenanjung kecil dengan rumah tamu di tepi danau': 'Small peninsula with guest houses on the lake',
   'Kampung Batak bertembok dengan kursi batu persidangan': 'Walled Batak village with the stone chairs of its court',
+  // places: Danau Maninjau
+  'Danau Maninjau': 'Lake Maninjau',
+  'Seluruh Danau Maninjau dari rumput tempat paralayang lepas landas': 'All of Lake Maninjau from the lawn where the paragliders take off',
+  'Gardu pandang di ujung atas Kelok 44': 'Look-out at the top end of Kelok 44',
+  'Dua belas dari 44 tikungan, dihitung mundur ke danau': 'Twelve of the 44 bends, counted down to the lake',
+  'Kampung di kaki Kelok 44, dermaga kecil dan perahu nelayan': 'Village at the foot of Kelok 44, a small jetty and fishing boats',
+  'Masjid beratap susun dengan empat menara di tepi danau': 'Mosque with stacked roofs and four minarets by the lake',
+  'Taman di tepi danau, menghadap dinding kaldera': 'Lakeside park facing the wall of the caldera',
+  'Batang Antokan keluar dari danau, dengan pintu air PLTA Maninjau': 'Where the river Batang Antokan leaves the lake, with the water gate of the Maninjau power station',
+  'Museum Rumah Kelahiran Buya Hamka': 'Birth House Museum of Buya Hamka',
+  'Rumah gadang tempat Buya Hamka lahir, di Sungai Batang': 'The rumah gadang where the writer Buya Hamka was born, in Sungai Batang',
+  'Kilang Tebu Lawang': 'Lawang Sugar Mill',
+  'Air tebu diperas dengan tenaga kerbau, dimasak jadi gula saka': 'A buffalo turns the press, the cane juice is boiled down to saka sugar',
   // places: Sabang
   'Tugu Kilometer Nol Indonesia': 'Kilometre Zero Monument of Indonesia',
   'Danau Aneuk Laot': 'Lake Aneuk Laot',

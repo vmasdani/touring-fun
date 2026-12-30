@@ -31,6 +31,7 @@ import { SUMBAR_L } from './sumbar.js'; Object.assign(LANDMARKS, SUMBAR_L); // S
 import { SABANG_L } from './sabang.js'; Object.assign(LANDMARKS, SABANG_L); // Sabang
 import { ACEH_L } from './aceh.js'; Object.assign(LANDMARKS, ACEH_L); // Banda Aceh
 import { TULUNGAGUNG_L } from './tulungagung.js'; Object.assign(LANDMARKS, TULUNGAGUNG_L); // Tulungagung dan Trenggalek
+import { MANINJAU_L } from './maninjau.js'; Object.assign(LANDMARKS, MANINJAU_L); // Danau Maninjau
 Object.assign(LANDMARKS, TAPAL, BANTEN_L); // landmarks of the east tip of Java
 Object.assign(LANDMARKS, MALANG_L); // Malang and Batu
 

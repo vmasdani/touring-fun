@@ -108,7 +108,7 @@ In the Source engine every level is a separate map. The level change is a `trigg
 
 ### How it works here
 
-The areas are the main map, twenty-two regions (on Sumatra: Sabang, Banda Aceh, Danau Toba, Sumatera Barat, Lampung; on Java, Bali and Lombok: Tangerang and Citorek, Ciletuh and Pelabuhan Ratu, Subang, Pangandaran, Dieng, Merbabu and Merapi, Jogja, Lawu, Pacitan, Tulungagung and Trenggalek, Surabaya and Madura, Malang and Batu, Bromo, Banyuwangi, Bali, Bali Timur, Lombok) and three circuits. Two real ferries join the islands of the new part: Merak to Bakauheni and Ulee Lheue to Balohan; every other link on Sumatra is a tunnel. They all have a place in one coordinate system. The regions and circuits lie beyond `FAR` (x > 4000), in cells of 3 by 3 km, and `siteAt()` tells which cell a point is in. No road joins them.
+The areas are the main map, twenty-three regions (on Sumatra: Sabang, Banda Aceh, Danau Toba, Sumatera Barat, Danau Maninjau, Lampung; on Java, Bali and Lombok: Tangerang and Citorek, Ciletuh and Pelabuhan Ratu, Subang, Pangandaran, Dieng, Merbabu and Merapi, Jogja, Lawu, Pacitan, Tulungagung and Trenggalek, Surabaya and Madura, Malang and Batu, Bromo, Banyuwangi, Bali, Bali Timur, Lombok) and three circuits. Two real ferries join the islands of the new part: Merak to Bakauheni and Ulee Lheue to Balohan; every other link on Sumatra is a tunnel. They all have a place in one coordinate system. The regions and circuits lie beyond `FAR` (x > 4000), in cells of 3 by 3 km, and `siteAt()` tells which cell a point is in. No road joins them.
 
 - `SPURS` in `terrain.js` holds the side roads. Each runs 96 m (`TUN`) from the main road to a tunnel of 34 m (`TLEN`). `spurAt()` finds the side road at a point, and `spurTo()` finds the matching one in the other area. Two areas can have two links: the main map and Tangerang are joined at Cisiih and, since the airport road, by a tunnel at the mangrove of PIK that comes out past Soekarno-Hatta. The second pair of side roads carries `via: 'bandara'`, and `spurTo(id, to, via)` keeps the two apart. The Jakarta end is laid by hand as streets of `pantai.js`, because the search of `spur()` does not enter the city.
 - `action()` in `main.js` is the trigger. Once the rider is more than 3 m inside the tunnel and heading in, it calls `cross()`.
@@ -151,7 +151,7 @@ Measured while riding in at 12 m/s:
 | Jogja to Dieng, still in memory | 0.45 s | 0.75 s |
 | Dieng to Subang, thrown away before | 2.4 s | 3.1 s |
 
-Without this trick all of it would be added to the first loading screen, and all twenty-two regions would have to stay in memory.
+Without this trick all of it would be added to the first loading screen, and all twenty-three regions would have to stay in memory.
 
 The table was measured before the tunnel overlay existed, when the screen went black instead. The overlay does not change the build, so the times should hold; a recording of the main map to Subang with the overlay showed it for 6.4 s in headless Brave, with a new screen picture about every 0.1 s throughout.
 

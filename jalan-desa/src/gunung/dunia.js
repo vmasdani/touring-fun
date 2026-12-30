@@ -6,10 +6,11 @@ const GUNUNG = [97.17, 3.76, 98.39, 3.17, 99.98, 0.08, 101.26, -1.7, 103.13, -4.
 // each area: longitude and latitude of its dot, then its label: x and y in the picture and which part of the text lies there (-1 its end, 0 its middle, 1 its start). A label that stands away from its dot gets a line to it. A sixth value [dx, dy] is the place of the circuit badge.
 // Java is small on this map: its labels stand in rows in the sea north and south of it. Placed with the real text widths (tools/cek_dunia.js tests every label, dot, line, ship and 'Kamu di sini' against each other); move one and run that test.
 export const TITIK = {
-  sabang: [95.3, 5.9, 135, 24, -1], aceh: [95.5, 5.35, 203, 57, 1], toba: [98.85, 2.62, 404, 221, 1], sumbar: [100.45, -0.35, 454, 399, -1], lampung: [105.3, -5.3, 745, 696, -1],
+  sabang: [95.3, 5.9, 135, 24, -1], aceh: [95.5, 5.35, 203, 57, 1], toba: [98.85, 2.62, 404, 221, 1], sumbar: [100.45, -0.35, 500, 385, 1], lampung: [105.3, -5.3, 745, 696, -1],
   banten: [106.2, -6.45, 799, 752, -1], ciletuh: [106.5, -7.2, 828, 842, -1], puncak: [106.95, -6.7, 870, 880, -1, [17, 17]], subang: [107.7, -6.6, 912, 736, 0, [19, 15]], pangandaran: [108.6, -7.65, 966, 874, 0],
   dieng: [109.9, -7.2, 1035, 768, 0], merbabu: [110.5, -7.25, 1115, 706, 0], jogja: [110.38, -7.92, 1070, 908, 0], lawu: [111.25, -7.58, 1130, 768, 0], pacitan: [111.1, -8.2, 1096, 941, 0],
   malang: [112.45, -8.1, 1212, 904, 0], suramadu: [112.8, -7.2, 1290, 768, -1], bromo: [113.2, -7.9, 1262, 914, 1], banyuwangi: [114.2, -7.95, 1300, 782, 1], bali: [115.0, -8.45, 1362, 934, 1],
+  maninjau: [99.93, -0.32, 424, 397, -1],
   tulungagung: [111.76, -8.29, 1158, 976, 1], balitimur: [115.6, -8.3, 1398, 848, 1], lombok: [116.3, -8.62, 1451, 895, 1, [6, 24]],
 };
 // sea links: the road to the harbour, the ferry line (the sea lanes of OpenStreetMap, simplified) and the road on the other side; k = where the ship is drawn

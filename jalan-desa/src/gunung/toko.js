@@ -46,6 +46,7 @@ LOCAL.sumbar = ['padang', 'warung', 'toko', 'padang'];
 LOCAL.sabang = ['warung', 'kayu', 'toko', 'warung'];
 LOCAL.aceh = ['warung', 'kayu', 'bakso', 'toko'];
 LOCAL.tulungagung = ['warung', 'bakso', 'kayu', 'toko'];
+LOCAL.maninjau = ['padang', 'warung', 'toko', 'kayu'];
 // Puts one beside the road with its front `off` metres from the shoulder. Returns false where the ground is too uneven or taken; the caller then builds a plain stall.
 const shops = []; // [x, z, yaw, width, depth] of every warung placed so far
 // true inside a warung and on the ground in front of it, where nothing should grow

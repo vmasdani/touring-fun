@@ -19,6 +19,7 @@ WOODS.sumbar = 0.8; BUSY.add('jamgadang'); // Sumatera Barat
 WOODS.sabang = 0.85; for (const k of ['balohan', 'iboih', 'gapang', 'kotasabang', 'sumurtiga', 'kilometernol']) BUSY.add(k); // Sabang
 WOODS.aceh = 0.8; for (const k of ['baiturrahman', 'museumaceh', 'uleelheue', 'lampuuk']) BUSY.add(k); // Banda Aceh
 WOODS.tulungagung = 0.75; for (const k of ['prigi', 'gemah', 'watulimo', 'karanggongso']) BUSY.add(k);
+WOODS.maninjau = 0.8; for (const k of ['kampungmaninjau', 'bayur', 'linggai']) BUSY.add(k);
 const RAYS = Array.from({ length: 12 }, (_, i) => [Math.sin(i * 0.5236), Math.cos(i * 0.5236)]), _l = {};
 function seaDist(x, z) { for (let d = 12; d <= 252; d += 24) for (const [a, b] of RAYS) if (terr(x + a * d, z + b * d) < 0) return d; return 999; } // metres to the sea in a region
 const around = (f, x, z) => { let k = 0; for (const r of [0, 50, 110]) for (let i = 0; i < 12; i += 3) if (f(x + RAYS[i][0] * r, z + RAYS[i][1] * r)) k++; return Math.min(1, k / 4); }; // share of the surroundings covered by tea or fields
