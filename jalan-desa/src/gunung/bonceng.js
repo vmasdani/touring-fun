@@ -1,5 +1,5 @@
 // The passenger ("bonceng") behind the rider: a figure of the people (model 2 with a helmet, wanita.js for the women) in the rider's gear, seated in code. Looks only: the bike rides the same with or without.
-// Hands hold the grab rail or the edge of the seat behind the hips, the upper body leans back a little and sways with throttle and brake. The figure moves with the frame of the bike and never leans by itself.
+// Hands hold the grab rail or the edge of the seat behind the hips (on a sport bike, where that is out of reach, they rest on the thighs), the upper body leans forward towards the rider and sways with throttle and brake. The figure moves with the frame of the bike and never leans by itself.
 // Every pose is three rows of bone matrices (leaning back, at rest, forward) in one picture for all bikes and kinds; the shader of people.js blends between them, so nothing is worked out per frame.
 // The rows of a bike are written when it is first shown with a passenger. The same picture holds the standing clip for the time the rider is on foot.
 import * as THREE from 'three';
@@ -8,35 +8,36 @@ import { skinned } from './people.js';
 import { SKALA, sosokBerdiri } from './wanita.js';
 // The place on each bike, in the bike's space (+z forward, +x left, metres). A bike without a row carries no passenger: the delivery scooter `kurir` has a saddle for one and a load basket.
 // jok: [height, z] of the seat under the hips; kaki: [x, y, z] of the foot rest under the middle of the sole; tangan: [x, y, z] of what the hand holds;
+// helm: z of the back of the rider's helmet on this bike (tools/cek_kepala.js measures it); condong: how far forward the passenger would lean at rest (rad, negative; -0.14 without it), taken only as far as the helmets stay apart and the hands still reach;
 // pijak: [x from, x to] of a foot peg built here for a bike whose model shows none or a folded one; bantal: [y of the underside, z of the middle, length] of a pillion pad on the carrier behind a seat for one
 export const DUDUK = {
-  cub: { jok: [0.745, -0.56], kaki: [0.19, 0.318, -0.37], tangan: [0.15, 0.685, -0.7], bantal: [0.675, -0.565, 0.3] },
-  revo: { jok: [0.8, -0.6], kaki: [0.19, 0.385, -0.4], tangan: [0.125, 0.8, -0.76], pijak: [0.09, 0.24] },
-  mxking: { jok: [0.86, -0.54], kaki: [0.2, 0.415, -0.33], tangan: [0.125, 0.86, -0.71], pijak: [0.13, 0.25] },
-  vino: { jok: [0.775, -0.5], kaki: [0.24, 0.315, -0.1], tangan: [0.11, 0.725, -0.66], pijak: [0.15, 0.29], bantal: [0.69, -0.57, 0.24] },
-  mio: { jok: [0.783, -0.52], kaki: [0.205, 0.4, -0.27], tangan: [0.13, 0.785, -0.69] },
-  ss180: { jok: [0.795, -0.49], kaki: [0.215, 0.315, -0.09], tangan: [0.095, 0.775, -0.6] },
-  sprint: { jok: [0.845, -0.5], kaki: [0.23, 0.315, -0.13], tangan: [0.155, 0.8, -0.63] },
-  nmax: { jok: [0.82, -0.52], kaki: [0.25, 0.375, -0.24], tangan: [0.15, 0.82, -0.68], pijak: [0.16, 0.29] },
-  pcx: { jok: [0.81, -0.51], kaki: [0.21, 0.435, -0.25], tangan: [0.145, 0.81, -0.68], pijak: [0.14, 0.25] },
-  skywave: { jok: [0.895, -0.68], kaki: [0.27, 0.43, -0.24], tangan: [0.2, 0.9, -0.86] },
-  srgt: { jok: [0.89, -0.54], kaki: [0.21, 0.435, -0.27], tangan: [0.16, 0.855, -0.68], pijak: [0.15, 0.27] },
-  xadv: { jok: [0.995, -0.58], kaki: [0.25, 0.5, -0.27], tangan: [0.2, 1.0, -0.76], pijak: [0.17, 0.3] },
-  ola: { jok: [0.83, -0.51], kaki: [0.255, 0.32, -0.12], tangan: [0.155, 0.775, -0.645], pijak: [0.17, 0.3] },
-  siam: { jok: [0.74, -0.59], kaki: [0.215, 0.345, -0.17], tangan: [0.113, 0.72, -0.73], pijak: [0.13, 0.26] },
-  ybr: { jok: [0.79, -0.6], kaki: [0.185, 0.43, -0.4], tangan: [0.125, 0.8, -0.76], pijak: [0.1, 0.235] },
-  pulsar: { jok: [0.985, -0.56], kaki: [0.2, 0.49, -0.37], tangan: [0.155, 0.99, -0.74] },
-  cb125: { jok: [0.775, -0.57], kaki: [0.185, 0.375, -0.38], tangan: [0.115, 0.752, -0.64], pijak: [0.1, 0.235] },
-  rxk: { jok: [0.785, -0.6], kaki: [0.18, 0.435, -0.39], tangan: [0.115, 0.79, -0.76], pijak: [0.09, 0.23] },
-  mt: { jok: [0.895, -0.59], kaki: [0.19, 0.62, -0.42], tangan: [0.12, 0.89, -0.76], pijak: [0.09, 0.24] },
-  xsr: { jok: [0.785, -0.59], kaki: [0.2, 0.49, -0.45], tangan: [0.12, 0.785, -0.75], pijak: [0.13, 0.25] },
-  cb: { jok: [0.935, -0.57], kaki: [0.2, 0.52, -0.37], tangan: [0.118, 0.93, -0.72], pijak: [0.09, 0.25] },
-  naked: { jok: [0.875, -0.57], kaki: [0.2, 0.58, -0.44], tangan: [0.115, 0.875, -0.74], pijak: [0.12, 0.25] },
-  r15: { jok: [0.93, -0.58], kaki: [0.225, 0.52, -0.445], tangan: [0.125, 0.925, -0.73] },
-  r3: { jok: [0.935, -0.58], kaki: [0.25, 0.515, -0.43], tangan: [0.125, 0.93, -0.74] },
-  cbr: { jok: [0.892, -0.58], kaki: [0.22, 0.47, -0.45], tangan: [0.13, 0.925, -0.77], pijak: [0.12, 0.25] },
-  zx6r: { jok: [0.99, -0.68], kaki: [0.21, 0.56, -0.56], tangan: [0.13, 0.93, -0.8], pijak: [0.12, 0.25] },
-  bros: { jok: [0.915, -0.59], kaki: [0.19, 0.445, -0.41], tangan: [0.13, 0.92, -0.76], pijak: [0.1, 0.24] },
+  cub: { jok: [0.745, -0.56], helm: -0.293, kaki: [0.19, 0.318, -0.37], tangan: [0.15, 0.685, -0.7], bantal: [0.675, -0.565, 0.3] },
+  revo: { jok: [0.8, -0.6], helm: -0.447, kaki: [0.19, 0.385, -0.4], tangan: [0.125, 0.8, -0.76], pijak: [0.09, 0.24] },
+  mxking: { jok: [0.86, -0.54], helm: -0.309, kaki: [0.2, 0.415, -0.33], tangan: [0.125, 0.86, -0.71], pijak: [0.13, 0.25] },
+  vino: { jok: [0.775, -0.5], helm: -0.336, kaki: [0.24, 0.315, -0.1], tangan: [0.11, 0.725, -0.66], pijak: [0.15, 0.29], bantal: [0.69, -0.57, 0.24] },
+  mio: { jok: [0.783, -0.52], helm: -0.329, kaki: [0.205, 0.4, -0.27], tangan: [0.13, 0.785, -0.69] },
+  ss180: { jok: [0.795, -0.49], helm: -0.323, kaki: [0.215, 0.315, -0.09], tangan: [0.095, 0.775, -0.6] },
+  sprint: { jok: [0.845, -0.5], helm: -0.273, kaki: [0.23, 0.315, -0.13], tangan: [0.155, 0.8, -0.63] },
+  nmax: { jok: [0.82, -0.52], helm: -0.36, kaki: [0.25, 0.375, -0.24], tangan: [0.15, 0.82, -0.68], pijak: [0.16, 0.29] },
+  pcx: { jok: [0.81, -0.51], helm: -0.336, kaki: [0.21, 0.435, -0.25], tangan: [0.145, 0.81, -0.68], pijak: [0.14, 0.25] },
+  skywave: { jok: [0.895, -0.68], helm: -0.356, kaki: [0.27, 0.43, -0.24], tangan: [0.2, 0.9, -0.86] },
+  srgt: { jok: [0.89, -0.54], helm: -0.336, kaki: [0.21, 0.435, -0.27], tangan: [0.16, 0.855, -0.68], pijak: [0.15, 0.27] },
+  xadv: { jok: [0.995, -0.58], helm: -0.386, kaki: [0.25, 0.5, -0.27], tangan: [0.2, 1.0, -0.76], pijak: [0.17, 0.3] },
+  ola: { jok: [0.83, -0.51], helm: -0.336, kaki: [0.255, 0.32, -0.12], tangan: [0.155, 0.775, -0.645], pijak: [0.17, 0.3] },
+  siam: { jok: [0.74, -0.59], helm: -0.436, kaki: [0.215, 0.345, -0.17], tangan: [0.113, 0.72, -0.73], pijak: [0.13, 0.26] },
+  ybr: { jok: [0.79, -0.6], helm: -0.387, kaki: [0.185, 0.43, -0.4], tangan: [0.125, 0.8, -0.76], pijak: [0.1, 0.235] },
+  pulsar: { jok: [0.985, -0.56], helm: -0.255, condong: -0.2, kaki: [0.2, 0.49, -0.37], tangan: [0.155, 0.99, -0.74] },
+  cb125: { jok: [0.775, -0.57], helm: -0.387, kaki: [0.185, 0.375, -0.38], tangan: [0.115, 0.752, -0.64], pijak: [0.1, 0.235] },
+  rxk: { jok: [0.785, -0.6], helm: -0.387, kaki: [0.18, 0.435, -0.39], tangan: [0.115, 0.79, -0.76], pijak: [0.09, 0.23] },
+  mt: { jok: [0.895, -0.59], helm: -0.292, condong: -0.22, kaki: [0.19, 0.62, -0.42], tangan: [0.12, 0.89, -0.76], pijak: [0.09, 0.24] },
+  xsr: { jok: [0.785, -0.59], helm: -0.307, condong: -0.2, kaki: [0.2, 0.49, -0.45], tangan: [0.12, 0.785, -0.75], pijak: [0.13, 0.25] },
+  cb: { jok: [0.935, -0.57], helm: -0.241, condong: -0.22, kaki: [0.2, 0.52, -0.37], tangan: [0.118, 0.93, -0.72], pijak: [0.09, 0.25] },
+  naked: { jok: [0.875, -0.57], helm: -0.237, condong: -0.22, kaki: [0.2, 0.58, -0.44], tangan: [0.115, 0.875, -0.74], pijak: [0.12, 0.25] },
+  r15: { jok: [0.93, -0.58], helm: -0.118, condong: -0.36, kaki: [0.225, 0.52, -0.445], tangan: [0.125, 0.925, -0.73] },
+  r3: { jok: [0.935, -0.58], helm: -0.108, condong: -0.36, kaki: [0.25, 0.515, -0.43], tangan: [0.125, 0.93, -0.74] },
+  cbr: { jok: [0.892, -0.58], helm: -0.128, condong: -0.36, kaki: [0.22, 0.47, -0.45], tangan: [0.13, 0.925, -0.77], pijak: [0.12, 0.25] },
+  zx6r: { jok: [0.99, -0.68], helm: -0.108, condong: -0.36, kaki: [0.21, 0.56, -0.56], tangan: [0.13, 0.93, -0.8], pijak: [0.12, 0.25] },
+  bros: { jok: [0.915, -0.59], helm: -0.387, kaki: [0.19, 0.445, -0.41], tangan: [0.13, 0.92, -0.76], pijak: [0.1, 0.24] },
 };
 export const bisaBonceng = (k) => Object.hasOwn(DUDUK, k); // does this bike have a place for a passenger
 const URUT = Object.keys(DUDUK), JENIS = Object.keys(SKALA), TULANG = 25 /* 22 of the model, then the pad, the left and the right peg */, LEBAR = TULANG * 3, TEMAN = 8;
@@ -44,6 +45,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4(
 // Joints of model 2 in its resting pose, found as the fixed points between neighbouring bones over all clips. Left side; the right one is its mirror image. SIKU, LUTUT: the axis about which elbow and knee bend.
 const PANGGUL = V(0, 0.857, 0), PUNGGUNG = [V(0, 0.973, -0.002), V(0, 1.119, -0.008), V(0, 1.265, -0.019)], LEHER = V(0, 1.457, -0.012), KEPALA = V(0, 1.52, 0.008), SELANGKA = V(0.07, 1.398, -0.023), BAHU = V(0.201, 1.368, -0.024), SIKU = V(0.3984, 1.1778, -0.0184), PERGELANGAN = V(0.563, 1.001, 0.077), PAHA = V(0.085, 0.857, 0), LUTUT = V(0.105, 0.476, 0.0156), MATAKAKI = V(0.112, 0.097, -0.014);
 const LIPAT_SIKU = V(-0.684, -0.715, -0.144), LIPAT_LUTUT = V(0.961, 0.04, -0.275), JARI = V(0.514, -0.822, 0.245).normalize(), PUNGGUNG_TANGAN = V(0.785, 0.566, 0.254).normalize(), GENGGAM = PERGELANGAN.clone().addScaledVector(JARI, 0.092).addScaledVector(PUNGGUNG_TANGAN, -0.024); // JARI: where the fingers point; GENGGAM: the middle of the closed hand
+const HELM = V(0, 1.635, 0.038); // the middle of the helmet; its front is 0.16 before that
 const TELAPAK = V(0.13, 0, 0.045); // the point of the sole that stands on the foot rest
 
 const putar = (at, axis, a) => M4().makeTranslation(at.x, at.y, at.z).multiply(M4().makeRotationAxis(axis, a)).multiply(M4().makeTranslation(-at.x, -at.y, -at.z)), SX = V(1, 0, 0);
@@ -59,11 +61,11 @@ function pose(T, s, rebah) {
   S[0] = dasar.clone().multiply(putar(PANGGUL, SX, -rebah * 0.45)); let m = S[0]; PUNGGUNG.forEach((p, i) => { m = m.clone().multiply(putar(p, SX, -rebah * [0.3, 0.25, 0][i] + [0.03, 0.06, 0.03][i])); S[i + 1] = m; }); // the back is a little round
   S[4] = S[3].clone().multiply(putar(LEHER, SX, rebah * 0.45 + 0.02)); S[5] = S[4].clone().multiply(putar(KEPALA, SX, rebah * 0.55 - 0.08)); // the head stays level
   S[6] = S[3].clone().multiply(putar(SELANGKA, V(0, 0, 1), -0.2)).multiply(putar(SELANGKA, V(0, 1, 0), 0.16)); // shoulders down and back
-  const bahu = P(S[6], BAHU), pegang = bagi(T.tangan), jari = pegang.clone().sub(bahu).normalize().add(V(-0.12, -0.5, 0)).normalize(), balik = V(1, -0.28, 0.12), tangan = alih(GENGGAM, pegang, JARI, PUNGGUNG_TANGAN, jari, balik), lengan = tengah(bahu, P(tangan, PERGELANGAN), BAHU.distanceTo(SIKU), SIKU.distanceTo(PERGELANGAN), V(0.42, 0, -1));
-  { const u = lengan.t.clone().sub(bahu), w = lengan.ujung.clone().sub(lengan.t), k = u.clone().cross(w); if (k.lengthSq() < 1e-6) k.set(-1, 0, 0); S[7] = alih(BAHU, bahu, SIKU.clone().sub(BAHU), LIPAT_SIKU, u, k); S[8] = alih(SIKU, lengan.t, PERGELANGAN.clone().sub(SIKU), LIPAT_SIKU, w, k); const q = P(tangan, PERGELANGAN); S[9] = M4().makeTranslation(lengan.ujung.x - q.x, lengan.ujung.y - q.y, lengan.ujung.z - q.z).multiply(tangan); }
   const pinggul = P(S[0], PAHA), injak = bagi(T.kaki), telapak = M4().makeTranslation(injak.x, injak.y, injak.z).multiply(M4().makeRotationY(-0.12)).multiply(M4().makeRotationX(0.06)).multiply(M4().makeTranslation(-TELAPAK.x, -TELAPAK.y, -TELAPAK.z)), kaki = tengah(pinggul, P(telapak, MATAKAKI), PAHA.distanceTo(LUTUT), LUTUT.distanceTo(MATAKAKI), V(...(T.lutut || [0.55, 0.6, 0.55])));
   { const u = kaki.t.clone().sub(pinggul), w = kaki.ujung.clone().sub(kaki.t), k = u.clone().cross(w); S[10] = alih(PAHA, pinggul, LUTUT.clone().sub(PAHA), LIPAT_LUTUT, u, k); S[11] = alih(LUTUT, kaki.t, MATAKAKI.clone().sub(LUTUT), LIPAT_LUTUT, w, k); const q = P(telapak, MATAKAKI); S[12] = S[13] = M4().makeTranslation(kaki.ujung.x - q.x, kaki.ujung.y - q.y, kaki.ujung.z - q.z).multiply(telapak); }
-  for (let i = 6; i < 14; i++) S[i + 8] = cermin(S[i]); for (const q of bagian(T)) S.push(M4().makeScale(1 / s, 1 / s, 1 / s).multiply(q)); return { S, kurang: Math.max(lengan.kurang, kaki.kurang), lutut: kaki.t, tangan: lengan.kurang * s, kaki: kaki.kurang * s };
+  const bahu = P(S[6], BAHU), paha = kaki.t.clone().sub(pinggul).normalize(), pegang = T.paha ? pinggul.clone().lerp(kaki.t, 0.5).add(V(0.012, 0.088, 0)) : bagi(T.tangan), jari = T.paha ? paha.clone().add(V(-0.25, -0.1, 0)).normalize() : pegang.clone().sub(bahu).normalize().add(V(-0.12, -0.5, 0)).normalize(), balik = T.paha ? V(0.35, 1, 0) : V(1, -0.28, 0.12), /* paha: the fists rest on the thighs */ tangan = alih(GENGGAM, pegang, JARI, PUNGGUNG_TANGAN, jari, balik), lengan = tengah(bahu, P(tangan, PERGELANGAN), BAHU.distanceTo(SIKU), SIKU.distanceTo(PERGELANGAN), V(0.42, 0, -1));
+  { const u = lengan.t.clone().sub(bahu), w = lengan.ujung.clone().sub(lengan.t), k = u.clone().cross(w); if (k.lengthSq() < 1e-6) k.set(-1, 0, 0); S[7] = alih(BAHU, bahu, SIKU.clone().sub(BAHU), LIPAT_SIKU, u, k); S[8] = alih(SIKU, lengan.t, PERGELANGAN.clone().sub(SIKU), LIPAT_SIKU, w, k); const q = P(tangan, PERGELANGAN); S[9] = M4().makeTranslation(lengan.ujung.x - q.x, lengan.ujung.y - q.y, lengan.ujung.z - q.z).multiply(tangan); }
+  for (let i = 6; i < 14; i++) S[i + 8] = cermin(S[i]); for (const q of bagian(T)) S.push(M4().makeScale(1 / s, 1 / s, 1 / s).multiply(q)); return { S, kurang: Math.max(lengan.kurang, kaki.kurang), muka: (P(S[5], HELM).z + 0.16) * s - (T.helm ?? 9), lutut: kaki.t, tangan: lengan.kurang * s, kaki: kaki.kurang * s };
 }
 const NIHIL = M4().makeScale(0, 0, 0);
 function bagian(T) { const p = T.pijak, L = p ? [1, -1].map((s) => M4().makeTranslation(s * p[0], T.kaki[1] - 0.013, T.kaki[2]).multiply(M4().makeScale(s * (p[1] - p[0]), 1, 1))) : [NIHIL, NIHIL], b = T.bantal; return [b ? M4().makeTranslation(0, b[0], b[1]).multiply(M4().makeScale(1, 1, b[2])) : NIHIL, ...L]; } // pad and pegs, in the space of the bike
@@ -93,8 +95,9 @@ export class Bonceng {
   tulis(row, b, m) { const e = m.elements, D = this.data, o = (row * LEBAR + b * 3) * 4; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) D[o + i * 4 + j] = e[j * 4 + i]; }
   // first row of the pose of a kind on a bike
   baris(k, kind) {
-    this.tabel(); const T = DUDUK[k], s = SKALA[kind], id = URUT.indexOf(k) * JENIS.length + JENIS.indexOf(kind), row = this.diri.n + id * 3; if (this.ada.has(id)) return row; this.ada.add(id);
-    const R = T.rebah ?? 0.3; [0.12, 0, -0.11].forEach((d, i) => { let p = pose(T, s, R + d), t = 0; while (d && p.tangan > 0.012 && t++ < 6) p = pose(T, s, R + (d *= 0.6)); /* no farther than the arms reach */ p.S.forEach((m, b) => this.tulis(row + i, b, m)); if (i === 1) this.ukuran = { k, kind, tangan: p.tangan, kaki: p.kaki, lutut: p.lutut.toArray() }; }); this.pal.needsUpdate = true; return row;
+    this.tabel(); const s = SKALA[kind], id = URUT.indexOf(k) * JENIS.length + JENIS.indexOf(kind), row = this.diri.n + id * 3; if (this.ada.has(id)) return row; this.ada.add(id);
+    let T = DUDUK[k], R = T.condong ?? -0.14; while (R < 0.3 && pose(T, s, R).muka > -0.04) R += 0.02; /* forward, but the helmet stays 4 cm behind the rider's */ if (pose(T, s, R).tangan > 0.012) { if (T.condong) T = { ...T, paha: 1 }; else while (R < 0.3 && pose(T, s, R).tangan > 0.012) R += 0.02; } /* the rail is out of reach that far forward: on a bike made for leaning the hands go to the thighs, on the others the passenger sits up */
+    [0.12, 0, -0.07].forEach((d, i) => { let p = pose(T, s, R + d), t = 0; while (d && (p.tangan > 0.012 || (d < 0 && p.muka > -0.005)) && t++ < 6) p = pose(T, s, R + (d *= 0.6)); /* no farther than the arms reach, and not into the rider's helmet */ p.S.forEach((m, b) => this.tulis(row + i, b, m)); if (i === 1) this.ukuran = { k, kind, paha: !!T.paha, rebah: +R.toFixed(2), muka: +p.muka.toFixed(3), tangan: p.tangan, kaki: p.kaki, lutut: p.lutut.toArray() }; }); this.pal.needsUpdate = true; return row;
   }
   bentuk(kind) { const p = this.people; return (this.geo[kind] ||= siapkan(p.helm ? sosokBerdiri(p.asal[1].L[0], p.helm, kind) : p.asal[1].L[0].clone())); }
   buat(kind, map, n, tajam) {

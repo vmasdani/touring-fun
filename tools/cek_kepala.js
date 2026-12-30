@@ -1,0 +1,5 @@
+const g = __g, w = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
+g.opt.mute = true; g.start(); await w(1500);
+const ukur = () => { g.riderRoot.updateMatrixWorld(true); const inv = g.riderRoot.matrixWorld.clone().invert(); let n = 0, top = -1e9; const P = []; g.riderRoot.traverse((o) => { if (!o.isMesh || !o.visible) return; const a = o.geometry.attributes.position, m = inv.clone().multiply(o.matrixWorld), v = o.position.clone(); for (let i = 0; i < a.count; i += 2) { v.fromBufferAttribute(a, i).applyMatrix4(m); P.push([v.y, v.z]); top = Math.max(top, v.y); n++; } }); const H = P.filter((p) => p[0] > top - 0.24); let z0 = 1e9, z1 = -1e9; for (const p of H) { z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } return { n, top: +top.toFixed(3), z0: +z0.toFixed(3), z1: +z1.toFixed(3) }; };
+for (const k of Object.keys(g.BIKES)) { g.setBike(k, false); let r = null, last = -1; for (let i = 0; i < 40; i++) { await w(250); r = ukur(); if (r.n > 500 && r.n === last) break; last = r.n; } out[k] = [r.top, r.z0, r.z1, r.n]; }
+return JSON.stringify(out);

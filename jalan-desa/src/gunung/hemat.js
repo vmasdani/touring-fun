@@ -7,7 +7,7 @@ export const DASAR = {
   prMaks: 1.5, prMin: 0.6, // highest and lowest render scale (canvas pixels per CSS pixel) the loop in main.js may choose
   sampel: 2, // samples per pixel of the scene target (pasca.js)
   langsung: 0, // 1 = the scene is drawn straight to the canvas: no target, no samples, no sharpening, no motion blur
-  tanaman: 1, dekat: 45, // share of the plant cards kept beyond `dekat` metres (veg.js)
+  tanaman: 1, dekat: 45, // share of the plant cards kept beyond `dekat` metres (veg.js). The cards that go shrink away between `dekat` and 1.4 times that: at 45 m the player sees trees grow while riding up to them, so RINGAN thins from 160 m, which costs nothing measurable (most of what goes stands farther off)
   semak: 1, // share of the low plants (grass, ferns, bushes below 1.5 m) kept at any distance
   potong: 0, // 1 = groups of plants outside the view are not sent to the graphics chip
   bayangan: 2048, halus: 2, // size of the shadow map of the sun, 0 = no shadows; filter: 2 soft, 1 plain, 0 hard
@@ -26,7 +26,7 @@ export const DASAR = {
   derau: 1, // 0 = the noise of the ground and road shaders comes from the small picture of awan.js instead of being worked out per pixel
 };
 export const PONSEL = { tekstur: 512, motor: 1024, atlas: 0.5, papan: 0.75, langit: 1024, kubus: 128 }; // every knob named here must be in RINGAN too
-export const RINGAN = { prMaks: 1, prMin: 0.5, sampel: 0, langsung: 1, tanaman: 0.4, semak: 0.5, potong: 1, bayangan: 0, lampu: 0, cakram: 1.8, mobil: 14, orang: 120, aniso: 2, pantul: 0, derau: 0, tekstur: 256, motor: 512, atlas: 0.5, papan: 0.5, langit: 1024, kubus: 64, rinci: 0 };
+export const RINGAN = { prMaks: 1, prMin: 0.5, sampel: 0, langsung: 1, tanaman: 0.4, dekat: 160, semak: 0.5, potong: 1, bayangan: 0, lampu: 0, cakram: 1.8, mobil: 14, orang: 120, aniso: 2, pantul: 0, derau: 0, tekstur: 256, motor: 512, atlas: 0.5, papan: 0.5, langit: 1024, kubus: 64, rinci: 0 };
 const kata = (() => { try { return (new URLSearchParams(location.search).get('hemat') || '').split(',').filter(Boolean); } catch { return []; } })();
 const simpan = () => { try { return JSON.parse(localStorage.getItem('jalan-gunung'))?.grafik; } catch { return null; } }; // private mode, or no browser at all
 const tangan = () => { try { return matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)); } catch { return false; } };
