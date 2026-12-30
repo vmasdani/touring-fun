@@ -26,6 +26,7 @@ import { toba, HENTI_TOBA } from './toba.js';
 import { sumbar, HENTI_SUMBAR } from './sumbar.js';
 import { sabang, HENTI_SABANG } from './sabang.js';
 import { aceh, HENTI_ACEH } from './aceh.js';
+import { tulungagung, HENTI_TULUNGAGUNG } from './tulungagung.js';
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z), c3 = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 const CAT = ['#c9a227', '#2f6b3a', '#2a5b94', '#b8b2a2', '#9c2f24', '#5e6b52', '#e4e0d4', '#d0702a'].map(c3), TERANG = ['#d8412f', '#f0b429', '#2a7fc4', '#2f9d6a', '#e8e4da', '#e2722c', '#8a4fb0'].map(c3), KURSI = ['#c22f28', '#2a66b0', '#2f8f56', '#e6e2d8'].map(c3), BUNGA = ['#d63a7a', '#f0b429', '#e8e4da', '#e2502c', '#b04fc0'].map(c3), SAYUR = ['#6fae3a', '#c8542a', '#e0b030', '#8fc060'].map(c3), BATU = c3('#8f887b'), KAYU = c3('#6e4d30');
 
@@ -181,4 +182,5 @@ Object.assign(stop, HENTI_TOBA); REGION.toba = (q) => { toba(q); batuan(q, 1400,
 Object.assign(stop, HENTI_SUMBAR); REGION.sumbar = (q) => { sumbar(q); batuan(q, 800, [0.4, 0.38, 0.34], (e, n) => n > 380 || n < -480); }; // Sumatera Barat, see sumbar.js
 Object.assign(stop, HENTI_SABANG); REGION.sabang = (q) => { sabang(q); batuan(q, 700, [0.4, 0.38, 0.34], (e, n) => n < -500 || e < -500 || e > 850); }; // Sabang, see sabang.js
 Object.assign(stop, HENTI_ACEH); REGION.aceh = (q) => { aceh(q); batuan(q, 900, [0.5, 0.47, 0.41], (e, n) => n < -340 || (e < -400 && n > -100)); }; // Banda Aceh, see aceh.js
+Object.assign(stop, HENTI_TULUNGAGUNG); REGION.tulungagung = (q) => { tulungagung(q); batuan(q, 1100, [0.8, 0.76, 0.66], (e, n) => e < 260 || n > 500); }; // Tulungagung dan Trenggalek, see tulungagung.js
 void bentar; void shrine; void meru; void penjor; void lumbung; void letters; void gazebo; void nearestAny; void placeAt; void locate; void W; void Y; void H; void BATU;

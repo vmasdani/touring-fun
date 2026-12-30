@@ -217,3 +217,4 @@ export const HENTI_ACEH = {
   lhoknga(q, p) { q.beach(p, -70, 70, { boats: 2, shade: 5, boards: 8, people: 10 }); warung(q, p, [-44, 44]); motor(q, p, 24, 6); },
   geurutee(q, p) { q.rail(Array.from({ length: 13 }, (_, i) => { const a = (i - 6) / 6; return q.at(p, a * 17, 29.5 - 9 * a * a); }), [0.5, 0.42, 0.34], 1); for (const a of [-10, 9]) q.bench(q.at(p, a, 22), Math.PI); motor(q, p, -14, 6); q.folk(p, -13, -7, 3, 23, 1, Math.PI); q.folk(p, 7, 14, 3.5, 23, 1, Math.PI); q.bare(q.at(p, 0, 20).x, q.at(p, 0, 20).z, 15); return false; },
 };
+export { cemara }; // for tulungagung.js

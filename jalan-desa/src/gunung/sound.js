@@ -20,6 +20,12 @@ export class Sound extends AudioSys {
     const hold = () => { if ((this.hornHeld || padX()) && c.currentTime - this.hornT < 4) setTimeout(hold, 30); else this.hornOff(); }; setTimeout(hold, 190);
   }
   hornOff() { if (!this.hornOsc) return; const t = this.ctx.currentTime, e = this.hornEnv.gain; e.cancelScheduledValues(t); e.setValueAtTime(0.075, t); e.linearRampToValueAtTime(0, t + 0.05); for (const o of this.hornOsc) { o.frequency.cancelScheduledValues(t); o.frequency.setTargetAtTime(o.frequency.value * 0.95, t, 0.03); o.stop(t + 0.08); } this.hornOsc = null; }
+  // Horn of another vehicle, a short quiet tap: dist in metres, pan -1 (left) to 1, pitch (a truck is lower, a motorcycle higher)
+  tin(dist, pan, pitch) {
+    if (!this.ctx || this.ctx.state !== 'running') return; const c = this.ctx, t = c.currentTime, g = c.createGain(), low = c.createBiquadFilter(), p = c.createStereoPanner(), top = 0.022 / (1 + (dist / 16) ** 1.3), n = Math.random() < 0.5 ? 2 : 1; low.type = 'lowpass'; low.frequency.value = 900 + 1700 / (1 + dist / 30); p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); g.gain.value = 0; g.connect(low); low.connect(p); p.connect(this.master);
+    for (let k = 0; k < n; k++) { const a = t + k * 0.19; g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(top, a + 0.012); g.gain.setValueAtTime(top, a + 0.1); g.gain.linearRampToValueAtTime(0, a + 0.14); }
+    [410, 512].forEach((f, k) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * pitch; o.connect(g); o.start(t); o.stop(t + n * 0.19 + 0.02); if (!k) o.onended = () => p.disconnect(); });
+  }
   wake() { if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }
   async load() {
     const ctx = this.ctx, [meta, raw] = await this.files, buf = await ctx.decodeAudioData(raw.slice(0));

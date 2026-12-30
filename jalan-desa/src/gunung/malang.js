@@ -192,3 +192,4 @@ export const HENTI_MALANG = {
   gunungbanyak(q, p) { for (let i = 0; i < 3; i++) q.table(q.at(p, -10 + i * 7, 12), true); q.cart(q.at(p, 13, 8)); q.bench(q.at(p, -9, 22), Math.PI); q.bench(q.at(p, -4, 22), Math.PI); q.folk(p, -10, 0, 3, 23, 1, Math.PI); q.jeeps(q.at(p, 22, 3.4, -1), 2, 0); return false; },
 };
 export { Bata, bahan, air, lembar, kebun, pinus, jam, POLOS, CADAS, AIR }; // for lawu.js
+export { olah }; // for tulungagung.js
