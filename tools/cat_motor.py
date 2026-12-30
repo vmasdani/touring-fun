@@ -1,7 +1,8 @@
 # Marks the painted panels of the player's motorcycles (jalan-desa/assets/models/p_<key>.glb), so that the game can give them another
 # colour (the menu row "Warna": modif.js, catMaterial in main.js). The mark is the one fleet.js already knows: alpha 0 in the corner colours.
 # A rule per bike says which triangles are paint: tools/cat/<key>.json
-#   { "pilih": "<expression>", "komponen": [0.25, 0.75], "catatan": "why" }
+#   { "pilih": "<expression>", "komponen": [0.25, 0.75], "gambar": 1, "catatan": "why" }
+# `gambar`: 1 keeps the light and dark of the picture under a chosen colour (marked with alpha 0.25 in place of 0): for a bike whose creases, slots and dirt are only painted.
 # `pilih` is a Python expression over numpy arrays with one value per triangle; true = paint. `komponen` is optional: a connected part
 # of the mesh with at most the first share of its area marked loses the mark, with at least the second share it is marked whole.
 #
@@ -110,11 +111,11 @@ class Motor:
             lo, hi = rule['komponen']; n = self.komp.max() + 1; share = np.bincount(self.komp, self.luas * f, n) / np.maximum(np.bincount(self.komp, self.luas * self.ada, n), 1e-12); f = np.where(share[self.komp] >= hi, self.ada & (rule.get('roda') or ~self.roda), np.where(share[self.komp] <= lo, False, f))
         return f
 
-    def simpan(self, f):
+    def simpan(self, f, tanda=0):
         j, A, p = self.j, self.A, self.p; F = self.F.copy(); nv = len(self.V); vf = np.zeros(nv, bool); vn = np.zeros(nv, bool); vf[F[f]] = True; vn[F[~f & self.ada]] = True; both = np.where(vf & vn)[0]; remap = np.arange(nv); remap[both] = nv + np.arange(len(both))
-        F[f] = remap[F[f]]; C = A[p['attributes']['COLOR_0']]; C[:, 3] = 1; C[vf & ~vn, 3] = 0
+        F[f] = remap[F[f]]; C = A[p['attributes']['COLOR_0']]; C[:, 3] = 1; C[vf & ~vn, 3] = tanda
         for name, i in p['attributes'].items(): A[i] = np.concatenate([A[i], A[i][both]])
-        A[p['attributes']['COLOR_0']][nv:, 3] = 0; ia = j['accessors'][p['indices']]; j['scenes'][0].setdefault('extras', {})['cat'] = dict(n=int(nv), d=both.tolist())  # the corners from n on are copies of these: buka() undoes it
+        A[p['attributes']['COLOR_0']][nv:, 3] = tanda; ia = j['accessors'][p['indices']]; j['scenes'][0].setdefault('extras', {})['cat'] = dict(n=int(nv), d=both.tolist())  # the corners from n on are copies of these: buka() undoes it
         if F.max() > 65535 and ia['componentType'] == 5123: ia['componentType'] = 5125
         A[p['indices']] = F.reshape(-1); tulis(os.path.join(MOD, f'p_{self.k}.glb'), j, A); return len(both)
 
@@ -201,4 +202,4 @@ if __name__ == '__main__':
         f = m.pilih(rule); share = m.luas[f].sum() / m.luas[m.ada].sum(); c = m.cen[f]
         print(f'{k}: {int(f.sum())} of {int(m.ada.sum())} triangles are paint, {share * 100:.1f} % of the surface' + (f', y {c[:, 1].min():.2f}..{c[:, 1].max():.2f}, z {c[:, 2].min():.2f}..{c[:, 2].max():.2f}' if f.any() else ''))
         if a.lihat: print(m.gambar(m.warna_uji(f), os.path.join(KERJA, f'{k}.png')))
-        else: print(f'  written, {m.simpan(f)} corners doubled at the edge of the paint')
+        else: print(f'  written, {m.simpan(f, .25 if rule.get('gambar') else 0)} corners doubled at the edge of the paint')

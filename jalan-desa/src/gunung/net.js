@@ -22,7 +22,7 @@ export class Net {
   constructor(store, on) {
     this.store = store; this.on = on; this.url = address(); this.ws = null; this.link = this.url ? 'tunggu' : 'lokal'; // lokal, tunggu (first attempt), buka, putus
     this.n = null; // last count from the server
-    this.board = null; this.topAt = 0; // today's leaderboard as the server sent it last: { top: [[name, metres]...], n: players on it, me: [place, metres] or null }
+    this.board = null; this.topAt = 0; // today's leaderboard as the server sent it last: { top: [[name, metres]...], n: players on it, me: [place, metres] or null, w: the same three for the week from Monday, or null }
     this.want = false; // the player chose online; the session itself starts with the next ride() and ends the wish again
     this.mode = 'off'; // off, ask (waiting for the server), on
     this.riders = new Map(); // id -> { id, look, S: snapshots, ... }, see frame(); teman.js keeps its own values here too
@@ -71,7 +71,7 @@ export class Net {
       this.sent = 0; this.q = null; this.rodeOut = now; this.resting = false; this.ticker = setInterval(() => this.tick(), 1000);
     }
     else if (m.t === 'no' || m.t === 'end') { if (m.why === 'quota') this.shut = today(); if (m.why === 'ver') this.old = true; this.stop(m.t === 'end' ? m.why : null, m.t === 'no' ? this.why() || WHY.putus : ''); }
-    else if (m.t === 'top') { this.board = { top: (Array.isArray(m.top) ? m.top : []).filter((x) => Array.isArray(x) && typeof x[0] === 'string' && x[1] >= 0).slice(0, 10), n: m.n | 0, me: Array.isArray(m.me) && m.me[0] > 0 ? [m.me[0] | 0, +m.me[1] || 0] : null }; return void this.on.top?.(); }
+    else if (m.t === 'top') { const baca = (m) => ({ top: (Array.isArray(m.top) ? m.top : []).filter((x) => Array.isArray(x) && typeof x[0] === 'string' && x[1] >= 0).slice(0, 10), n: m.n | 0, me: Array.isArray(m.me) && m.me[0] > 0 ? [m.me[0] | 0, +m.me[1] || 0] : null }); this.board = { ...baca(m), w: m.w && typeof m.w === 'object' ? baca(m.w) : null }; return void this.on.top?.(); }
     else if (this.mode !== 'on') return; else if (m.t === 'in') this.add(m.id, m.look); else if (m.t === 'out') this.riders.delete(m.id);
     this.on.change();
   }

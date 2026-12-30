@@ -8,6 +8,7 @@
 rider, so the body and the legs stay where they are. The jackets (jk_<shape>_<bike>.bin) and the rider of the first small game (r_<bike>.glb, if there is one) get the
 same change; a jacket corner takes the share of the nearest corner of the rider. All poses move alike, because the poses are stored as differences from the first one.
 --foot: metres outward, up and forward for the feet, in the same way: the leg follows up to the hip. In the poses where a foot stands on the ground (foot down, walking) it stays on the ground.
+--toe: degrees by which the toes come down (the foot turns about its heel), for a flat floor board where the source bike lets them point up.
 --scale, --up and --back (metres to the rear) are applied first, to everything. Needs numpy and scipy.
 """
 import argparse, glob, json, os, struct
@@ -58,17 +59,18 @@ def look(names):
         for x0 in np.arange(0.15, g[:, 0].max() if len(g) else 0, 0.04): q = g[(g[:, 0] >= x0) & (g[:, 0] < x0 + 0.04)]; print(f'          bike at x {x0:.2f}..{x0 + 0.04:.2f}: {len(q):5d} corners, y {np.percentile(q[:, 1], 5):.3f}..{np.percentile(q[:, 1], 95):.3f} (median {np.median(q[:, 1]):.3f}), z {np.percentile(q[:, 2], 5):.3f}..{np.percentile(q[:, 2], 95):.3f} (median {np.median(q[:, 2]):.3f})') if len(q) else None
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('names', nargs='*'); ap.add_argument('--hand', nargs=3, type=float, default=[0, 0, 0]); ap.add_argument('--scale', type=float, default=1); ap.add_argument('--up', type=float, default=0); ap.add_argument('--back', type=float, default=0); ap.add_argument('--foot', nargs=3, type=float, default=[0, 0, 0]); ap.add_argument('--look', action='store_true'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); ap.add_argument('names', nargs='*'); ap.add_argument('--hand', nargs=3, type=float, default=[0, 0, 0]); ap.add_argument('--scale', type=float, default=1); ap.add_argument('--up', type=float, default=0); ap.add_argument('--back', type=float, default=0); ap.add_argument('--foot', nargs=3, type=float, default=[0, 0, 0]); ap.add_argument('--toe', type=float, default=0); ap.add_argument('--look', action='store_true'); a = ap.parse_args()
     if a.look: look(a.names); raise SystemExit
     src, dst = a.names; k, up, arm = a.scale, a.up, ARM * a.scale; fit = lambda X, base: X * k + (np.array([0, up, -a.back]) if base else 0)
     G = Glb(os.path.join(D, f'rl_{src}.glb')); V = fit(G.get(G.base), True); W = share(V, G.F, arm)
     if any(a.foot) or up:
-        K = feet(V); L = share(V, G.F, 0.8 * k, K); T = [fit(G.get(t), False) for t in G.targets]
+        K = feet(V); L = share(V, G.F, 0.8 * k, K); T = [fit(G.get(t), False) for t in G.targets]; putar = np.zeros_like(V); J = [np.zeros_like(V), np.zeros_like(V)]
+        for n, (i, w) in enumerate(zip(K, share(V, G.F, 0.22 * k, K))): h = np.array([0, V[i][:, 1].min(), V[i][:, 2].min() + 0.03]); q = V - h; c, e = np.cos(np.radians(a.toe)), np.sin(np.radians(a.toe)); J[n][:, 1] = w * (q[:, 1] * (c - 1) - q[:, 2] * e); J[n][:, 2] = w * (q[:, 1] * e + q[:, 2] * (c - 1)); putar += J[n]  # the turn dies out above the ankle
         for t in T:
-            for s, i, w in zip((1, -1), K, L):
-                if np.abs(t[i][:, 1]).mean() + np.abs(t[i][:, 2]).mean() > 0.06: t -= w[:, None] * (np.array([s * a.foot[0], a.foot[1], a.foot[2]]) + [0, up, 0])  # a foot that leaves its peg in this pose: on the ground it stands where it stood
+            for s, i, w, d in zip((1, -1), K, L, J):
+                if np.abs(t[i][:, 1]).mean() + np.abs(t[i][:, 2]).mean() > 0.06: t -= w[:, None] * (np.array([s * a.foot[0], a.foot[1], a.foot[2]]) + [0, up, 0]) + d  # a foot that leaves its peg in this pose: on the ground it stands where it stood
         for t, X in zip(G.targets, T): G.put(t, X)
-        G.put(G.base, V + move(W, a.hand) + move(L, a.foot))
+        G.put(G.base, V + move(W, a.hand) + move(L, a.foot) + putar)
     else: G.put(G.base, V + move(W, a.hand)); [G.put(t, fit(G.get(t), False)) for t in G.targets]
     G.save(os.path.join(D, f'rl_{dst}.glb')); print(f'rl_{dst}.glb: {int((W[0] > 0).sum() + (W[1] > 0).sum())} of {len(V)} corners moved, {len(G.targets)} poses kept')
     from scipy.spatial import cKDTree; tree = cKDTree(V)

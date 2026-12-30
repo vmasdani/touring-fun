@@ -599,6 +599,21 @@ Measured with `tools/cek_biaya.js` on the user's laptop (AMD Radeon integrated, 
 - The horn of other vehicles (`tin()` in `sound.js`) and their lamp flash (`kilat` in `Fleet.draw`, a brighter glow and no light) are started by `traffic.klakson` and `c.kilat`.
 - The `#kopi` screen: its links are `a.sec` so that a gamepad reaches them, and each paragraph is one text node so that the dictionary of `bahasa.js` finds it. Before making the QR code of a new address, make the old one again and compare it with the path in `index.html`: an equal path proves the format.
 
+### Found while adding the two Vespas (2026-12-30)
+
+- Luggage is one choice for all bikes, so a bike that cannot carry a kind goes without it: `cocok()` in `modif.js` now also returns `boks` and `samping`, `fitBox()` in `main.js` obeys them, and the Bagasi tab of `pilih.js` says "Tidak muat di motor ini" in place of the row. A button there is dimmed, not disabled: a disabled one makes the gamepad walk overwrite the stored choice.
+- New keys in `BIKES`: `jok` ([height, front edge, rear edge, tilt] of the place for a soft bag where the seat cannot be measured; the bag is made smaller only when it is longer than the place), `rakBoks` ([height, z] of a top box on a chrome carrier of its own, `pembawa()` in `boks.js`), `tunduk` (rad that the first person view looks further down, for a dial close to the rider).
+- A Vespa has no tank: the tank bag row is a folding front rack with a bag (`rak()` in `modif.js`, the bikes in `VESPA`), named "Rak depan" in the tab.
+- `tools/cat_motor.py` must be run again after every conversion with `tools/kendaraan.py`. `"gambar": 1` in `tools/cat/<key>.json` is for a bike whose creases are only painted: its panels get alpha 0.25 and `catMaterial` keeps the light and dark of the picture under the chosen colour.
+- In `tools/lengan.py`, `--up` and `--back` also move hands and feet: subtract them in `--hand` and `--foot`. `--toe` turns the feet for a floor board. The two Vespas were fitted from the Vino: `python -P tools/lengan.py vino sprint --scale 0.96 --up 0.13 --back -0.05 --hand 0.01 -0.052 0.057 --foot 0.02 -0.1 -0.18 --toe 13` and `python -P tools/lengan.py vino ss180 --scale 0.96 --up 0.106 --hand 0.06 -0.08 -0.006 --foot 0.02 -0.108 -0.16 --toe 13`; afterwards delete `jk_coklat_*`, `jk_kulit_*` and `r_*` of the two keys.
+- `thin()` in `kendaraan.py` removes small parts such as dial ticks unless the part carries the `S` flag.
+- A low number in `cek_roda.js` does not prove that a wheel stands still: many-spoked or covered wheels score 0.01 to 0.1. Look at the picture.
+- At Kilometer Nol every bike sinks about 2 cm into the plaza, so tyres look flat there. Judge tyres on a road.
+- Hiding `bikeRoot` before `draw()` does not measure a bike's cost (the call counts do not change); count its visible meshes instead. `G.view` goes from 0 to 2; 3 throws "not iterable" every frame.
+- Online friends see neither luggage nor modifications of any bike: `rupa()` does not send them. Showing them needs a change of the protocol for all bikes.
+- `cek_putaran.js` has no bike parameter and `cek_sorot.js` only tests traffic lamps: for a lap on a given bike set `opt.bike` in a copy of the probe.
+- The leaderboard has two lists, the day and the week from Monday (WIB): `papan()` in `server/stats.js` makes both from one pass over the visits of the week, and the answer to `top` carries the week under `w`, so that game pages from before it still read the day. In the game the two buttons of `#ppTab` choose between them (`papanW` in `main.js`). In `stats_test.mjs` a visit of another day is made with `&geser=<ms>` on the socket's address; every new visit there counts against `STATS_VISITS:6`, so a new one belongs before the test of that limit.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

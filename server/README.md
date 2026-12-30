@@ -92,7 +92,7 @@ From the server:
 | `{"t":"in","id":3,"look":{...}}` | a rider came online, or changed their look |
 | `{"t":"out","id":3}` | a rider went offline |
 | `{"t":"end","why":"time"}` | you are offline again: `quota`, `idle` (silent for 90 s) or `rate` |
-| `{"t":"top","top":[["Budi",52300],["Sari",18040]],"n":14,"me":[9,4100]}` | answer to `top`: today's leaderboard (the day is counted in WIB). `top`: the first 10 players as name and metres, the longest first; `n`: how many players are on it; `me`: place and metres of the player who asked, or null. Only players with a name and some distance are on it; a player's visits of the day add up. The list is at most a minute old. |
+| `{"t":"top","top":[["Budi",52300],["Sari",18040]],"n":14,"me":[9,4100],"w":{"top":[...],"n":40,"me":[12,9300]}}` | answer to `top`: today's leaderboard (the day is counted in WIB), and under `w` the same three values for the week, from Monday up to today. `top`: the first 10 players as name and metres, the longest first; `n`: how many players are on it; `me`: place and metres of the player who asked, or null. Only players with a name and some distance are on it; a player's visits of the day add up. The list is at most a minute old. |
 | `pong` | answer to `ping` |
 | binary | a position frame of another rider: one byte with the rider's id, then the frame as that rider sent it |
 
@@ -103,7 +103,7 @@ From the page:
 | `ping` | keep-alive; answered without waking the object |
 | `{"t":"on","look":{...}}` | go online, or change the look while online. `look` holds up to 8 short values (keys of 1 to 8 lower-case letters; values of 1 to 24 letters, digits, `_`, `.` or `-`); anything else is dropped. |
 | `{"t":"off"}` | go offline |
-| `{"t":"top"}` | ask for today's leaderboard; any page may, online or not, after its `hi` |
+| `{"t":"top"}` | ask for today's and the week's leaderboard; any page may, online or not, after its `hi` |
 | `{"t":"hi","v":"5ac1...","s":"9eed...","l":"id","m":1}` | statistics, once after connecting: visitor id and visit id (12 to 40 lower-case letters or digits; a reconnect sends the same ones), language, 1 for a touch screen |
 | `{"t":"st","a":"bromo","b":"r3","m":5200,"s":410,"f":7,"n":"Budi","o":0}` | statistics: area, bike, metres and seconds ridden in this visit, places found, the name the player chose or `""`, 1 while online. Every 180 s while the page is visible and something changed, and when the page is hidden or left. The server takes one in 20 s and drops the others silently. |
 | binary, 4 to 48 bytes | a position frame, at most 12 a second. The server does not read it. |

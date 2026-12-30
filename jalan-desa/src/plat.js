@@ -9,6 +9,7 @@ export const DEPAN = { cub: [0.745, 0.805, 0, 1.05], cb125: [0.69, 0.5, 0.2], vi
 Object.assign(PLAT, { pcx: [0.495, -0.885, 0.5], skywave: [0.465, -0.97, 0.55], ybr: [0.6, -0.93, 0.5], bros: [0.74, -0.985, 0.6], siam: [0.5, -0.815, 0.6], kurir: [0.5, -0.76, 0.6], mxking: [0.6, -0.91, 0.58] });
 Object.assign(DEPAN, { pcx: [0.595, 0.825, 0], skywave: [0.575, 0.95, 0], ybr: [0.7, 0.555, 0.15], bros: [1.025, 0.5, 0.65, 0.9], siam: [0.535, 0.735, 0], kurir: [0.503, 0.8, 0.05], mxking: [0.668, 0.757, 0.2] });
 Object.assign(PLAT, { revo: [0.553, -0.866, 0.57] }); Object.assign(DEPAN, { revo: [0.785, 0.54, 0.71] });
+Object.assign(PLAT, { ss180: [0.365, -0.885, 0.3], sprint: [0.385, -0.875, 0.4] }); Object.assign(DEPAN, { ss180: [0.505, 0.9, 0.35], sprint: [0.475, 0.925, 0.15] });
 let geo = null, mat = null;
 // white with black letters, as issued since 2022: frame, the number, and below it the month and year until which it is valid. The strip below the plate is dark, for its back
 function gambar(c) {

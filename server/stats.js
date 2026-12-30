@@ -5,7 +5,7 @@ import { loginPage, dashPage } from './stats_page.js';
 
 const JAM = 3600000, HARI = 24 * JAM, KEEP = 90, LIST = 3000, TOP = 10, ID = /^[a-z0-9]{12,40}$/, KEY = /^[\w.-]{1,24}$/, NAMA = /^[\p{L}\p{N} _.-]{1,16}$/u;
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), bulat = (v, max) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.max(0, Math.min(max, v))) : 0);
-const hariWib = (t) => Math.floor((t + 7 * JAM) / HARI), jamWib = (t) => Math.floor(((t + 7 * JAM) % HARI) / JAM), tgl = (h) => new Date(h * HARI).toISOString().slice(0, 10); // days are counted in WIB (UTC+7)
+const hariWib = (t) => Math.floor((t + 7 * JAM) / HARI), jamWib = (t) => Math.floor(((t + 7 * JAM) % HARI) / JAM), tgl = (h) => new Date(h * HARI).toISOString().slice(0, 10), senin = (h) => h - ((h + 3) % 7); // days are counted in WIB (UTC+7); senin: the Monday of the week of day h (day 0 was a Thursday)
 const isi = (s) => { try { return JSON.parse(s) || {}; } catch { return {}; } };
 const tambah = (s, k, n) => { const o = isi(s); if (k && n > 0 && (Object.hasOwn(o, k) || Object.keys(o).length < 30)) o[k] = (Object.hasOwn(o, k) ? o[k] : 0) + n; return JSON.stringify(o); };
 
@@ -71,17 +71,18 @@ export class Statistik {
   }
 
   // Today's distance of every player who has a name (the day is counted in WIB), the longest first; a player's visits of the day add up and the newest name counts.
+  // `w` is the same list for the week, from Monday up to today. Both come from one pass over the visits of the week.
   // Kept for a minute. Its reads come out of the budget of the owner's page; when that is used up the list stays as it is
   papan() {
     const now = Date.now(), h = hariWib(now), lama = this.pp?.h === h ? this.pp : null, j = this.pakai(); if (lama && (now - lama.t < (this.dev ? 1000 : 60000) || j.baca >= this.cap.baca)) return lama;
-    const p = { h, t: now, top: [], n: 0, urut: new Map() }, per = new Map(); if (j.baca >= this.cap.baca) return p;
-    const q = this.sql.exec('SELECT vid, n, m, t1 FROM kunjung WHERE hari = ?', h); for (const r of q) { const o = per.get(r.vid) || { n: '', m: 0, t: 0 }; o.m += r.m; if (r.n && r.t1 >= o.t) { o.n = r.n; o.t = r.t1; } per.set(r.vid, o); } j.baca += q.rowsRead;
-    const list = [...per].filter((x) => x[1].n && x[1].m > 0).sort((x, y) => y[1].m - x[1].m); list.forEach(([vid, o], i) => p.urut.set(vid, [i + 1, o.m])); p.n = list.length; p.top = list.slice(0, TOP).map(([, o]) => [o.n, o.m]);
+    const kosong = () => ({ top: [], n: 0, urut: new Map() }), p = { h, t: now, ...kosong(), w: kosong() }, per = new Map(), perW = new Map(); if (j.baca >= this.cap.baca) return p;
+    const q = this.sql.exec('SELECT hari, vid, n, m, t1 FROM kunjung WHERE hari >= ? AND hari <= ?', senin(h), h); for (const r of q) for (const P of r.hari === h ? [per, perW] : [perW]) { const o = P.get(r.vid) || { n: '', m: 0, t: 0 }; o.m += r.m; if (r.n && r.t1 >= o.t) { o.n = r.n; o.t = r.t1; } P.set(r.vid, o); } j.baca += q.rowsRead;
+    for (const [P, d] of [[per, p], [perW, p.w]]) { const list = [...P].filter((x) => x[1].n && x[1].m > 0).sort((x, y) => y[1].m - x[1].m); list.forEach(([vid, o], i) => d.urut.set(vid, [i + 1, o.m])); d.n = list.length; d.top = list.slice(0, TOP).map(([, o]) => [o.n, o.m]); }
     return this.pp = p;
   }
 
   // the answer to the message top of a game page: the first TOP players, how many there are, and the place of the player who asks
-  top(ws) { const p = this.papan(), vid = ws.deserializeAttachment()?.s?.[4]; return JSON.stringify({ t: 'top', top: p.top, n: p.n, me: (vid && p.urut.get(vid)) || null }); }
+  top(ws) { const p = this.papan(), vid = ws.deserializeAttachment()?.s?.[4], aku = (d) => (vid && d.urut.get(vid)) || null; return JSON.stringify({ t: 'top', top: p.top, n: p.n, me: aku(p), w: { top: p.w.top, n: p.w.n, me: aku(p.w) } }); } // the week comes in the same answer, under w: pages from before it read only the day
 
   // everything the owner's page shows, from one pass over the visits; kept for a minute, and bounded by its own daily budget of rows read
   baca() {

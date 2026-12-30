@@ -1,6 +1,6 @@
 // Top box for the back of the player's motorcycle. Built in code: shell, lid, reflectors, latch and a carrier plate.
 import * as THREE from 'three';
-import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 // luggage on the tail: [name, colour of the box] or [name, null, kind of bag, tone], see tas.js; what hangs at the sides is a choice of its own, see samping.js
 export const BOXES = { tanpa: ['Tanpa', null], hitam: ['Boks hitam', 0x16181b], perak: ['Boks perak', 0xaab0b5], merah: ['Boks merah', 0x9c1414], ekor: ['Tas ekor', null, 'ekor', 'hitam'], dry: ['Dry bag oranye', null, 'dry', 'oranye'], dryh: ['Dry bag hitam', null, 'dry', 'hitam'], tur: ['Tas touring', null, 'tur', 'hitam'], turc: ['Touring + cover', null, 'tur', 'cover'] };
 for (const w of ['abu', 'army', 'cokelat', 'biru', 'merah']) { BOXES['ekor' + w] = ['Tas ekor ' + w, null, 'ekor', w]; BOXES['tur' + w] = ['Tas touring ' + w, null, 'tur', w]; } for (const w of ['kuning', 'merah', 'biru', 'hijau']) BOXES['dry' + w] = ['Dry bag ' + w, null, 'dry', w]; // the colours of the soft bags: tones of tas.js
@@ -31,4 +31,10 @@ export function makeBox() {
 }
 // brackets from the carrier down to the tail of the bike: rack = [height, z, [[distance forward, height of the tail there], ...]]
 export function legs(G, [y, , L]) { G.userData.legs?.forEach((o) => { G.remove(o); o.geometry.dispose(); }); G.userData.legs = []; for (const [d, t] of L) { const h = Math.min(0.2, y + 0.025 - t); if (!t || h < 0.012) continue; for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.BoxGeometry(0.016, h + 0.03, 0.03).translate(s * 0.07, -(h + 0.03) / 2 + 0.005, d), black); o.castShadow = true; G.add(o); G.userData.legs.push(o); } } }
+// chrome carrier behind the seat for a bike that has none (rakBoks in BIKES: [height, z] of the box): two bars from under the seat, cross bars, a stay down to the tail on each side. One mesh
+export function pembawa(y, z) {
+  const V = (a, b, c) => new THREE.Vector3(a, b, c), rod = (P, n = 14, r = 0.0075) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, false, 'catmullrom', 0.35), n, r, 7), y0 = y + 0.006, L = [];
+  L.push(rod([V(0.085, y - 0.012, z + 0.3), V(0.085, y0, z + 0.2), V(0.085, y0, z - 0.1), V(0.06, y0, z - 0.165), V(-0.06, y0, z - 0.165), V(-0.085, y0, z - 0.1), V(-0.085, y0, z + 0.2), V(-0.085, y - 0.012, z + 0.3)], 40)); for (const d of [0.13, 0.02, -0.09]) L.push(rod([V(-0.085, y0, z + d), V(0.085, y0, z + d)], 1, 0.006));
+  for (const s of [-1, 1]) L.push(rod([V(s * 0.085, y0, z - 0.07), V(s * 0.088, y - 0.09, z + 0.02), V(s * 0.09, y - 0.2, z + 0.09)], 10, 0.0065)); const o = new THREE.Mesh(mergeGeometries(L), metal); o.castShadow = o.receiveShadow = true; return o;
+}
 export function paintBox(k) { if (BOXES[k]?.[1] != null) paint.color.set(BOXES[k][1]); }

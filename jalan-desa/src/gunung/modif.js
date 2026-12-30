@@ -1,6 +1,6 @@
 // Colour and modifications of the player's motorcycle, chosen per bike in the bike selection (pilih.js) and kept in the option `modif`.
 // Colour: the painted panels are marked in the models (tools/cat_motor.py); catMaterial in main.js draws them in the chosen colour. `asli` keeps the bike's own livery.
-// Modifications are built in code and measured on each bike: a windshield on two rods, hand guards, two extra lamps and a tank bag. They stay off on the circuits.
+// Modifications are built in code and measured on each bike: a windshield on two rods, hand guards, two extra lamps and a tank bag (on a Vespa, which has no tank, a folding rack with a bag on the leg shield). They stay off on the circuits.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { soft, cord, fabric } from './tas.js';
@@ -10,8 +10,9 @@ export const LAPIS = { kilap: ['Kilap', 0.26, 0.45], doff: ['Doff', 0.74, 0.08] 
 export const KACA = { tanpa: ['Tanpa'], bening: ['Bening'], gelap: ['Gelap'] }; // windshield
 export const { asli: _asli, ...GUARD } = WARNA; // colours of the hand guards
 export const DASAR = { warna: 'asli', lapis: 'kilap', kaca: 'tanpa', guard: 0, warnaGuard: 'hitam', tembak: 0, tank: 0 };
-// which modifications fit bike k (jenis: its kind, see siluet.js): { kaca, guard, tembak, tank }. The sport bikes have a screen and their grips behind the fairing, the maxi scooters a large screen of their own; a tank bag needs a tank.
-export function cocok(k, jenis) { const tangki = ['harian', 'klasik', 'naked', 'fairing', 'trail'].includes(jenis); return { kaca: jenis !== 'fairing' && jenis !== 'maxi', guard: jenis !== 'fairing', tembak: true, tank: tangki }; }
+export const VESPA = ['ss180', 'sprint'];
+// which modifications fit bike k (jenis: its kind, see siluet.js): { kaca, guard, tembak, tank }, and which luggage (one choice for all bikes, so a bike that cannot carry it goes without): { boks: a hard top box, samping: cases or bags at the sides }. The engine cowls of a Vespa are in the way of side cases, the spare wheel of the Sprint in that of a box. The sport bikes have a screen and their grips behind the fairing, the maxi scooters a large screen of their own; a tank bag needs a tank.
+export function cocok(k, jenis) { const tangki = ['harian', 'klasik', 'naked', 'fairing', 'trail'].includes(jenis); return { kaca: jenis !== 'fairing' && jenis !== 'maxi', guard: jenis !== 'fairing', tembak: true, tank: tangki || VESPA.includes(k), boks: k !== 'sprint', samping: !VESPA.includes(k) }; }
 // a stored choice made whole and valid for bike k
 export function utuh(o, k, jenis) { const m = { ...DASAR, ...(o && typeof o === 'object' ? o : {}) }, c = cocok(k, jenis); if (!WARNA[m.warna]) m.warna = 'asli'; if (!LAPIS[m.lapis]) m.lapis = 'kilap'; if (!KACA[m.kaca] || !c.kaca) m.kaca = 'tanpa'; if (!Object.hasOwn(GUARD, m.warnaGuard)) m.warnaGuard = 'hitam'; for (const q of ['guard', 'tembak', 'tank']) m[q] = m[q] && c[q] ? 1 : 0; return { warna: m.warna, lapis: m.lapis, kaca: m.kaca, guard: m.guard, warnaGuard: m.warnaGuard, tembak: m.tembak, tank: m.tank }; }
 // colour and finish as one short word for the look that online riders send each other, and back
@@ -68,6 +69,7 @@ const ukuran = {}; function ukur(k, u) {
 const KOREKSI = {
   cub: { tembak: [0.16, 0.6] }, vino: { tembak: [0.15, 0.5] }, ola: { tembak: [0.16, 0.5] }, nmax: { tembak: [0.175, 0.55] }, pcx: { tembak: [0.17, 0.55] }, skywave: { tembak: [0.18, 0.5] }, siam: { tembak: [0.14, 0.52], kaca: [0.095, 0] }, kurir: { tembak: [0.205, 0.6] },
   mxking: { tembak: [0.17, 0.56] },
+  ss180: { tembak: [0.17, 0.56] }, sprint: { tembak: [0.17, 0.56] },
   r15: { tank: [0, 0.2, 0.072] }, r3: { tank: [0, 0.2, 0.08] }, // a low bag: the chest comes down on it in the crouch
 };
 
@@ -76,8 +78,9 @@ const KOREKSI = {
 const jadi = {}, kit = {}; export function makeMods(k, m, u) {
   const parts = [], lamps = [], L = [], bikin = (n, f) => (jadi[k + n] ||= f(k, u, ukur(k, u))); let s = null;
   if (m.kaca !== 'tanpa') { s = bikin('kaca', kaca); L.push('kaca'); } if (m.guard) { warnaPerisai(m.warnaGuard); bikin('guard', guard); L.push('guard'); } if (m.tembak) { lamps.push(...bikin('tembak', tembak).lamps); L.push('tembak'); }
+  const rakD = m.tank && VESPA.includes(k) ? (L.push('rak'), bikin('rak', rak)) : null;
   if (L.length) parts.push((kit[k + L] ||= jala(L.length > 1 ? mergeGeometries(L.map((n) => jadi[k + n].g)) : jadi[k + L[0]].g, padat))); // all solid parts in one mesh
-  if (m.tank) parts.push((kit[k + 'tank'] ||= jala(bikin('tank', tank).g, kain))); if (s) parts.push((kit[k + m.kaca] ||= Object.assign(new THREE.Mesh(s.lembar, kacaMat[m.kaca]), { renderOrder: 2 })));
+  if (rakD) parts.push((kit[k + 'tank'] ||= jala(rakD.tas, kain))); else if (m.tank) parts.push((kit[k + 'tank'] ||= jala(bikin('tank', tank).g, kain))); if (s) parts.push((kit[k + m.kaca] ||= Object.assign(new THREE.Mesh(s.lembar, kacaMat[m.kaca]), { renderOrder: 2 })));
   return { parts, lamps };
 }
 const jala = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
@@ -145,4 +148,19 @@ function tank(k, u, U) {
   L.push(cat(duduk(helai(w * 0.66, 0.008, l * 0.62, 0), hh * 0.86), [0x0b0e11, 0.16, 0])); // pocket for the map or the phone
   for (const s of [-1, 1]) L.push(cat(duduk(helai(0.1, 0.009, l * 0.55, 4.5).translate(s * (w / 2 + 0.005), 0, 0), 0, 0.002), [0x2b2f33, 0.85, 0])); // side flaps with the magnets
   return { g: satu(L) };
+}
+
+// ---------- front rack of a Vespa: hangs on the upper edge of the leg shield, a small shelf folds down in front of it and carries a canvas bag ----------
+function rak(k, u, U) {
+  const Y0 = 0.7, Y1 = 0.92, W = 0.125, tepi = (y) => { let z = -9; for (const x of [0, 0.03, 0.06, 0.09, 0.12, 0.14]) for (const s of [-1, 1]) z = Math.max(z, U.depan.near(s * x, y) ?? -9); return z; }, a = tepi(Y0), b = tepi(Y1 - 0.01); // the shield seen from the front leans back toward the top
+  let geser = 0; const zD = (y) => lerp(a, b, (y - Y0) / (Y1 - Y0)) + 0.013 + geser; for (let y = Y0; y < Y1 - 0.01; y += 0.02) geser = Math.max(geser, tepi(y) + 0.013 - zD(y) + geser); // clear of the ridge and the horn
+  const L = [], r = 0.0055, z0 = zD(Y0), D = 0.19, rel = (x) => pipa([V(x, Y0 + 0.004, z0 + 0.002), V(x, Y0 + 0.004, z0 + D)], 0.0042, BESI, 1);
+  L.push(pipa([V(-W, Y1, zD(Y1)), V(-W, Y0 + 0.02, zD(Y0 + 0.02)), V(-W + 0.02, Y0, z0), V(W - 0.02, Y0, z0), V(W, Y0 + 0.02, zD(Y0 + 0.02)), V(W, Y1, zD(Y1))], r, BESI, 34), pipa([V(-W, 0.81, zD(0.81)), V(W, 0.81, zD(0.81))], 0.0045, BESI, 1)); // frame on the shield
+  L.push(pipa([V(-W, Y0 + 0.004, z0), V(-W, Y0 + 0.004, z0 + D - 0.03), V(-W + 0.03, Y0 + 0.004, z0 + D), V(W - 0.03, Y0 + 0.004, z0 + D), V(W, Y0 + 0.004, z0 + D - 0.03), V(W, Y0 + 0.004, z0)], r, BESI, 34), ...[-0.075, -0.025, 0.025, 0.075].map(rel)); // shelf
+  for (const s of [-1, 1]) L.push(pipa([V(s * W, 0.83, zD(0.83)), V(s * (W + 0.004), Y0 + 0.008, z0 + D * 0.72)], 0.0035, BESI, 1), pipa([V(s * W * 0.8, Y1 - 0.004, zD(Y1)), V(s * W * 0.8, Y1 + 0.032, zD(Y1) - 0.012), V(s * W * 0.8, Y1 + 0.036, zD(Y1) - 0.045), V(s * W * 0.8, Y1 + 0.012, zD(Y1) - 0.06)], 0.0055, ARANG, 10)); // stays that hold the shelf, and hooks over the edge of the shield
+  // the bag: canvas with a flap, two leather straps and a pocket. It leans on the frame
+  const w = 0.27, h = 0.175, l = 0.155, dasar = Y0 + 0.012, mx = (y) => -Math.max(0, zD(Y0) - zD(dasar + y)) * 0.8, b0 = soft(w, h, l, 0.04, (q) => { q.x *= 1 - 0.05 * (q.y / h); }), taruh = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i), p.getY(i) + dasar, p.getZ(i) + z0 + l / 2 + 0.012 + mx(p.getY(i))); g.computeVertexNormals(); return g; };
+  const KANVAS = [0x4f4128, 0.9, 0], KULIT = [0x2e1a0f, 0.55, 0], KUNING = [0xa8894a, 0.35, 0.7], T = [cat(taruh(b0.g), KANVAS), cat(taruh(cord(b0, h * 0.74, 0.0028)), KULIT), cat(taruh(cord(b0, h * 0.1, 0.0035)), KULIT)], kotak = (bw, bh, bl, x, y, z, m) => { const g = new THREE.BoxGeometry(bw, bh, bl, 1, 1, 1).translate(x, y, z); g.attributes.uv.array.fill(0); T.push(cat(taruh(g), m)); };
+  { const p = soft(w * 0.6, 0.085, 0.03, 0.013); T.push(cat(taruh(p.g.translate(0, 0.022, l / 2 + 0.004)), KANVAS)); } for (const s of [-1, 1]) { const x = s * w * 0.3; kotak(0.018, h * 0.62, 0.004, x, h * 0.6, l / 2 + 0.0085, KULIT); kotak(0.018, 0.004, l * 0.8, x, h + 0.003, 0, KULIT); kotak(0.022, 0.016, 0.006, x, h * 0.42, l / 2 + 0.011, KUNING); }
+  return { g: satu(L), tas: satu(T) };
 }
