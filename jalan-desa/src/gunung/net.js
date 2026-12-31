@@ -29,26 +29,40 @@ export class Net {
     this.old = false; this.shut = ''; this.tries = 0; this.due = 0; this.sent = 0; this.resting = this.still = true;
     this.buf = new DataView(new ArrayBuffer(20)); this.log = { frames: 0, opens: [] }; // log: for tests
     this.sid = acak(); this.statAt = 0; this.statQ = ''; // this visit: the same after a reconnect
-    addEventListener('visibilitychange', () => { if (document.hidden) { this.rest(); this.kabari(true); } else this.connect(); }); addEventListener('pagehide', () => this.kabari(true));
-    addEventListener('pageshow', (e) => { if (e.persisted) this.connect(); });
+    addEventListener('visibilitychange', () => { if (document.hidden) { this.rest(); this.kabari(true); } else this.bangun(); }); addEventListener('pagehide', () => this.kabari(true));
+    addEventListener('pageshow', (e) => { if (e.persisted) this.bangun(); }); addEventListener('online', () => this.bangun()); this.seen = 0; // seen: counts the messages of the server
   }
 
   // ---------- connection ----------
   connect() {
     clearTimeout(this.timer); if (!this.url || this.ws || document.hidden || (!this.ever && this.tries >= GIVEUP)) return; // a hidden page connects when it is shown again
     const rest = this.due - Date.now(); if (rest > 0) { this.timer = setTimeout(() => this.connect(), rest); return; }
-    let ws; this.log.opens.push(Date.now()); try { ws = this.ws = new WebSocket(this.url); } catch { return this.lost(null); } ws.binaryType = 'arraybuffer';
+    let ws; this.log.opens.push(Date.now()); try { ws = this.ws = new WebSocket(this.url); } catch { return this.lost(null); } ws.binaryType = 'arraybuffer'; if (this.link === 'putus') { this.link = 'tunggu'; this.on.change(); } // a new attempt reads "Menghubungkan…" again
     this.slow = setTimeout(() => this.lost(ws), 15000);
     ws.onopen = () => { clearTimeout(this.slow); this.link = 'buka'; this.ever = true; this.since = Date.now(); this.alive = true; this.pinger = setInterval(() => { if (!this.alive) return this.lost(ws); this.alive = false; this.send('ping'); this.on.change(); }, PING); this.halo(); this.on.change(); };
-    ws.onmessage = (e) => { if (ws !== this.ws) return; this.alive = true; if (typeof e.data !== 'string') return this.frame(new DataView(e.data)); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') this.message(m); };
+    ws.onmessage = (e) => { if (ws !== this.ws) return; this.alive = true; this.seen++; if (typeof e.data !== 'string') return this.frame(new DataView(e.data)); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') this.message(m); };
     ws.onclose = () => this.lost(ws);
   }
 
-  lost(ws) { // the connection is gone, or was never made: offline, and another try later
-    if (ws !== this.ws && ws) return; this.ws = null; clearTimeout(this.slow); clearInterval(this.pinger); clearInterval(this.kabarer); if (ws) { ws.onclose = ws.onmessage = ws.onopen = null; try { ws.close(); } catch { /* already closed */ } }
+  // the connection is gone, or was never made: offline, and another try later. segera: at once and without counting it as a failed attempt; so it is for a socket that died while the page was hidden,
+  // which says nothing about the server (a phone closes them, and every return to the page used to lengthen the wait, up to five minutes)
+  lost(ws, segera = document.hidden) {
+    if (ws !== this.ws && ws) return; this.ws = null; clearTimeout(this.slow); clearTimeout(this.cek); clearInterval(this.pinger); clearInterval(this.kabarer); if (ws) { ws.onclose = ws.onmessage = ws.onopen = null; try { ws.close(); } catch { /* already closed */ } }
     if (this.link === 'buka' && Date.now() - this.since > 60000) this.tries = 0; // only a connection that lasted starts the waits from the beginning
-    this.link = 'putus'; this.n = null; this.topAt = 0; this.due = Date.now() + WAITS[Math.min(this.tries++, WAITS.length - 1)]; this.stop('lost'); this.on.change(); this.connect();
+    this.link = 'putus'; this.n = null; this.topAt = 0; this.due = segera ? 0 : Date.now() + WAITS[Math.min(this.tries++, WAITS.length - 1)]; this.stop('lost'); this.on.change(); this.connect();
   }
+
+  // the page is shown again, or the network is back: a wait that was running is over. A socket that still looks open is asked for a sign of life, because a browser can let it die while the page sleeps without saying so
+  bangun() {
+    if (document.hidden) return; this.due = 0; if (this.ever) this.tries = 0; if (!this.ws) return this.connect(); if (this.link !== 'buka') return;
+    const ws = this.ws, seen = this.seen; this.send('ping'); clearTimeout(this.cek); this.cek = setTimeout(() => { if (ws === this.ws && this.seen === seen) this.lost(ws, true); }, 5000);
+  }
+
+  // the server cannot be reached and the player may ask for another try (main.js: the button "Hubungkan lagi")
+  get putus() { return !!this.url && !this.old && !this.ws && this.link === 'putus'; }
+
+  // the player's press on that button: try now, whatever the waits say, also on a page that had given up
+  ulang() { if (!this.putus) return; this.tries = 0; this.due = 0; this.link = 'tunggu'; this.on.change(); this.connect(); }
 
   send(m) { if (this.ws?.readyState === 1) this.ws.send(m); }
 

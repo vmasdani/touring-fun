@@ -1008,6 +1008,13 @@ The two-stroke smoke (`kepul()` in `main.js`)
 - The settings of the start menu are in four tabs (`#mTab`, `tabMenu()` in `main.js`, `opt.tab`): `diri`, `kemudi`, `dunia`, `grafik`. A new setting goes into the `.opt.tabp` panel of its tab in `index.html`; Mode and the buttons below stay outside. The panels lie on top of each other in one grid cell (`#mIsi`) and the closed ones are only invisible, so `buttons()` leaves out `.tabp:not(.on)`: `offsetParent` alone does not tell. LB and RB step through the tabs.
 - A gamepad in a test: replace `navigator.getGamepads` by a function that returns one object with `mapping: 'standard'`, four axes and 17 buttons, and set a button pressed for 120 ms (`.work/tmp/jari/uji_pad.py`, not in git).
 
+### Found while adding the button "Hubungkan lagi" (2026-12-31)
+
+- A socket that closes while the page is hidden says nothing about the server: a phone closes them. `lost()` in `net.js` used to count each one as a failed attempt, and a connection of under a minute does not reset the count, so a player who left the tab a few times waited 5 minutes (`WAITS`) and saw "Server online tidak terjangkau" until a reload. Now such a loss is not counted, a return to the page (`bangun()`) tries at once, and a socket that still looks open is asked with a ping and dropped after 5 s of silence.
+- `net.putus` says that the player may ask for another try, `net.ulang()` does it: `#mpUlang` in the Mode row of the start menu, and `#mpBtn` on the map, which then reads "Hubungkan lagi" and is not disabled.
+- Test without the Worker: `.work/tmp/jari/uji_net.py` with the stand-in server `ws.cjs` (the `ws` package of `server/node_modules`; it stops and starts by a line on stdin) and the page opened with `?mp=ws://localhost:8790/ws`. Not in git.
+- Killing `node` from Python on this machine kills a wrapper and leaves the server listening: give a test server a command to stop instead. A made-up `visibilitychange` must be dispatched with `bubbles: true`, the game listens on the window; `document.hidden` is replaced by a getter in an init script.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.
