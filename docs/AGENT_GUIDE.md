@@ -1005,6 +1005,8 @@ The two-stroke smoke (`kepul()` in `main.js`)
 - Every control on the screen only writes `touch.x`, `touch.g` and `touch.b`; `input()` in `main.js` is the one reader. The choice is `opt.kiri` (`analog`, `tombol`, `setir`) and `opt.kanan` (`analog`, `tombol`), shown by the body classes `kiri-*` and `kanan-*`; the rows in the start menu have the class `gyr` (phone only). The controls page takes a list as the phone entry for texts that differ (`kontrol.js`, `.jv`).
 - A real held finger in a test: `ctx.new_cdp_session(page)` and `Input.dispatchTouchEvent` (`touchStart`, `touchMove` with all points still down, `touchEnd` with none). `__g.input()` returns what the bike gets. Script: `.work/tmp/jari/uji.py [width height]` (not in git).
 - Below 641 px of width AUTO STEER and GYRO stand at the left edge under the turn signals: anything new at the bottom left must stay below y = 230 there.
+- The settings of the start menu are in four tabs (`#mTab`, `tabMenu()` in `main.js`, `opt.tab`): `diri`, `kemudi`, `dunia`, `grafik`. A new setting goes into the `.opt.tabp` panel of its tab in `index.html`; Mode and the buttons below stay outside. The panels lie on top of each other in one grid cell (`#mIsi`) and the closed ones are only invisible, so `buttons()` leaves out `.tabp:not(.on)`: `offsetParent` alone does not tell. LB and RB step through the tabs.
+- A gamepad in a test: replace `navigator.getGamepads` by a function that returns one object with `mapping: 'standard'`, four axes and 17 buttons, and set a button pressed for 120 ms (`.work/tmp/jari/uji_pad.py`, not in git).
 
 ## 9. Keeping this guide
 
