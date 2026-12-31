@@ -230,6 +230,11 @@ What cost time before (do not repeat)
 - Camera fits that ran for minutes: fit all photographs together with a sparse Jacobian, a fixed image centre, a cap on the evaluations and two known lengths across the bike; leave bars and screen out. Then it takes seconds and the first build matches.
 - Stale choices in `cek_modif.js` (luggage and passenger stay stored within a browser session), and one-line shell commands with nested quotes. Both are in "Found while adding six bikes and the electric voice".
 
+Makers' names in a model's picture (since 2026-12-31)
+- A model's picture must hold no maker's name, logo, model lettering, tyre, parts or clothing brand, sponsor, shop or web address. Scan the picture of every new model before it goes in: whole, then in parts (`python -P tools/hapus_merek.py kisi <picture> out.png x0 y0 x1 y1`), dark tiles brightened three to five times (tyre lettering is black on black). Atlases hold lettering mirrored and upside down.
+- Paint over with `python -P tools/hapus_merek.py tambah <picture> x0 y0 x1 y1 "<what was there, without the name>"`. Each patch is kept in `tools/merek/<picture>.json`, and **`python -P tools/hapus_merek.py` is run again after every builder or converter run** (`tools/<key>.py`, `kendaraan.py`, `jaket_kaki.py`): they write the picture anew. A plain run that prints nothing means every patch is in.
+- Only the pictures are scanned. Lettering that is modelled is left alone (the user, 2026-12-31: too much effort); the three cases that were already fixed stay (`p_r15`, `p_r3`, `p_pcx`, tables `tools/merek/*.glb.json`), and after a new conversion of one of those three the plain run puts them back.
+
 ## 6. Running, probing and testing
 
     node --import ./tools/offline/hook.mjs tools/offline/jalan.mjs            # all roads, no browser, a few seconds
@@ -979,6 +984,18 @@ The two-stroke smoke (`kepul()` in `main.js`)
 - A strength of 0.12 was invisible against grass by day; the puffs have 0.3 to 0.46.
 - `tools/shot.py` takes its picture one to two seconds after the probe returns (it measures the frame time first). To show one moment, end the probe with `g.G.manual = true; g.draw(0.0001)`: the loop stops and the canvas keeps that frame. `kepul()` runs in `loop()`, not in `step()`, so a ride in manual mode shows no smoke.
 - A probe camera for the running game: replace `g.renderer.render` and set the camera there when it is called with `g.camera` (as `cek_modif.js` does); the loop keeps running.
+
+### Found while taking makers' names out of the model pictures and adding pictures to the menu buttons (2026-12-31)
+
+- 44 of the 103 pictures in `jalan-desa/assets/models/` carried a mark: 15 bikes of the player, 4 of the traffic, all five jackets and the leg pictures (a neck label and a jeans patch), eight cars sharing the same tiles (a tyre name), the bus, and oddities (a web address on a tile, a foreign number plate's emblem, the star of a picture-making program). The 17 bikes built in code were clean. The five `jkt_*.glb` hold their pictures inside the file; nothing readable was found in them.
+- `tools/hapus_merek.py` saves with the picture's own quantisation tables and colour sampling (`qtables=`, `subsampling=` from the opened file). `quality=92, subsampling=0` made every patched picture 27 to 51 % larger. For many patches on one picture work the table out first and apply it once to the untouched original (copy it to `.work/tmp/merek/asli/` before the first patch): each `tambah` saves the picture again.
+- The smooth fill takes its colours from the pixels just outside the rectangle: an edge that cuts a letter, or two rectangles that meet inside a word, leave a glow. Cut only in the gaps between letters; `--rata` or `--warna` where that cannot be done. Rectangles must not overlap and should be 2 pixels or more each way, or the plain run reports them as changed or applies them again every time.
+- The same car tiles sit in eight atlases (`ace`, `carter`, `conquer`, `kiri`, `shvan`, `truk_lct07`, `truk_lct95`, `urban`), in `carter.jpg` at another offset: a patch there is made eight times.
+- Agents working at the same time in one folder: the plain run applies every table, also another agent's half-made one. While others work, apply only your own pictures (`pasang('<picture>')` from Python).
+- A text in the patch table goes into the public repository: it says "maker's name on the tank", never the name.
+- Modelled lettering (`p_r15`, `p_r3`, `p_pcx`): faces of their own colour lying a millimetre above a panel. Giving them the panel's colour is not enough, they are lit differently and stay readable; the table sinks them 4 to 12 mm under the panel as well (`geser`). On a bike coloured by its picture the letters differ from the panel only in `TEXCOORD_1` (chrome: `rmdari`). `tools/cat_motor.py --lihat <key> --pilih "<rule>" --pandang kiri,kanan --skala 1000` draws the bike with the chosen faces in pink without a browser (two or three views; with four it stops with an error). The numbers of the connected parts in the paint rules (`K(...)`) do not move: no face is taken out.
+- The pictures of the menu buttons are style rules only (`index.html`, the line after `.sj{...}`): `::before` with a mask from an inline SVG in the colour of the text, keyed by the button's id. The code and `bahasa.js` set the words of several of these buttons (`tulis`), which would wipe a picture written into the button. No real company's logo: the link to the source code has a plain `</>`.
+- A picture in front of the words makes a button wider than its words alone, and one wrapped label in the two-button rows of the map screen pushed the last row off a 768 px screen. Measure every button with and without the pictures at 1366 x 768, 1280 x 720, 740 x 360 and 390 x 780, in both languages (a probe that adds a style hiding the `::before` rules, measures, removes it and measures again). `#bukuBtn` shrinks with the width of the list (`cqw`, `.aksi` is a size container); below 561 px of height the map screen has no pictures.
 
 ## 9. Keeping this guide
 

@@ -14,6 +14,7 @@ A free motorcycle touring game in the browser (three.js, plain ES modules, no bu
 
 - Place and road names are real Indonesian names. Only shop and fuel brands are invented: ESPEBEU and MAMPIRMART. No real company names, logos or slogans.
 - A bike's name in the game is never an official one: no manufacturer's name and no official model name or code, also in its `note`. Names are made up but familiar (`King 135 2tak`, `Kesatria 150`, `R-300`, `Maxi 155`), and the user approves each. Keys and file names stay as they are. `jalan-desa/CREDITS.md` keeps the titles the modellers gave their models.
+- No maker's name, logo or model lettering in a model's picture either: scan the picture of every new model and paint over what is found (`tools/hapus_merek.py`, guide chapter 5), and run that tool again after every builder or converter run. Only pictures are scanned; modelled lettering is left alone.
 - Only freely licensed models. Read the model's Sketchfab page, not only its licence label, and add a link to `jalan-desa/CREDITS.md`. Things without a free model are built in code with a near and a far detail level.
 - No Indonesian flags and no coloured roadside banners. Gery Mang stays plain (grass, no walls, kerbs or stands). No horses at Bromo.
 - Only real ferry routes. Other links between areas are tunnels.

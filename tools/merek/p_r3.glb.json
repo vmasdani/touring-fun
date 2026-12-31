@@ -1,0 +1,8 @@
+{
+ "model": "p_r3.glb",
+ "warna": [
+  {"kotak": [0.2, 0.6, 0.345, 0.24, 0.646, 0.44], "dari": [1, 1, 1], "jadi": [0.0, 0.078152, 1.0], "rm": [0.43891, 0.5], "geser": [0.008, 0, 0], "apa": "model code in white on the side fairings, in front of the stripes (rear part)"},
+  {"kotak": [0.2, 0.5945, 0.44, 0.24, 0.646, 0.47], "dari": [1, 1, 1], "jadi": [0.0, 0.078152, 1.0], "rm": [0.43891, 0.5], "geser": [0.008, 0, 0], "apa": "model code in white on the side fairings, in front of the stripes (middle part)"},
+  {"kotak": [0.2, 0.584, 0.47, 0.24, 0.646, 0.53], "dari": [1, 1, 1], "jadi": [0.0, 0.078152, 1.0], "rm": [0.43891, 0.5], "geser": [0.008, 0, 0], "apa": "model code in white on the side fairings, in front of the stripes (front part)"}
+ ]
+}
