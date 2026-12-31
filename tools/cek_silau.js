@@ -1,0 +1,10 @@
+/* Probe: do the lamp glows of the own bike show through the bike and its luggage? Photo mode at night, brake on, from six sides. python tools/shot.py --port 8101 --path "/?x=1" --place kelok --w 1920 --h 1080 --js @tools/cek_silau.js --load 120 --out .work/shots/silau.png */
+const g = __g, w = (ms) => new Promise((r) => setTimeout(r, ms)), P = g.P, F = g.foto, out = {};
+const o = document.createElement('canvas'); o.width = 1920; o.height = 1080; o.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:99999'; const x = o.getContext('2d'); x.font = '700 26px sans-serif'; let n = 0;
+const ambil = async (t) => { await w(450); P.rem = 1; g.draw(0); const c = g.renderer.domElement; x.drawImage(c, c.width * 0.2, c.height * 0.2, c.width * 0.6, c.height * 0.6, (n % 3) * 640, Math.floor(n / 3) * 540, 640, 540); x.fillStyle = '#000'; x.fillText(t, (n % 3) * 640 + 13, Math.floor(n / 3) * 540 + 33); x.fillStyle = '#fff'; x.fillText(t, (n % 3) * 640 + 12, Math.floor(n / 3) * 540 + 32); n++; };
+const dari = (deg, d, h) => { const a = P.yaw + (deg * Math.PI) / 180; F.pos.set(P.x + Math.sin(a) * d, P.y + h, P.z + Math.cos(a) * d); F.e.set(-Math.atan2(h - 0.75, d), a, 0); };
+g.opt.cars = 0; g.opt.mute = true; g.setGrafik('sedang'); g.waktu.speed = 0.0001; g.waktu.set(21); await w(1500);
+const motor = async (k, b, s) => { if (g.G.state === 'foto') { F.leave(); await w(400); } if (g.opt.bike !== k) { await g.setBike(k); await w(800); } g.setBag(b); g.setSides(s); await w(300); F.enter(); await w(500); out.state = g.G.state; };
+await motor('nmax', 'hitam', 'hitam'); dari(38, 3.4, 1.2); await ambil('nmax boxes, front quarter'); dari(92, 3.2, 1.1); await ambil('nmax boxes, side'); dari(140, 3.2, 1.2); await ambil('nmax boxes, rear quarter'); dari(178, 1.6, 2.9); await ambil('nmax boxes, from above');
+await motor('r3', 'dry', 'tanpa'); dari(35, 3.2, 1.3); await ambil('r3 dry bag, front quarter'); dari(150, 2.6, 2.2); await ambil('r3 dry bag, rear above');
+F.leave(); g.setBag('tanpa'); g.setSides('tanpa'); document.body.appendChild(o); await w(300); return out;
