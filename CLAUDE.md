@@ -32,5 +32,6 @@ A free motorcycle touring game in the browser (three.js, plain ES modules, no bu
 - After any change to `terrain.js` or `sites.js`: compare the road samples of every area you did not mean to change with a dump from before, and check that every tunnel and harbour side road still exists (they vanish with only a console warning `no room for the road`).
 - Do not regenerate `kota_data.js` or `tools/kota_utama.json` in place; see the guide.
 - Commit, push and deploy only when the user asks. Releasing is done by the main session after the user's yes.
+- A new bike: guide, chapter 5, "Adding a bike" (the order of work, every table entry a bike needs, what cost time before). Briefs for bike agents point there.
 - Big build jobs are split over subagents in git worktrees and merged by the main session: guide, chapter 7.
 - When you finish a job, add to `docs/AGENT_GUIDE.md` what you had to find out the hard way, and correct what was wrong there. Keep it short and factual.

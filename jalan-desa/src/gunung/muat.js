@@ -27,9 +27,9 @@ const TUNGGU = { gedung: 'laut', langit: 'tanah' }, lewat = new Set(); // these 
 const PROGRAM = 500, HITUNG = 4200, jumlah = {}, total = PROGRAM + HITUNG + [...Object.values(BERKAS).map((b) => b[2]), ...Object.values(LANGKAH).map((l) => l[1])].reduce((a, b) => a + b, 0);
 const ACUAN = 3; // rounds a millisecond of that sum on the laptop of the table, in a page that has just started
 let awal = -1e9, program = 0, pr = 0 /* part of PROGRAM and HITUNG that is done */, mulai = false, usai = false, siap = 0 /* work done, in the unit of the tables */, kini = null /* the step at work */, laju = (() => { const a = performance.now(); let n = 0, x = 0, b; do { for (let i = 0; i < 2000; i++) x += Math.sin(i * 0.37 + x) * Math.sqrt(i); n++; } while ((b = performance.now()) - a < 4); return Math.min(8, Math.max(0.7, ACUAN / (n / (b - a)))); })() /* time a step takes against the table: first guessed from a short sum, then measured on the steps */, tampil = 0;
-const kabar = (x) => { if (!usai && !window.__err) tulis($('lMsg'), x); }; // __err: the message of a failed load stays
+const kabar = (x) => { if (!usai && !window.__err) for (const e of ['lMsg', 'pMsg']) tulis($(e), x); }; // __err: the message of a failed load stays. pMsg and pBar: the same line and bar on the portrait screen of a phone (#putar), which lies over this one
 // moves the bar to v and lets it creep on by at most `lebih`, which is less than what the present work is worth: so it never stands still, never runs ahead of the work and never goes back
-function geser(v, lebih, detik) { const x = Math.min(1, (v + pr + lebih) / total); if (x <= tampil) return; tampil = x; const s = $('bar').style; s.transition = `transform ${detik.toFixed(2)}s cubic-bezier(.2,.65,.45,1)`; s.transform = `translateX(${(x * 100 - 100).toFixed(2)}%)`; }
+function geser(v, lebih, detik) { const x = Math.min(1, (v + pr + lebih) / total); if (x <= tampil) return; tampil = x; for (const e of ['bar', 'pBar']) { const s = $(e).style; s.transition = `transform ${detik.toFixed(2)}s cubic-bezier(.2,.65,.45,1)`; s.transform = `translateX(${(x * 100 - 100).toFixed(2)}%)`; } }
 function berkas() { // the line and the bar while files come in
   if (kini || usai) return; if (!mulai) { if (program) kabar(['Memuat program dan menghitung jalan, {0} berkas', program]); if (performance.now() - awal > 1500) { awal = performance.now(); geser(siap, HITUNG * 0.95, 6 * laju); } return; } /* not at every file: a movement started just before the page is held is never drawn */ const k = Object.keys(BERKAS).find((k) => (jumlah[k] || 0) < BERKAS[k][1] && (!TUNGGU[k] || lewat.has(TUNGGU[k]))); if (!k) return geser(siap, 0, 0.3);
   const [teks, n, w] = BERKAS[k]; kabar([teks, jumlah[k] || 0, n]); geser(siap, (w / n) * 0.9, 5);
@@ -46,13 +46,22 @@ export async function tunggu(k, berapa) {
   const [teks, w] = LANGKAH[k], a = performance.now(); if (kini) tutup(); kini = { w: 0, t: a };
   for (;;) { const [j, n] = berapa(); kabar([teks, j, n]); geser(siap + (w * j) / n, (w / n) * 0.9, 1.5); if (j >= n || performance.now() - a > 60000) break; await new Promise((r) => setTimeout(r, 50)); } siap += w; kini = null;
 }
-export function selesai() { if (kini) siap += kini.w; kini = null; geser(total, 0, 0.2); usai = true; pantau?.disconnect(); }
+export function selesai() { if (kini) siap += kini.w; kini = null; geser(total, 0, 0.2); usai = true; pantau?.disconnect(); document.body.classList.remove('memuat'); }
 let pantau = null; try {
   pantau = new PerformanceObserver((q) => { for (const { name } of q.getEntries()) {
     if (/\.js($|\?)/.test(name) && !mulai) { program++; pr = PROGRAM * (1 - Math.exp(-program / 35)); berkas(); continue; }
     const k = Object.keys(BERKAS).find((k) => BERKAS[k][3]?.test(name)); if (!k) continue; if (!mulai) { mulai = true; pr = PROGRAM + HITUNG; } satu(k);
   } }); pantau.observe({ type: 'resource', buffered: true });
 } catch { /* an old browser: the bar then moves by vehicles and steps only */ }
+// ---------- the portrait screen of a phone (#putar) ----------
+// It lies over everything, also over the first loading screen. So the phone is recognised here already (main.js does it again for its controls) and the button works from the first moment: main.js builds its menus late, just before steps that hold the page for seconds, and a press then seemed to do nothing.
+// A press is answered at once (.sibuk, a turning ring that the compositor keeps moving); full screen and the turn to landscape follow, and the screen goes by its media rule. Where the browser refuses either, the screen asks to turn the phone (.tolak).
+const root = document.documentElement, fsReq = root.requestFullscreen || root.webkitRequestFullscreen, fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement), tegak = () => matchMedia('(orientation:portrait)').matches, putar = $('putar'), tombol = putar.querySelector('.go');
+document.body.classList.add('memuat'); if (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))) document.body.classList.add('touch'); if (!fsReq) document.body.classList.add('nofs');
+tombol.addEventListener('click', async () => {
+  if (putar.classList.contains('sibuk')) return; putar.classList.add('sibuk'); const lepas = (gagal) => { putar.classList.remove('sibuk'); if (gagal && tegak()) putar.classList.add('tolak'); };
+  try { if (!fsOn()) await fsReq.call(root, { navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); setTimeout(() => lepas(true), 1500); /* still upright after that: no turn on this phone */ } catch { lepas(true); }
+});
 berkas(); (async () => { await bingkai(); await bingkai(); await import('./main.js'); })(); // the game itself, once this screen has been drawn: with its files already in the browser's store it holds the page (roads of all regions) before the first picture, and the bar would stand still until it is done
 
 // ---------- dark screen and tunnel ----------

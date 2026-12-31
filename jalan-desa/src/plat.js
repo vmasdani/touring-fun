@@ -18,6 +18,12 @@ Object.assign(PLAT, { xadv: [0.655, -0.945, 0.5] }); Object.assign(DEPAN, { xadv
 Object.assign(PLAT, { srgt: [0.4, -0.945, 0.31] }); Object.assign(DEPAN, { srgt: [0.683, 0.714, 0.1] });
 Object.assign(PLAT, { zx6r: [0.7, -1.022, 0.62] }); Object.assign(DEPAN, { zx6r: [0.642, 0.845, 0.35] });
 Object.assign(PLAT, { mio: [0.588, -0.832, 0.62] }); Object.assign(DEPAN, { mio: [0.797, 0.556, 0.9] });
+Object.assign(PLAT, { omo: [0.4, -1.095, 0.244] }); Object.assign(DEPAN, { omo: [0.56, 0.897, 0] });
+Object.assign(PLAT, { forza: [0.535, -1.052, 0.3] }); Object.assign(DEPAN, { forza: [0.6, 0.885, 0.1] });
+Object.assign(PLAT, { xmax: [0.535, -1.075, 0.5] }); Object.assign(DEPAN, { xmax: [0.674, 0.768, 0.12] });
+Object.assign(PLAT, { gs: [0.775, -1.118, 0.38] }); Object.assign(DEPAN, { gs: [0.763, 0.93, 0.12, 0.92] });
+Object.assign(PLAT, { ninjar: [0.67, -0.985, 0.55] }); Object.assign(DEPAN, { ninjar: [0.695, 0.715, 0.25] });
+Object.assign(PLAT, { ninjarr: [0.675, -0.962, 0.43] }); Object.assign(DEPAN, { ninjarr: [0.66, 0.752, 0.35] });
 let geo = null, mat = null;
 // white with black letters, as issued since 2022: frame, the number, and below it the month and year until which it is valid. The strip below the plate is dark, for its back
 function gambar(c) {

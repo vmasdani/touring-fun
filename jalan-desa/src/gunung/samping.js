@@ -19,8 +19,14 @@ Object.assign(SISI, { es2: [0.165, 0.42, -0.74] });
 Object.assign(SISI, { satria: [0.19, 0.555, -0.7] });
 Object.assign(SISI, { xadv: [0.31, 0.52, -0.76] });
 Object.assign(SISI, { srgt: [0.235, 0.52, -0.7] });
+Object.assign(SISI, { xmax: [0.3, 0.57, -0.72] });
 Object.assign(SISI, { zx6r: [0.225, 0.68, -0.7] });
 Object.assign(SISI, { mio: [0.165, 0.455, -0.7] });
+Object.assign(SISI, { omo: [0.262, 0.43, -0.66] });
+Object.assign(SISI, { forza: [0.3, 0.5, -0.72] });
+Object.assign(SISI, { gs: [0.285, 0.56, -0.8] });
+Object.assign(SISI, { ninjar: [0.23, 0.59, -0.71] });
+Object.assign(SISI, { ninjarr: [0.23, 0.6, -0.71] });
 const W = 0.18, H = 0.27, L = 0.38; // one case
 const sheet = { perak: new THREE.MeshStandardMaterial({ color: 0xb4b9bd, roughness: 0.42, metalness: 0.55 }), hitam: new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.5, metalness: 0.35 }), merah: new THREE.MeshStandardMaterial({ color: 0x9c1414, roughness: 0.42, metalness: 0.3 }) }, steel = new THREE.MeshStandardMaterial({ color: 0xc9ced2, roughness: 0.3, metalness: 0.85 }), glow = new THREE.MeshStandardMaterial({ color: 0x9c0a0c, roughness: 0.35, emissive: 0x3a0202 });
 const box = (w, h, l, x, y, z) => new THREE.BoxGeometry(w, h, l).translate(x, y, z);

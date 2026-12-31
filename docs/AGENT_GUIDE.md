@@ -172,6 +172,64 @@ Looking for a model:
 - A request to an outside site carries a plain browser name as its client, never this project's name.
 - Elsewhere (looked at on 2026-12-29 for an underbone of the Honda Wave kind): packs on itch.io mostly allow use in a game but not passing on the files, which a public repository does; CGTrader, TurboSquid, Hum3D and Free3D have no free licence; Printables (`https://api.printables.com/graphql/`, no login) has spare parts, not bikes; Blend Swap, OpenGameArt and Poly Pizza had no underbone. No hand-made one with a free licence was found anywhere: `revo` is an AI-made model (its page says so) and `mxking` a sport underbone.
 
+### Adding a bike
+
+Everything about bikes in one place: the order of work, every entry a bike needs, and what cost time in the bike jobs of December 2026. The sections of chapter 8 named here hold the details; read those for your case, not all of them.
+
+Ask the user first, all at once: which year or variant, the name (no maker's word, `CLAUDE.md`), the kind it is listed under, the colours, and whether they have photographs or you find them.
+
+Where the model comes from
+1. Search Sketchfab once ("Adding a downloaded model" below). Not usable: "Standard" and "Free Standard" licences, NC licences, scans, AI-made models with one `Geometry` and `texture_pbr_*` pictures (unless the user accepts one, as for `revo`), two uploads with the same triangle count, uploaders whose other models are cars of known games. Searched without a usable result, do not repeat: underbones of the Wave, Supra and Vega kind (2026-12-29), ZX-6R (2026-12-30), R 1250 GS, Omo X, Ninja 150 R and RR, Forza and XMAX (2026-12-31).
+2. A usable download is converted with `tools/kendaraan.py` (`xadv`, `revo`, `mxking` are the examples with a `susun` function).
+3. Otherwise the bike is built in code from photographs, with small parts taken whole from a bike the game already has. Bases so far: `naked` (levers, switches, grips, sprocket, caliper, tank cap) for `xsr`, `cbr`, `zx6r`, `ninjar`, `ninjarr`; `mxking` for `satria`; `vino` (engine, belt case, shock, stand, controls) for `mio`; `xadv` through `tools/srgt_donor.npz` (grips, switches, levers, fluid cups) for `srgt`, `xmax` and `gs`; `pcx` for `forza`; `ola` for `omo`. The mechanical parts of `nmax` are too coarse to reuse (their detail is only in the picture). The donor is named in `CREDITS.md`.
+
+Building from photographs, in this order
+1. Photographs: right side square-on, front three-quarter, rear three-quarter; left, front, rear and cockpit if they exist. Wikimedia Commons first, then a dealer's walkaround set or sales listings, image search only in a real browser. They go to `.work/foto-<key>` and never into the game.
+2. Dimensions from the data sheet. Scale the side photo from the hubs and the tyre radius, correct for perspective, fit the cameras of all slanted photos together (CBR and Satria sections).
+3. `tools/<key>.py`, importing the blocks of `xsr.py` (and `cbr.py`, `srgt.py`, `zx6r.py`, `satria.py`, `mio.py`). Nearest example: `xsr.py` naked, `cbr.py` and `zx6r.py` faired with a livery, `srgt.py` scooter with folded panels and a clear screen, `mio.py` scooter on a donor's mechanics, `es2.py` all in code.
+4. Shape work in the numpy z-buffer preview (2 s a picture) from the fitted cameras of the photographs, compared with them on one sheet. The browser comes last. Type outlines as pixels of the side photograph plus a width; solve corners of panels from two or three views.
+5. In the first round, because the user asked for each of them after seeing a bike without: flat faces with narrow bevels and fold lines (not rounded; but shade folds below about 35 degrees as one curve, or the bike looks cut from stone: `lembut` in `xmax.py`), wear (dust, rubbed edges, uneven gloss), mirrors, a readable dial, lamps with depth. No maker's name, badge or model lettering. A livery is drawn anew, without words.
+6. `tools/cat/<key>.json`, then `python -P tools/cat_motor.py <key>` after every run of the builder.
+7. The rider: `python -P tools/lengan.py <bike of the same posture> <key> ...` writes `rl_<key>.glb` (the rider; a player's bike itself has one level and no far model) and `jk_balap_<key>.bin`; delete `jk_coklat_<key>.bin`, `jk_kulit_<key>.bin` and `r_<key>.glb`.
+
+Entries a bike needs. A missing one gives no error, only the fault named in brackets.
+- `main.js`: a row in `BIKES` (fields: comment above and below the table; `tak: 2` and the fields of `rxk` for a two-stroke), `HEAD` (no headlamp glow at the right height).
+- `siluet.js`: the key in the list of its kind in `JENIS` (the bike is not in the selection: `URUT` is made from these lists).
+- `bahasa.js`: the English text of the `note`, keyed by the Indonesian note letter for letter (the English game shows the Indonesian note).
+- `modif.js`: a row in `DUDUK` with `potong` (no Knalpot row in the Modifikasi tab), a row in `KOREKSI` (`tank` for a bike with a tank, `tembak` for a scooter), `KACA_ASLI` for a clear screen of its own, `cocok()` for parts that do not fit.
+- `bonceng.js`: a row in `DUDUK` with `helm` (the menu says "Motor ini tanpa jok penumpang"; without `helm` the helmets can meet).
+- `samping.js`: `SISI` (side cases). `plat.js`: `PLAT` and `DEPAN` (number plates).
+- `server/stats_page.js`: the name in `var BIKES` (the statistics page shows the key). One long line: the main session edits it.
+- `jalan-desa/assets/models`: `p_<key>.glb`, `p_<key>.jpg`, `rl_<key>.glb`, `jk_balap_<key>.bin`. No entry in `sw.js`.
+- `jalan-desa/CREDITS.md`: a row that says what came from which model and what was built in code.
+- This guide: the rebuild commands with their numbers, in a section of chapter 8.
+
+Numbers
+- `top` is m/s, `acc` m/s² at a standstill (`a = acc * (1 - (v / top)²)`); the opponents of a race take both from the player's bike. Set them from the real bike's class against the table, not from its data sheet: 125 cc commuter 30 / 4.7, 155 cc sport 41 / 7.0, 250 cc scooter 37 / 5.2, 300 cc twin 46 / 7.8, 745 cc scooter 42.5 / 6.9, 900 cc triple 52 / 9.2, 636 cc four 56 / 9.4.
+- `maxLean` from the model: the smallest y / |x| over the parts that are not wheels, then arctan, a little below it.
+- `tail` is the height and z of the tail lamp's glow, `rak` the place of the soft bag when the lamp is far behind the seat, `tunduk` the look down in first person (set it with the rider visible).
+
+Checks, all in one browser session where possible
+- Comparison sheets, photograph left and game right, from the photographs' viewpoints.
+- `tools/cek_modif.js`: the bike alone from all sides; `warna=kuning`; top box, side cases, tank bag, soft bag; `bonceng=pria` with its views; `knalpot=racing` with the `pipa` views; `condong=maks`; `pandang=mata` alone, and with `tuck=1`; by night.
+- `tools/cek_pilih.js` with `jeda=2500`: the bike under its kind, with keyboard and gamepad, at 740 x 360 and 390 x 780.
+- `frame ms` against a bike of the same kind in the same probe.
+
+What cost time before (do not repeat)
+- Shaping in the browser. Each look costs a minute and a browser place; the numpy preview costs 2 s.
+- Judging wear in the numpy preview: it shows wear far stronger than the game. Shape in the preview, wear in the game.
+- Cutting a donor part out by a box in space (black splinters in first person): take parts whole by `komp`.
+- Round panels and wide bevels, then a second round after the user's "too smooth, too round".
+- Running a builder with `--help`, `--potong` or `--daftar` and forgetting `cat_motor.py` afterwards: every run rewrites the model without paint marks.
+- `potong` points left from before a rebuild: they work by position, make them anew.
+- `--up` and `--back` of `lengan.py` also move hands and feet: subtract them in `--hand` and `--foot`.
+- Many single `shot.py` runs with other agents at work: loads time out. One session, many views.
+- A table entry found missing only by the user: go through the list above before reporting.
+- A brief that called `rl_<key>.glb` a far level and left out `bahasa.js` (2026-12-31): briefs for bike agents point at this section instead of listing the entries again.
+- At the merge: two agents adding to the same list line (`JENIS`, `var BIKES`) are placed by hand; lines an agent added with bare LF; `tools/gabung_daerah.py <name> <flat base folder>` does the rest.
+- Camera fits that ran for minutes: fit all photographs together with a sparse Jacobian, a fixed image centre, a cap on the evaluations and two known lengths across the bike; leave bars and screen out. Then it takes seconds and the first build matches.
+- Stale choices in `cek_modif.js` (luggage and passenger stay stored within a browser session), and one-line shell commands with nested quotes. Both are in "Found while adding six bikes and the electric voice".
+
 ## 6. Running, probing and testing
 
     node --import ./tools/offline/hook.mjs tools/offline/jalan.mjs            # all roads, no browser, a few seconds
@@ -804,6 +862,72 @@ Merging
 - Thinned plants shrink away between `dekat` and 1.4 times that. At 45 m the player saw trees grow while riding up to them; "Ultra ringan" now thins from 160 m. The time per picture is the same at 45, 120, 160 and 200 m (most of what goes stands farther off); with no thinning at all it is about 1 ms more at `kelok`.
 - `veg.js` read the plant atlas by a fixed size of 4096 x 2048; it now follows the size of the picture.
 - `tools/gabung.py` fails on a change that adds whole lines next to lines the other side also added (import lines), and on a change that wraps existing words in braces: place those by hand and compare word counts of (branch minus base) with (merged minus before).
+
+### Found while adding six bikes and the electric voice (2026-12-31)
+
+The electric voice (`sound.js`)
+- Every key in `JENIS.listrik` of `siluet.js` gets `listrik: true` in its `BIKES` row (a loop in `main.js`), and `update()` then plays `listrik()` in place of the engine: silent at a standstill, a whistle whose pitch follows road speed alone (2350 Hz times the optional `siul` of the row at the bike's own `top`), its octave as the inverter tone and a whirr an octave below; throttle sets loudness and brightness. `assets/sound/listrik.wav` (two loops) is fetched when such a bike is first shown with sound on; before that and offline one oscillator and a noise band play. In `listrik.json` the field `rpm` is the main tone in Hz.
+- Loudness is the `0.088` in `listrik()`. The path never reads `bike.racing`.
+- Loops cut from a part that speeds up or slows down pulse even after the pitch is straightened, because the fixed resonances then sweep: cut steady stretches only. A loop in one piece needs its tail folded back onto its start, or the seam clicks.
+- The low tones of a scooter motor (334 and 371 Hz) beat 37 times a second and sound like an engine: filter them down.
+- Two offline renders of the same file differ by up to 1e-5: compare a new version against a repeat of the old one, not for equality.
+- Freesound without a login: `https://freesound.org/search/?q=...` and the `data-mp3` previews (`-lq` changed to `-hq`); the original files need a login. The Wikimedia API turned a scripted request away.
+
+The Omo X (`tools/omo.py`, key `omo`)
+- Rebuild: `python -P tools/omo.py`, `python -P tools/cat_motor.py omo`, `python -P tools/lengan.py pcx omo --up 0.01 --back 0.08 --hand 0.02 0.042 -0.04 --foot 0.01 -0.005 -0.03 --toe 12`, then delete `jk_coklat_omo.bin`, `jk_kulit_omo.bin` and `r_omo.glb`. Grips and levers come from `ola`. No row in `DUDUK` of `modif.js` (electric: no Knalpot row). Its floor board touches down 1.5 % past `maxLean` 0.72: do not raise it.
+- Fit the cameras of all photographs together first, then type points as pixels of the side photograph plus x: the first preview matched. The game's camera has no off-centre image point, so a camera fitted with one must be fitted again without it for the comparison picture (16 px off on a rear three-quarter view).
+- Body panels that overlap as separate parts leave dark seam lines: build hood, body and box walls as one folded skin (fewer triangles too).
+- A wide light bar needs `HEAD` with an x value (two spots); one spot in the middle hid the front plate.
+- `cat_motor.py` takes the bike before the flag (`cat_motor.py ola --bagian`); the other order prints nothing.
+
+The Forza 250 (`tools/forza.py`, key `forza`)
+- Rebuild: `python -P tools/forza.py` (`--potong`, `--miring`, `--daftar`), `python -P tools/cat_motor.py forza`, `python -P tools/lengan.py pcx forza --up 0.034 --hand 0.034 -0.004 0.052 --foot 0 0.020 -0.02 --toe 8`, then delete the three extra files. Mechanical parts come from `pcx`. Its paint rule selects by a region of the picture (`uv(...)`), so a change of colour in the script does not touch it. `helm` in `bonceng.js` is the value of `pcx`, not measured.
+- The whole job took an hour: 20 minutes for photographs, camera fit and measuring, a few minutes to write the builder, the rest waiting for browser runs. Fit the cameras of three or four photographs together, solve the corners of the panels from them, then write the whole body in one go.
+- The camera fit needs a sparse Jacobian (a dense solver ran four minutes without an end), and two known lengths across the bike (axle bolts, bar width), or widths come out 8 to 10 % too large.
+- Smoothing normals across faces that meet at less than 34 degrees (the wrapper round `lipat` in `forza.py`) takes most of the faceted look away without a triangle.
+- A rider on a bike with a donor's grips: `--hand` is how far the grips were moved, minus `--up`.
+- The numpy preview is brighter than the game: do not correct a colour by it. Bare pipe ends catch the sun as white spots: cover them with a dark sleeve and list it in `potong`.
+- Wikimedia Commons answered every scripted search with 429 that day; a press set of the maker (15 pictures, for the 300 with the same body) was enough.
+
+The XMAX 250 (`tools/xmax.py`, key `xmax`)
+- Rebuild: `python -P tools/xmax.py`, `python -P tools/cat_motor.py xmax`, `python -P tools/lengan.py skywave xmax --up 0.085 --back 0.03 --hand -0.04 0.027 -0.103 --foot -0.014 -0.048 0.03 --toe 11`, then delete the three extra files. Nothing comes from the NMax; grips, switches, cups and levers are those of `tools/srgt_donor.npz`. 36,910 triangles. The belly edge touches at 0.735 rad: `maxLean` is 0.72.
+- Look first for a turntable set on the maker's site (36 pictures round the bike): one fitted camera, every corner solved from two or three views, and the first build matched from all sides. Fix the image centre in the fit and cap the evaluations (80): 6 s instead of a timeout.
+- `xmax.py` wraps `lipat()` with `lembut=<degrees>`: folds below that angle are shaded as one curve, sharper ones stay creases (38 for most panels, 62 for a soft leg shield, 17 for a nose with a crest).
+- A script that imports `srgt.py` and sets its constants (`AD`, `AB`, `CAT`, `PELEK`, `SKALA`, `ZP`, `YP`) needs a `simpan()` of its own: `G.simpan()` writes `p_srgt`.
+- `helm` for `bonceng.js` without a browser: the smallest z among the top 24 cm of `rl_<key>.glb`.
+
+The R 1250 GS (`tools/gs.py`, key `gs`)
+- Rebuild: `python -P tools/gs.py` (`--potong`, `--miring`, `--daftar`), `python -P tools/cat_motor.py gs`, `python -P tools/lengan.py bros gs --up 0.027 --back 0.03 --hand 0.047 0.062 0.013 --foot 0.040 0.058 -0.187`, then delete the three extra files. 45,326 triangles, of which the donor grips and levers of the X-ADV take about 7,000; no difference in the time per picture was measured against `zx6r`. The pegs touch first, at 0.833 rad; the cylinders are clear.
+- `ukur()` in `modif.js` ignored everything above 1.12 m when it measured the tank: a taller tank needs `tinggi` in its `KOREKSI` row (`gs`: 1.15), or the tank bag sinks in.
+- `dive` in `BIKES` moves the rider over the tank; it is not the dive of the fork.
+- Large smooth panels (a tank) are a grid through rows of points (`bidang()` in `gs.py`); `lipat()` makes them look low-poly. Accent stripes on folded panels are faces of their own: patches laid on top cut through.
+- The shared cloudy wear tile ("umum") makes light satin metal look like raw zinc: keep light plates and tubes out of it.
+- Leave parts that can be turned or adjusted (bars, screen) out of the camera fit. For a photograph whose centre is off, set `elements[8]` and `[9]` of the game camera's projection for the comparison picture.
+- `cek_pilih.js`: `KeyC` opens the tabs and the arrows then change tabs; to change the bike use `tekan=ArrowRight,Enter` or `pad15,pad0`.
+- Running another bike's builder "for comparison" rewrites that bike's model (`srgt.py` wrote `p_srgt.glb`): `git checkout` the file afterwards.
+
+The Ninja R and Ninja RR (`tools/ninja.py`, keys `ninjar` and `ninjarr`)
+- One script builds both: frame, engine, expansion chamber, wheels and tank are shared, cowl or fairing, lamps, tail and livery are each bike's own. Rebuild: `python -P tools/ninja.py` (`--potong`, `--miring`, `--daftar`), `python -P tools/cat_motor.py ninjar`, `python -P tools/cat_motor.py ninjarr`, `python -P tools/lengan.py r3 ninjarr --up -0.005 --back 0.05 --hand 0.02 0.002 -0.047 --foot 0.015 -0.033 0.074`, `python -P tools/lengan.py r15 ninjar --up 0.085 --back 0.07 --hand 0.027 -0.004 -0.109 --foot 0.02 -0.093 0.061`, then delete the three extra files of both keys. First to touch: the foot peg of the R at 0.887 rad, the belly of the RR at 0.858.
+- Two-stroke rows: `tak: 2`, `pitch` 1.95, `rekam.pitch` 1.5, `cincin` 1.1 (the RX-King has 1.75, 1.35 and 1). Set without listening.
+- Only three small right-side pictures of the R were found: its front, rear and dials are inferred from the RR. A small web picture can be squeezed in width (the R's by 5.5 %): check that the tyres are round before measuring.
+- A front projection of a livery tears the stripes on the sides of a small cowl: use the side projection there. Tank and fairing share one side picture, so end each drawing at the panel's own edge or a band lands on the neighbour.
+- Silver parts with a metalness of 0.5 or less get the blotchy dirt patch and look galvanised: use 0.55.
+- `condong` in a row of `bonceng.js` puts the passenger's hands on the thighs when the rail is out of reach: leave it out on an upright bike with a grab rail.
+- `rak` on a bike with `dive`: the top box moves another 0.19 m back, so start about 0.2 m ahead of the tail lamp.
+- In first person look for daylight between the dial and the cowl (the R needed a dark floor there).
+
+The job as a whole
+- Six bikes by five agents took 38 to 73 minutes each. In every report the photographs, the camera fit and the builder together were 20 to 40 minutes and the rest was waiting for browser runs, with six agents sharing three browser places. The next job of this size: three bike agents at a time, or one queue for all pictures.
+- The count of running browsers must come from a `.ps1` file: the one-line PowerShell command of the brief broke on the quoting in Git Bash, and one agent started without counting.
+- Wikimedia Commons refused every scripted request that day (429, then 403). What worked instead: the maker's press set, a turntable set of 36 pictures, sales pages.
+- `cek_modif.js` keeps luggage and passenger from one page to the next within a browser session: pass `boks=tanpa&samping=tanpa&bonceng=tanpa`, or take the plain pictures first. Three agents lost a set of pictures to this.
+- Merging: `tools/gabung_daerah.py <name> .work/cek/<job>/base` placed all inserted lines; by hand went the list lines of `JENIS`, `cocok()`, `var BIKES` and every `DUDUK` exhaust row after the first (its anchor `};` is not unique). Afterwards check that every line of the agent's file that is not in the base is in the merged file: a few lines of Python find a dropped row at once.
+- The base folder of the merge must hold every shared file, also `bahasa.js`.
+
+The portrait screen of a phone (`#putar`)
+- It lies over everything, also over the first loading screen, and `main.js` builds its menus (`build()`) late in loading, just before steps that hold the page for seconds. So `muat.js` now sets the body classes `touch` and `nofs` at once, owns the click of that one button (`main.js` skips it when it sets `.fs` buttons), and writes the loading line and bar a second time into `#putar` (`pMsg`, `pBar`, shown while the body has `memuat`). A press sets `.sibuk` (a ring that turns by a CSS animation); a refused full screen or turn sets `.tolak`, which asks to turn the phone.
+- A tap that arrives while a building step holds the page is answered only when the step ends: nothing but compositor animations (the bar, the ring once it is there) moves meanwhile.
+- A phone in a test: a Playwright context with `has_touch`, `is_mobile` and an Android user agent at 390 x 780 (`.work/tmp/putar/uji.py`, not in git). Headless Brave grants full screen and refuses `screen.orientation.lock`; replace `ScreenOrientation.prototype.lock` in an init script to see the state in between.
 
 ## 9. Keeping this guide
 

@@ -37,6 +37,7 @@ import { perangkat, terpasang, LANGKAH, bisa, pasang, saatUbah } from './pasang.
 import { Buku } from './buku.js';
 import { Pilih } from './pilih.js';
 import { jenis } from './siluet.js';
+import { LISTRIK } from './siluet.js';
 import { WARNA, LAPIS, utuh, cocok, makeMods, tanpaKnalpot, kataCat, bacaCat } from './modif.js';
 import { Waktu, pijar } from './waktu.js';
 import { DW, DH, drawWorld, pick, TITIK } from './dunia.js';
@@ -55,7 +56,7 @@ export const BIKES = {
   pulsar: { name: 'Pulsar 135', note: 'Tenaga cukup buat tanjakan', dive: 0.6, top: 35, acc: 5.6, flick: 4.1, maxLean: 0.84, gears: 5, l: 2.0, tail: [0.98, -0.9], pitch: 1.14, calm: 0.7, tone: 0.8, body: 1, thin: 75, vol: 0.85 },
   cb: { name: 'CB300R', note: 'Neo retro satu silinder', dive: 1.6, top: 38, acc: 6.6, flick: 4.7, maxLean: 0.9, gears: 6, l: 1.96, tail: [0.9, -0.76], pitch: 0.94, calm: 0, tone: 1.05, body: 5 },
   mt: { name: 'MT-15', note: 'Bodi MT-07', dive: 1.6, top: 39, acc: 7.0, flick: 4.8, maxLean: 0.91, gears: 6, l: 1.98, tail: [0.92, -0.86], pitch: 1.1, calm: 0.55, tone: 0.9, body: 1.5, thin: 65, vol: 0.9 },
-  naked: { name: 'Neo Retro 900', note: 'Tiga silinder, lampu bulat', dive: 1.6, top: 38, acc: 6.4, flick: 4.5, maxLean: 0.9, gears: 6, l: 2.0, tail: [0.84, -0.74], pitch: 0.84, calm: 0, tone: 1.2, body: 6, vol: 1.05 },
+  naked: { name: 'Neo Retro 900', note: 'Tiga silinder 900 cc, lampu bulat', dive: 1.6, top: 52, acc: 9.2, flick: 4.5, maxLean: 0.9, gears: 6, l: 2.0, tail: [0.84, -0.74], pitch: 0.84, calm: 0, tone: 1.2, body: 6, vol: 1.05 },
   rxk: { name: 'RX-King', note: 'Dua tak, enteng', tak: 2, top: 38, acc: 6.8, flick: 4.6, maxLean: 0.8, gears: 5, l: 1.97, tail: [0.68, -0.93], pitch: 1.75, calm: 0.3, tone: 1.05, body: -2, thin: 110, vol: 0.76, cincin: 1, rekam: { pitch: 1.35, calm: 0, tone: 1.7, body: 0, thin: 40, vol: 0.62 } },
   r15: { name: 'R15', note: 'Sport 155 cc', dive: 1.6, top: 41, acc: 7.0, flick: 4.5, maxLean: 0.93, gears: 6, l: 1.99, tail: [0.87, -0.76], pitch: 1.12, calm: 0.55, tone: 0.92, body: 1.5, thin: 65, vol: 0.9 },
   r3: { name: 'YZF-R3', note: 'Rebah paling dalam', dive: 1.6, top: 46, acc: 7.8, flick: 4.3, maxLean: 0.93, gears: 6, l: 2.05, tail: [0.9, -0.88], pitch: 1.02, calm: 0.15, tone: 1.05, body: 3.5 },
@@ -76,6 +77,12 @@ export const BIKES = {
   srgt: { name: 'SR GT 200', note: 'Skuter petualang 174 cc, tegak dan lincah', top: 34.5, acc: 5.4, flick: 4.4, maxLean: 0.75, cvt: true, l: 1.92, tail: [0.8, -0.855], tunduk: 0.13, pitch: 1.13, calm: 0.8, tone: 0.74, body: 0.5, thin: 78, vol: 0.82 },
   zx6r: { name: 'ZX-6R', note: 'Sport 636 cc empat silinder, paling kencang', dive: 1.6, top: 56, acc: 9.4, flick: 4.5, maxLean: 0.93, gears: 6, l: 2.03, tail: [0.965, -0.885], rak: -0.76, tunduk: 0.17, pitch: 1.6, calm: 0.9, tone: 1.25, body: 1, thin: 60, vol: 0.98 },
   mio: { name: 'Mio Sporty', note: 'Skuter matik 115 cc sejuta umat', top: 26.4, acc: 4.3, flick: 5.3, maxLean: 0.74, cvt: true, l: 1.82, tail: [0.715, -0.84], rak: -0.72, tunduk: 0.12, pitch: 1.36, calm: 0.9, tone: 0.78, body: -1.5, thin: 105, vol: 0.74 },
+  omo: { name: 'Omo X', note: 'Skuter listrik besar, bodi futuristik', top: 31.4, acc: 6.0, flick: 4.6, maxLean: 0.72, cvt: true, l: 2.07, tail: [0.71, -0.965], rak: -0.86, tunduk: 0.05, pitch: 1.6, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
+  forza: { name: 'Forza 250', note: 'Skuter maxi 250 cc, kaca depan elektrik', top: 37.5, acc: 5.5, flick: 3.9, maxLean: 0.75, cvt: true, l: 2.14, tail: [0.8, -0.93], rak: -0.8, tunduk: 0.12, pitch: 1.0, calm: 0.88, tone: 0.72, body: 1.5, thin: 65, vol: 0.84 },
+  xmax: { name: 'XMAX 250', note: 'Skuter maxi 250 cc, garpu model motor sport', top: 37, acc: 5.7, flick: 4.0, maxLean: 0.72, cvt: true, l: 2.18, tail: [0.845, -0.97], tunduk: 0.12, pitch: 1.02, calm: 0.82, tone: 0.74, body: 1.5, thin: 66, vol: 0.84 },
+  gs: { name: 'R 1250 GS', note: 'Petualang 1.254 cc, mesin boxer dua silinder', top: 50, acc: 8.4, flick: 3.8, maxLean: 0.8, gears: 6, l: 2.24, tail: [0.955, -1.09], rak: -1.03, jok: [1.015, -0.58, -0.88, 0], tunduk: 0.1, pitch: 0.84, calm: 0.45, tone: 0.78, body: 4.5, thin: 55, vol: 0.96 },
+  ninjar: { name: 'Ninja R', note: 'Dua tak 150 cc, setengah fairing', tak: 2, top: 43, acc: 7.5, flick: 4.7, maxLean: 0.86, gears: 6, l: 1.96, tail: [0.87, -0.955], rak: -0.8, tunduk: 0.16, pitch: 1.95, calm: 0.3, tone: 1.1, body: -2, thin: 110, vol: 0.76, cincin: 1.1, rekam: { pitch: 1.5, calm: 0, tone: 1.7, body: 0, thin: 45, vol: 0.62 } },
+  ninjarr: { name: 'Ninja RR', note: 'Dua tak 150 cc, fairing penuh', tak: 2, dive: 1.6, top: 44.5, acc: 7.6, flick: 4.5, maxLean: 0.84, gears: 6, l: 1.93, tail: [0.89, -0.91], rak: -0.7, tunduk: 0.12, pitch: 1.95, calm: 0.3, tone: 1.1, body: -2, thin: 110, vol: 0.76, cincin: 1.1, rekam: { pitch: 1.5, calm: 0, tone: 1.7, body: 0, thin: 45, vol: 0.62 } },
 };
 // jok: [height, front edge, rear edge (z), tilt] of the place for a soft bag where the seat cannot be measured (a long seat with the rider on its front half, a spare wheel behind the pillion seat): the bag is made smaller until it fits.
 // rakBoks: [height, z] of a top box on a chrome carrier of its own behind the seat. What a bike cannot carry at all is in cocok() of modif.js.
@@ -92,6 +99,12 @@ Object.assign(HEAD, { xadv: [0.14, 0.925] });
 Object.assign(HEAD, { srgt: [0.14, 0.82] });
 Object.assign(HEAD, { zx6r: [0.088, 0.766] });
 Object.assign(HEAD, { mio: [0, 0.968] });
+Object.assign(HEAD, { omo: [0.12, 0.655] });
+Object.assign(HEAD, { forza: [0.1, 0.735] });
+Object.assign(HEAD, { xmax: [0.12, 0.835] });
+Object.assign(HEAD, { gs: [0.058, 1.058] });
+Object.assign(HEAD, { ninjar: [0, 0.85] });
+Object.assign(HEAD, { ninjarr: [0.05, 0.8] });
 Object.assign(HEAD, { pcx: [0.13, 0.72], skywave: [0.14, 0.7], ybr: [0, 0.85], bros: [0, 0.95], siam: [0, 0.69], kurir: [0, 0.595], mxking: [0, 1.0] });
 const KEY = 'jalan-gunung', store = { all() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, get(k, d) { return this.all()[k] ?? d; }, set(k, v) { try { localStorage.setItem(KEY, JSON.stringify({ ...this.all(), [k]: v })); } catch { /* private mode */ } } };
 const opt = { blur: !!store.get('blur', !matchMedia('(pointer: coarse)').matches) /* motion blur: on unless chosen otherwise; off on a phone, where its extra reads of the picture cost most */, bike: store.get('bike', 'r3'), sky: store.get('sky', 'jalan'), cars: store.get('cars', 26), helm: store.get('helm', 'putih'), jaket: store.get('jaket', 'pelindung'), boks: store.get('boks', 'tanpa'), rebah: store.get('rebah', 'standar'), steer: store.get('steer', true) !== false, gyro: store.get('gyro', false) === true, pad: store.get('pad', 'a') === 'b' ? 'b' : 'a', mute: store.get('mute', false), grafik: store.get('grafik', null) }; if (!BIKES[opt.bike]) opt.bike = 'r3'; const found = new Set(store.get('found', [])); for (const p of PLACES) if (p.old && found.has(p.old)) { found.delete(p.old); found.add(p.id); } for (const id of found) if (!PLACES.some((p) => p.id === id)) found.delete(id); /* a place that was taken out of the game no longer counts */ // petrol stations were once named after their road sample, which moves when a region before them gets a longer road
@@ -711,7 +724,7 @@ let pilih = null; const bagasiUI = []; function build() {
   // full screen; on a phone the screen is also held in landscape, which browsers only allow while the page is full screen (not on an iPhone: there the player has to turn it)
   const root = document.documentElement, fsReq = root.requestFullscreen || root.webkitRequestFullscreen, fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement), fsShow = () => { document.body.classList.toggle('fson', fsOn()); /* the icon of the .fs buttons turns inward */ for (const b of document.querySelectorAll('.fsT')) tulis(b, fsOn() ? 'Keluar layar penuh' : 'Layar penuh'); };
   const layar = async () => { try { if (fsOn()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { await fsReq.call(root, { navigationUI: 'hide' }); if (touch.on) await screen.orientation?.lock?.('landscape'); } } catch { /* refused by the browser */ } };
-  if (!fsReq) document.body.classList.add('nofs'); for (const b of document.querySelectorAll('.fs')) b.onclick = layar; addEventListener('fullscreenchange', fsShow); addEventListener('webkitfullscreenchange', fsShow);
+  if (!fsReq) document.body.classList.add('nofs'); for (const b of document.querySelectorAll('.fs')) if (!b.closest('#putar')) b.onclick = layar; /* the button of the portrait screen belongs to muat.js, which is there earlier */ addEventListener('fullscreenchange', fsShow); addEventListener('webkitfullscreenchange', fsShow);
   matchMedia('(orientation:portrait)').addEventListener('change', (e) => { if (e.matches && touch.on && G.state === 'play') openMap(); }); // turned upright while riding: the map screen pauses the ride
 }
 // ---------- online mode ---------- (net.js: connection and rules, teman.js: the other riders)
@@ -746,6 +759,9 @@ function jamTeks() { const m = Math.floor(waktu.jam * 60); return String(Math.fl
 function setJam(h) { if (waktu.mode !== 'jalan') { opt.sky = 'jalan'; store.set('sky', 'jalan'); for (const q of $('sky').children) q.setAttribute('aria-pressed', q.value === 'jalan'); waktu.pilih('jalan', 0); } waktu.set(h); waktu.catat(); jamUI(); return jamTeks(); }
 $('jamM').onclick = () => setJam(waktu.jam - 1); $('jamP').onclick = () => setJam(waktu.jam + 1); /* a gamepad and the arrow keys reach buttons only, not the slider */ $('jamSet').oninput = (e) => setJam(+e.target.value); $('jamSet').onchange = (e) => e.target.blur(); /* or the keys of the game would stay with the slider */
 const foto = new Foto({ P, G, camera, canvas: renderer.domElement, eye, groundAt, show, toast, draw, race, busy: () => busy, jam: (d) => setJam(waktu.jam + d), kaki: () => parkir.on });
+for (const k of LISTRIK) if (BIKES[k]) BIKES[k].listrik = true; // the sound: electric motor in place of the engine (sound.js); siul: factor on its whistle
+Object.assign(BIKES.siam, { siul: 1.14 });
+Object.assign(BIKES.kurir, { siul: 0.93 });
 let last = 0, slow = 0, frames = 0, acc = 0; function loop(t) {
   requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw || 0.016, 0.001, 0.05); last = t; if (G.manual) return; const play = G.state === 'play'; if (play) { let q = dt; while (q > 1e-6) { const h = Math.min(q, 1 / 90); step(h); q -= h; } hud(); } else { input(); if (diMenu()) traffic.update(dt, G.mid ? P : { near: false }); }
   if (net.want || net.mode !== 'off') online(play); if (kabar && play) { toast(...kabar); kabar = null; } if (G.state === 'map' && (teman.on || petaT) && t > petaT) { petaT = teman.on ? t + 1000 : 0; bigMap(); }
