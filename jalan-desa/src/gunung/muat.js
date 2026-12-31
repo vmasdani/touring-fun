@@ -1,7 +1,7 @@
 // What the player sees while something is loaded or built: the bar and the line of the first loading screen (#load), and the steps on the dark screen of a jump and in the tunnel (#fade, #lorong).
 // Building holds the page, so everything that must keep moving meanwhile is moved by the compositor: the bar is a transition of transform, the road marks and the lamps are CSS animations (index.html).
 // index.html starts this file, and this file starts main.js: it is there early and also reports the files of the program.
-import { tulis } from './bahasa.js';
+import { tulis, koma } from './bahasa.js';
 const $ = (id) => document.getElementById(id);
 // one picture of the browser, so that a text just written is seen before a long step. Not in a page nobody looks at: there are no pictures there
 export const bingkai = () => document.hidden ? Promise.resolve() : new Promise((r) => { const a = setTimeout(r, 500); requestAnimationFrame(() => { clearTimeout(a); setTimeout(r); }); });
@@ -46,9 +46,14 @@ export async function tunggu(k, berapa) {
   const [teks, w] = LANGKAH[k], a = performance.now(); if (kini) tutup(); kini = { w: 0, t: a };
   for (;;) { const [j, n] = berapa(); kabar([teks, j, n]); geser(siap + (w * j) / n, (w / n) * 0.9, 1.5); if (j >= n || performance.now() - a > 60000) break; await new Promise((r) => setTimeout(r, 50)); } siap += w; kini = null;
 }
+// Megabytes that came over the network, on a line of their own below the step (lUnduh, pUnduh): a first visit fetches about KIRA MB and the player should see that it moves. transferSize is 0 for a file out of the browser's store, so a later visit shows no such line.
+// KIRA: what a first visit fetched until the menu, measured on the live site (tools/cek_unduh.py). Out of date it only makes "sekitar" less true; past it the line names no total.
+const KIRA = 56; let unduh = 0, unduhT = -1e9;
+function terunduh(b) { unduh += b; const mb = unduh / 1048576, saat = performance.now(); if (usai || window.__err || mb < 0.5 || saat - unduhT < 200) return; unduhT = saat; const a = () => koma(mb.toFixed(1)); for (const e of ['lUnduh', 'pUnduh']) tulis($(e), mb < KIRA * 0.98 ? ['Mengunduh {0} dari sekitar {1} MB', a, KIRA] : ['Mengunduh {0} MB', a]); }
 export function selesai() { if (kini) siap += kini.w; kini = null; geser(total, 0, 0.2); usai = true; pantau?.disconnect(); document.body.classList.remove('memuat'); }
 let pantau = null; try {
-  pantau = new PerformanceObserver((q) => { for (const { name } of q.getEntries()) {
+  pantau = new PerformanceObserver((q) => { for (const { name, transferSize } of q.getEntries()) {
+    if (transferSize) terunduh(transferSize);
     if (/\.js($|\?)/.test(name) && !mulai) { program++; pr = PROGRAM * (1 - Math.exp(-program / 35)); berkas(); continue; }
     const k = Object.keys(BERKAS).find((k) => BERKAS[k][3]?.test(name)); if (!k) continue; if (!mulai) { mulai = true; pr = PROGRAM + HITUNG; } satu(k);
   } }); pantau.observe({ type: 'resource', buffered: true });
