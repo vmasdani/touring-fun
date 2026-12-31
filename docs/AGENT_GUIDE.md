@@ -154,7 +154,7 @@ One entry of `DEFS` in `sites.js`. Fields marked * are needed for a road region.
 5. Tables keyed by region id: `rias.js` (`REGION` and `stop`; without a `REGION` entry `rias()` returns early), `toko.js` (`LOCAL`), `suasana.js` (`WOODS`, `BUSY`), the ship name in `harbour.js`. Search for `'bromo'` to find others.
 6. `main.js`: colours of the area map (`siteMap`), sea side of the minimap. `index.html`: the areas are chosen in two steps: the island group (`#pulau`, the list `PULAU` in `main.js`: Sumatera; Jawa, Bali, Lombok) and then the area (`#isle`, six columns, only the buttons of the group on show). A region belongs to the group named by `pulau` in its entry (`pulau: 'sumatera'`; without it Jawa, Bali, Lombok). The row of groups and three rows of areas are all that fits at 1280 x 720, so a group holds 18 areas at most; a third group is one more entry in `PULAU`. Do not make the world map narrower than `338px`: the rows with two buttons then wrap and the column grows instead of shrinking. With a gamepad the areas are a grid (left and right in order, up and down by row, up from the first row to the groups, down from the last row or A into the places); test it with `tools/cek_peta.js` (chapter 6). Measure the lowest button of the map screen at 1280 x 720 afterwards (it must end above the panel's lower edge, 680). A long name gets `short` in its entry for the button.
 7. New landmark kinds go into `LANDMARKS` in `landmarks.js`. A `marks` kind without an entry there stops the game from loading. Larger sets can live in a file of their own, as `paiton.js`, `tapal.js` and `banten.js` do.
-8. Texts: `README.md` and `DEVELOPER_NOTES.md` name the regions and their number; the table `AREAS` in `server/stats_page.js` names them for the statistics page. The travel book counts the new places, links and the region by itself. Its left page holds one rule per area: 24 areas fit without scrolling on a screen 700 px high with `--r:23px` (`fit` in `tools/cek_buku.js`), with no room to spare: a 25th needs another change (a second column, or a lower cover).
+8. Texts: `README.md` and `DEVELOPER_NOTES.md` name the regions and their number; the table `AREAS` in `server/stats_page.js` names them for the statistics page. The travel book counts the new places, links and the region by itself. Its left page holds one rule per area: 25 areas fit without scrolling on a screen 700 px high with `--r:23px` and the lower cover for low windows (`fit` in `tools/cek_buku.js`), with about 7 px to spare: a 26th needs a second column.
 9. Run the checklist above, then jump to every place and ride every link in both directions: `python tools/shot.py --port 8101 --path "/?daerah=<id>&tautan=<id>-<neighbour>" --js @tools/cek_daerah.js --load 90` reports `ok` or what went wrong for each.
 10. Test the lanes and ride the loop: `--path "/?d=<id>" --js @tools/cek_halang.js` must report `"hits": 0` (nothing solid in a lane at road height), and `--path "/?d=<id>" --js @tools/cek_putaran.js`, then again with `&balik=1`, must come back with empty `air`, `down` and `still` (one lap with auto steer each way, about two minutes each). Numbers from the offline road check do not show a pier or rail in the road.
 
@@ -1079,6 +1079,92 @@ Found by the agents
 - A maker's news site for the press can have "image download" pages with large studio pictures of one bike from many sides: look there first (`wing`). Test a data-sheet width before using it in the camera fit (the width over the mirrors was wrong by 13 cm and bent the whole fit).
 - Small parts on a slanted panel are placed from the panel's plane, or they sink in. A bike with a tall backrest needs `jok` in its row, or the soft bag sits on top of the backrest.
 - Wait for `SELESAI` of a picture run before stopping the server.
+
+### Found while making the stone walls solid and in the night job of 2027-01-01
+
+The stone wall below a cut slope
+- The grey-brown wall beside the road in the hills (`buildSides()` in `world.js`, `sides()` in `site.js`: a box 0.6 m thick with its middle 1.45 m outside the shoulder) was drawn without any collision: only `BAR` barriers, the median, tunnels, circuit walls, trunks and `solids` stop the bike. Both builders now mark it in `TEMBOK[side][sample]` (exported by `world.js`, sized like `BAR`), and `collide()` in `main.js` holds the bike 0.82 m outside the shoulder: a slide below 6.5 m/s sideways, a crash (`Kena tembok`) above. A region fills its part of the table when it is built.
+- Anything drawn along the road by sample (`P.at(pos(s, side * ...))`) is not solid by itself. `cek_halang.js` looks for things in the lanes, not for things beside them that should stop the bike: ride into a new wall or rail with a probe like `tools/cek_tembok.js`.
+- In that probe the slow run sometimes never reaches the wall on the main map (auto steer turns the bike back): a `max` far below 0.8 means "not reached", not "passed". The chase camera has no collision: a bike that stands against a wall in a tight bend is seen from behind the wall.
+
+The same hour and weather for all online riders (`serempak.js`, `cuaca.js`)
+- `serempak.js` holds the shared time (`kini()`, set once from the `now` in the server's `ok`) and `undi(...)`, a random number that is the same on every device for the same arguments. Anything all riders must agree on is a pure function of `kini()` and `undi()`, never of `Math.random()`, the frame time or a counter that runs per device.
+- `waktu.daring()` is called every frame from `draw()` with `net.mode === 'on'`, so a probe cannot force the shared clock on: test with a local Worker or a stand-in socket. The pure part is checked without a browser: `node tools/cek_serempak.mjs`.
+- `pilih()` of `waktu.js` is async: called on going offline it shows one wrong picture; `pakai()` is its synchronous part. `tools/offline/hook.mjs` cannot load `waktu.js`: stub its imports in a hook of your own.
+- `server/test.mjs` fails now and then in its last three checks (quota, page close) while the machine is busy, also on the old Worker. Longer waits do not calm it (`IDLE_SEC` 2 puts the riders offline). Run it on a quiet machine before a deploy.
+
+Places added to a finished region (Lawu dan Magetan)
+- A village without a `towns` circle: houses through `q.P.at().house()` in the region's file plus `gapura()`; road, zones and barriers stay as they are, and the road check stays identical.
+- More pines in a finished region: give `pinus()` a copy of `C` with its own `r`, `veg` and `batang`, or the older plants move.
+- A second lake about 90 m from the road centre does not change the road; `lawu.js` reads `st.lakes[0]` and `[1]` by position. A mark placed with n, e, s, w takes its height from the road. `q.lamps` with a lamp at a = 0 puts the pole between camera and rider after a map jump.
+- Overpass and Nominatim answer 406 to the client names "Mozilla/5.0" and "curl/8.0"; a neutral name such as "map-lookup/1.0" works.
+- `cek_peta.js` on a local copy: `lowest` 713 against `panel` 680 is old (the three-line label "Online tidak tersedia di versi lokal" pushes the buttons down). Its walk into the Sumatra group is out of step with the menu since the commit before this job (`toGroup` lands on "Buku perjalanan", all Sumatra areas in `missed`, the same on an unchanged copy): do not read that as a fault of a new area; walk the group with a stand-in pad of your own until the probe is repaired.
+
+Bikes from photographs: Versa-X 250, V-Storm 250 and the Indonesian electric ones
+- The best source is a maker's, dealer's or review site's 360-degree turntable set (8 to 72 frames from one camera, often on the maker's own CDN behind the product page): one camera fit serves all frames and corners triangulate to 1 to 3 pixels. A numpy preview from those fitted cameras settles the shape before any browser run. Marketplace listings and the maker's pages give studio photographs. Wikimedia Commons refuses automated requests.
+- Without a turntable: fit all photo cameras together on shared corners (scipy `least_squares` with `jac_sparsity`, about a minute; the dense fit did not finish). Corners come out good to about 1 cm. A mirror height judged from one photograph was 3 cm off; three views agreed.
+- Cameras fitted to photographs from behind stay inconsistent until a few known widths are given as constraints. For a large side panel, fit one quadratic surface through the measured widths first: differences of a few millimetres look like dents.
+- In a side photograph taken slightly from the front, the outline of seat, battery box and rear cover belongs to the far side: solve those pixels with -x, or they come out several centimetres too high or too far forward.
+- `kulit()` closes both ends. A lamp bowl must be one skin that runs over the rim and down inside; a dial inside a ring made with it is hidden until the closing face is taken away (`buka()` in `versys.py`).
+- A point typed as a pixel of the side photograph plus a guessed x (`f(u, v, x)`) is wrong where the surface leans: check it in the front photograph. Dark filler boxes (`rongga`) poke through folded panels: look in the preview. A raised pattern on a folded panel takes its height from a ray onto the built triangles.
+- With `"gambar": 2` in `tools/cat/<key>.json` the paint's colour must be in the material (`CAT`) and the picture may hold only the wear around `DASAR`. With the paint in the picture, a chosen colour comes out wrong: try "kuning" early.
+- A stepped seat with a carrier needs `jok` in the `BIKES` row, or the soft bag floats about 5 cm above the seat. A bike with its own screen or hand guards gets `k !== '<key>'` in `cocok()` of `modif.js` for `kaca` or `guard`.
+- In `licin()` an edge on the rim of a skin must not be listed in `tekuk` (error "is no inner edge"). `srgt.balok` gives NaN corners when a stretch runs exactly along x, and the only sign is a numpy "invalid value in divide" warning: use `kotak` or `pipa` there.
+- In `lipat` the point `dalam` must lie behind the visible side, or a hollow turns inside out. `lipat()` stops with "two faces run the same way along an edge" when a third face shares an edge (a leftover filler triangle). A thin part laid on a slanted panel vanishes when the corner order turns the panel inward: flip the offset.
+- The donor file `srgt_donor.npz` has separate bar-end pieces. When the grips move inward and the bike gets its own end caps, drop the parts that reach past the grip end and are under 5 cm wide, or they float beyond the caps.
+- Thin faces laid on a bent panel (`tempel` in `tx3000.py`) need 5 to 10 mm depth, or they sink in partly. Donor levers can have inner ends that run through the instrument: drop their faces with |x| < 0.15.
+- The numpy preview clips white paint: judge white only in the game. Grey paint looks blue under the game's sky unless its colour is almost neutral.
+- Studio-photograph colours look too dark in the game (a grey went from 0.10 to 0.17 linear before it stood apart from black plastic). Chromed springs mirror the sky and look silver: black springs need a dark, rough finish of their own.
+- Fold lines drawn in the paint's own colour stay that colour when the player picks another: use a neutral dark. The lower edge of a `KACA_ASLI` pane must lie a few millimetres inside the bodywork, or a light slit shows in first person.
+- `--miring` and `--daftar` rewrite the model in some builders (`tx3000.py`): run `cat_motor.py` after them.
+- Check `tunduk` in the tucked view too: a dial that shows upright can be cut off when the rider tucks. Check the English `note` at 740x360: the 40-character limit of the Indonesian text does not protect the translation.
+- Run `--miring` again after moving a stand: it can become the first part to touch, and `maxLean` must follow.
+- For a maxi scooter `xmax.py` is a closer template than `omo.py`.
+- Python edits of `main.js` and `modif.js` need `encoding='utf-8'` and `newline=''`; without the encoding the script stops and the only sign is that the pictures do not change.
+- `toDataURL` pictures come back smaller than the window (978x786 for 1354x1088): resize before comparing with a photograph.
+- Two bikes must not share a note: the note is the key of its English text in `bahasa.js`, and the second entry replaces the first.
+- Choose the rider's source for `lengan.py` by the height and width of the soles, not only by the grips. `kurir` is the source for a flat floor at about 0.36 to 0.38 m.
+- `cek_modif.js`: a `mata` picture taken as the first of a bike or right after another view is not settled (camera too low, the dial can drop out). Judge first person with `pandang=mata` alone or with the second of `pandang=mata,mata`, or `tunduk` comes out wrong. `helm` of `bonceng.js` moves exactly with `--back` of `lengan.py`. Luggage keys: boks = hitam, perak, merah, ekor, tur, dry; samping = hitam, perak, merah, kain. An unknown boks key stops the probe with "undefined is not iterable" in `fitBox`.
+- `cek_modif.js` more: luggage and passenger stay stored between the jobs of one browser session, so put a job with `boks=tanpa&samping=tanpa&bonceng=tanpa` before comparison pictures; `condong` takes `maks` or a number (`-maks` becomes NaN: use `-0.7` for the other side); boxes with `pandang=belakang2` show the handlebar: use `belakang` or `serong2`.
+- Sloping foot boards: move the copied feet back with `--foot`. A soft bag's `jok` height lies a little below the seat top (0.80 for a seat at 0.806).
+- `hapus_merek.py kisi` wants the picture's name with its extension (`p_<key>.jpg`). Python needs `PYTHONUTF8=1` on this machine, or it stops with cp1252 errors.
+- Do not rebuild a model while a browser round runs: the pictures mix two versions. Several agents run scripts with the same name: read the full command line before stopping a process by its id. A script that sleeps 45 s between counts of the browsers never gets a place when seven agents work: poll every 8 s.
+- `cek_pilih.js`: start with `motor=<the bike before the new one in its list>`; one step right then lands on the new bike.
+- A slow headless start stores the setting "Ultra ringan" (stripped picture, 14 vehicles): add `&hemat=dasar` to the probe's path. At `kilometernol` the paving hides the bottom of the tyres: judge a bike's stance at `kelok`.
+- With six agents at work a free browser place took up to 25 minutes. Put all views of a round into one browser session and start it in the background.
+- Leaving out triangles that cannot be seen from outside saves only about 700 on these mostly open models: not worth it.
+- Rebuild, the same four steps for each (`<key>` = `versys`, `vstrom`, `gesits`, `raya`, `foxr`, `fox350`, `fox500`, `volta`, `alva`, `cervo`, `tx3000`; `raya`, `volta` and `cervo` leave nothing to delete): `python -P tools/<key>.py`, `python -P tools/cat_motor.py <key>`, `python -P tools/hapus_merek.py`, then `lengan.py` and delete `jk_coklat_<key>.bin`, `jk_kulit_<key>.bin`, `r_<key>.glb`:
+  - `python -P tools/lengan.py cb150x versys --up .033 --back -.060 --hand .004 .016 .022 --foot .020 -.030 .020`
+  - `python -P tools/lengan.py cb150x vstrom --hand 0.015 -0.019 0.008 --foot 0 0.012 -0.003`
+  - `python -P tools/lengan.py kurir foxr --up -0.02 --back 0.06 --hand 0 0.035 -0.111 --foot 0.012 0.041 0`
+  - `python -P tools/lengan.py xmax fox500 --up 0.041 --back -0.02 --hand 0 -0.004 -0.016 --foot -0.03 -0.001 -0.06 --toe 6`
+  - `python -P tools/lengan.py omo alva --up 0.028 --back -0.05 --hand -0.02 -0.018 -0.035 --foot 0.01 0.010 -0.09 --toe 4`
+  - `python -P tools/lengan.py siam gesits --up .075 --back .02 --hand .012 -.061 0 --foot .02 -.040 .04 --toe 12`
+  - `python -P tools/lengan.py kurir raya --up -0.005 --back 0 --hand -0.015 0.040 -0.134 --foot 0.018 -0.012 -0.03`
+  - `python -P tools/lengan.py pcx cervo --up -0.005 --back 0.055 --hand 0.0 0.032 0.018 --foot 0.02 0.017 -0.08`
+  - `python -P tools/lengan.py kurir volta --up 0.010 --back 0.11 --hand -0.032 0.008 0.034 --foot 0.02 0.022 0.05 --toe 14`
+  - `python -P tools/lengan.py xmax tx3000 --up 0.038 --hand 0 0.010 -0.042 --foot -0.080 -0.040 -0.09 --toe 7`
+  - `python -P tools/lengan.py omo fox350 --up 0.052 --back 0.0 --hand 0.005 -0.044 0.026 --foot 0.012 -0.008 0.0 --toe 4`
+
+The same traffic for all riders (`jadwal.js`)
+- Traffic is a timetable: a slot's type, colour and driver come from `undi()`, its place from the shared clock. Notes, chapter 8. Change the driving rules of `traffic.js` and the lap tables change with them (`laju()` serves both), but a slot must never get a pace the live rules cannot keep: where cars cannot pass trucks, the table must not let them either, or half the vehicles lag behind their slots.
+- Check without a browser: `node --import ./tools/offline/hook.mjs tools/offline/lalin.mjs "d=toba&s=900&menit=3&kasus=bareng"` (10 s; `dalam10` is the share of vehicle-seconds in which the two copies of a slot are within 10 m). One run says little: of eight start times (`&mulai=<seconds>`) seven gave 93 to 100 % side by side and one 54 to 66 %. Use `menit=4` for the case `pelan`, or `pulih` stays `null`.
+- A lap time counted from 1970 must be rounded (2 s here), or tiny differences between browsers add up. On hairpins 640 m of road can be 230 m through the air: vehicles that enter at the window's edge are seen. In node, `terr()` needs `T.prepare(st)` before a sight test.
+- A model run of queues and passes shared by all devices (`acuan.js`, kept in the branch `lalin`, not merged) was tried: no better side by side, more queues, and 200 to 330 ms when an area loads.
+- Two real pages online against a local Worker (`npx cf dev -- --port 8787 --var DEV:1` in `server/`, pages with `?mp=ws://localhost:8787/touring-fun-mp/ws&hemat=dasar`, both in one headless browser with `--disable-renderer-backgrounding`): at 30 and 60 pictures a second the copies of a vehicle were 0.1 to 0.5 m apart. A page that gets too few pictures (two large pages on this laptop) falls 20 to 80 m behind with all its vehicles, because the step of the game is capped: measure the frame rate of both pages before reading the distances. `net.riders` is a Map (`size`, not `length`).
+- `banyak.py` measures the first place of a newly built area while it still settles (Medan's mosque read 104 and 128 ms, then 16.6): measure a place twice, or not as the first of its area.
+- In a cost probe never hand vehicles of an old `Traffic` class to the running game: they have no slot, and it throws "reading 'g'".
+- `cek_putaran.js` waits only 7 s for the area. Check that `rode` is about the length of the lap; if not ("rode 347850, 0.3 min"), call `g.put(s0, false)` after the teleport or run with `&balik=1`.
+
+Medan, the 25th area
+- `site.gerak` callbacks get (dt, the camera's POSITION), not the camera: `cam.position.y` stops the whole drawing with one page error, and every picture stays the same.
+- A new landmark kind needs a row in `JAUH` of `pandang.js`, or shops and street trees stand in front of it.
+- `lihat` on a pad: print the ground along the line first. At d = 32 behind a pad of r 14 the bike rolled away at 29 km/h.
+- `pandang()` cuts a straight-edged hole in the forest: shift e and n with noise before calling it, and keep it short where the land drops.
+- The radius of a `towns` circle sets where the welcome gate stands: check that its edge does not fall on a sight.
+- `cek_daerah.js` reports a wrong height (y74) for the first place of a run, in every area.
+- The travel book's list of areas has about 7 px to spare at 700 px with 25 areas (`index.html` has a lower cover for low windows): a 26th area needs a second column.
+- In Git Bash an argument like `--path "/?x=1"` is rewritten to a Windows path: set `MSYS_NO_PATHCONV=1`.
 
 ## 9. Keeping this guide
 

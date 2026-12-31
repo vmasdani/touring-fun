@@ -6,7 +6,7 @@ import { VegList, vegU } from '../veg.js';
 import { Props } from '../props.js';
 import { rng, noise, smooth, lerp } from '../road.js';
 import { SITES, SGRID, SH, DS, X, Z, Y, H, K, W, BAR, ZN, VIL, WLIM, PLACES, pos, head, elev, halfW, grade, terr, groundAt, locate, wrap, placeAt, SPURS, TUN, TLEN, SHW, spurAt, spurTop, spurRoof, placeName, parentOf, lantai, punggung, tujuan } from './terrain.js';
-import { trunks, solids, tkey, roadMat, groundMat, tone, sandTone, gazebo, roadMatHutan } from './world.js';
+import { trunks, solids, tkey, roadMat, groundMat, tone, sandTone, gazebo, roadMatHutan, TEMBOK } from './world.js';
 import { buildHarbour } from './harbour.js';
 import { LANDMARKS, Geo, stoneMesh, bentar, penjor, lumbung, sasak, langgar, shrine } from './landmarks.js';
 import { Buildings } from './city.js';
@@ -33,6 +33,7 @@ import { SABANG_L } from './sabang.js'; Object.assign(LANDMARKS, SABANG_L); // S
 import { ACEH_L } from './aceh.js'; Object.assign(LANDMARKS, ACEH_L); // Banda Aceh
 import { TULUNGAGUNG_L } from './tulungagung.js'; Object.assign(LANDMARKS, TULUNGAGUNG_L); // Tulungagung dan Trenggalek
 import { MANINJAU_L } from './maninjau.js'; Object.assign(LANDMARKS, MANINJAU_L); // Danau Maninjau
+import { MEDAN_L } from './medan.js'; Object.assign(LANDMARKS, MEDAN_L); // Medan
 Object.assign(LANDMARKS, TAPAL, BANTEN_L); // landmarks of the east tip of Java
 Object.assign(LANDMARKS, MALANG_L); // Malang and Batu
 
@@ -113,7 +114,7 @@ export class Site {
     for (let i0 = st.b; i0 < end; i0 += S) { P = new Props(); for (let i = i0; i < Math.min(i0 + S, end); i++) { const s = i * DS, k = K[i], e = W[i] + SH, pitch = Math.atan(grade(s)), hh = head(s + DS / 2); for (const side of [-1, 1]) { const b = BAR[side > 0 ? 1 : 0][i], L = DS * (1 + Math.abs(k) * e * 1.02) + 0.03;
           if (b === 1) { P.at(pos(s + DS / 2, side * (e + 0.16), -0.1), hh, pitch); const w = 0.13, l = L / 2, f = i % 2 ? [0, 0, 0.5, 1] : [0.5, 0, 1, 1]; for (const x of [-1, 1]) x > 0 ? P.quad([w, 0, l], [w, 0, -l], [w, 0.92, -l], [w, 0.92, l], 'loreng', [1, 1, 1], f) : P.quad([-w, 0, -l], [-w, 0, l], [-w, 0.92, l], [-w, 0.92, -l], 'loreng', [1, 1, 1], f); P.quad([-w, 0.92, l], [w, 0.92, l], [w, 0.92, -l], [-w, 0.92, -l], 'white', [0.85, 0.66, 0.08]); }
           else if (b === 2) { P.at(pos(s + DS / 2, side * (e + 0.2), -0.05), hh, pitch); const c = wood ? [0.93, 0.93, 0.9] : [0.7, 0.72, 0.73]; P.box(0, 0.5, 0, 0.05, 0.13, L, 'white', c); P.box(0, 0.66, 0, 0.05, 0.12, L, 'white', c); if (i % 2) P.box(0.08 * side, -0.6, 0, 0.11, 1.35, 0.12, 'conc', [0.6, 0.6, 0.6]); }
-          if (!b && ZN[i] !== VIL) { const q = pos(s, side * (e + 8)); if (terr(q.x, q.z) - Y[i] > 2.7 && noise(i / 45, side + 9) > 0.42 && this.info(q.x, q.z) > 5 && !placeAt(q.x, q.z, 6) && !this.spot(q.x, q.z, 4) && !(st.potong?.(st.cx - q.x, q.z - st.cz, side) > 1)) { P.at(pos(s + DS / 2, side * (e + 1.45), -0.6), hh, pitch); P.box(0, 0, 0, 0.6, 1.9, L, 'stone', [0.95, 0.93, 0.9]); } }
+          if (!b && ZN[i] !== VIL) { const q = pos(s, side * (e + 8)); if (terr(q.x, q.z) - Y[i] > 2.7 && noise(i / 45, side + 9) > 0.42 && this.info(q.x, q.z) > 5 && !placeAt(q.x, q.z, 6) && !this.spot(q.x, q.z, 4) && !(st.potong?.(st.cx - q.x, q.z - st.cz, side) > 1)) { P.at(pos(s + DS / 2, side * (e + 1.45), -0.6), hh, pitch); P.box(0, 0, 0, 0.6, 1.9, L, 'stone', [0.95, 0.93, 0.9]); TEMBOK[side > 0 ? 1 : 0][i] = 1; } }
           if (Math.abs(k) > 0.03 && Math.sign(k) === -side) { P.at(pos(s + DS / 2, side * (e + 0.05), -0.05), hh, pitch); P.box(0, -0.1, 0, 0.24, 0.32, L, 'white', i % 2 ? [0.06, 0.06, 0.07] : [0.9, 0.9, 0.88]); } }
         if (Math.abs(k) > 0.022 && i % 5 === 0) { const o = k > 0 ? 1 : -1, d = o * (e + 0.75), c0 = pos(s, d); if (lantai(st, c0.x, c0.z) > 0.5) for (const f of [0, Math.PI]) { P.at(pos(s, d), head(s) + f); if (!f) P.pole(0, 0, 0.04, -0.6, 1.9, 'conc', [0.6, 0.6, 0.6]); P.quad([-0.34, 1.15, 0.05], [0.34, 1.15, 0.05], [0.34, 1.9, 0.05], [-0.34, 1.9, 0.05], (k > 0) === (f === 0) ? 'panahKa' : 'panahKi'); } }
         if (st.hutan && Math.abs(k) > 0.0075 && i % 4 === 0 && this.hutan(X[i], Z[i]) > 0.5) { const o = k > 0 ? 1 : -1, q = pos(s, o * (e + 0.85)); if (!BAR[o > 0 ? 1 : 0][i] && this.info(q.x, q.z) > 0.6) { P.at(v3(q.x, terr(q.x, q.z), q.z), head(s)); for (let j = 0; j < 5; j++) P.box(0, j * 0.19 - (j ? 0 : 0.4), 0, 0.17, j ? 0.19 : 0.59, 0.17, 'white', j % 2 ? [0.95, 0.68, 0.06] : [0.05, 0.05, 0.055]); this.solid(q.x, q.z, 0.12); } } // black and yellow posts on the outside of the bends in a forest

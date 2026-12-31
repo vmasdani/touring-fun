@@ -99,7 +99,7 @@ From the server:
 | Message | Meaning |
 | --- | --- |
 | `{"t":"n","n":12,"on":3,"max":250,"open":true,"at":{"puncak":2,"banten":1}}` | 12 pages open, 3 riders online; `max` is only there for game pages from before the limit of riders was removed; `open` is false when the day's messages are used up; `at` counts the online riders by the value `a` of their look, which the game sets to the area they ride in. Sent after connecting and whenever a number changes. |
-| `{"t":"ok","id":2,"ms":86400000,"all":[[1,{"b":"r3"}]]}` | you are online with id 2; `ms` is a day, for older game pages that end their session after that time; `all` lists the riders already online as `[id, look]`. Their last positions follow as frames. |
+| `{"t":"ok","id":2,"now":1798761600000,"ms":86400000,"all":[[1,{"b":"r3"}]]}` | you are online with id 2; `now` is the server's time (ms since 1970, UTC): the game sets its shared clock by it, from which every device works out the same time of day and weather (a page that does not know it ignores it, and without it the game uses the device's clock); `ms` is a day, for older game pages that end their session after that time; `all` lists the riders already online as `[id, look]`. Their last positions follow as frames. |
 | `{"t":"no","why":"full"}` | not online: `quota` (day used up), `ver` (old game version) or `full` (250 riders) |
 | `{"t":"in","id":3,"look":{...}}` | a rider came online, or changed their look |
 | `{"t":"out","id":3}` | a rider went offline |

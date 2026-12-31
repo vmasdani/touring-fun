@@ -8,6 +8,7 @@ const BUSY = new Set(['warung', 'pantjoran', 'pik', 'hi', 'malioboro', 'tugu', '
 WOODS.malang = 0.8; for (const id of ['batu', 'tugumalang', 'jodipan', 'balekambang']) BUSY.add(id);
 WOODS.balitimur = 0.8; for (const k of ['tirtagangga', 'besakih', 'candidasa']) BUSY.add(k); // East Bali
 WOODS.lawu = 0.9; for (const k of ['tawangmangu', 'sarangan', 'cemorosewu']) BUSY.add(k); // Gunung Lawu
+BUSY.add('plaosan'); // the vegetable market on the side of Magetan
 WOODS.pangandaran = 0.8; for (const k of ['pangandaran', 'pananjung', 'batukaras']) BUSY.add(k);
 WOODS.merbabu = 0.75; for (const k of ['ketep', 'selo', 'ambarawa', 'sidomukti', 'rawapening']) BUSY.add(k); // Merbabu and Merapi
 WOODS.ciletuh = 0.8; for (const k of ['karanghawu', 'palabuhanratu', 'palangpang', 'puncakdarma']) BUSY.add(k); // Ciletuh dan Pelabuhan Ratu
@@ -20,6 +21,7 @@ WOODS.sabang = 0.85; for (const k of ['balohan', 'iboih', 'gapang', 'kotasabang'
 WOODS.aceh = 0.8; for (const k of ['baiturrahman', 'museumaceh', 'uleelheue', 'lampuuk']) BUSY.add(k); // Banda Aceh
 WOODS.tulungagung = 0.75; for (const k of ['prigi', 'gemah', 'watulimo', 'karanggongso']) BUSY.add(k);
 WOODS.maninjau = 0.8; for (const k of ['kampungmaninjau', 'bayur', 'linggai']) BUSY.add(k);
+WOODS.medan = 0.8; for (const k of ['kantorposmedan', 'titigantung', 'tjongafie', 'almashun', 'istanamaimun', 'penatapan']) BUSY.add(k); // Medan
 const RAYS = Array.from({ length: 12 }, (_, i) => [Math.sin(i * 0.5236), Math.cos(i * 0.5236)]), _l = {};
 function seaDist(x, z) { for (let d = 12; d <= 252; d += 24) for (const [a, b] of RAYS) if (terr(x + a * d, z + b * d) < 0) return d; return 999; } // metres to the sea in a region
 const around = (f, x, z) => { let k = 0; for (const r of [0, 50, 110]) for (let i = 0; i < 12; i += 3) if (f(x + RAYS[i][0] * r, z + RAYS[i][1] * r)) k++; return Math.min(1, k / 4); }; // share of the surroundings covered by tea or fields

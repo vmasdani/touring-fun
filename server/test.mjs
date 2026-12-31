@@ -20,7 +20,7 @@ const a = await open(); await wait(150); ok(a.last('n')?.n === 1 && a.last('n').
 const b = await open(); await wait(150); ok(a.last('n')?.n === 2 && b.last('n')?.n === 2, 'both pages see two players');
 a.frame(); await wait(150); ok(b.bin.length === 0, 'a frame from an offline rider goes nowhere');
 a.on({ b: 'r3', h: 'putih', bad: '<script>', toolongkeyname: 'x' }); await wait(150);
-ok(a.last('ok')?.id === 1 && a.last('ok').all.length === 0 && a.last('ok').ms === 86400000, 'A goes online with id 1; ms is a day, for older game pages'); ok(b.last('n').on === 1, 'the count shows one rider online');
+ok(a.last('ok')?.id === 1 && a.last('ok').all.length === 0 && a.last('ok').ms === 86400000, 'A goes online with id 1; ms is a day, for older game pages'); ok(Math.abs(a.last('ok').now - Date.now()) < 1500, 'the answer carries the time of the server'); ok(b.last('n').on === 1, 'the count shows one rider online');
 b.on({ b: 'cub' }); await wait(150);
 ok(b.last('ok')?.id === 2 && JSON.stringify(b.last('ok').all) === '[[1,{"b":"r3","h":"putih"}]]', 'B goes online, sees A with a cleaned look'); ok(a.last('in')?.id === 2 && a.last('in').look.b === 'cub', 'A is told that B came');
 a.frame(9); await wait(150); ok(b.bin.length === 1 && b.bin[0].length === 21 && b.bin[0][0] === 1 && b.bin[0][1] === 9, 'B gets the frame of A with the id in front'); ok(a.bin.length === 0, 'A does not get its own frame');

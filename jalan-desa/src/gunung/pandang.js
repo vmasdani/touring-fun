@@ -18,6 +18,7 @@ Object.assign(JAUH, { tugusm: [150, 24], surabaya: [120, 18], mercusuarsm: [170,
 Object.assign(JAUH, { sigerlp: [200, 24], kaliandalp: [90, 14], bandarlp: [110, 18], dipanggalp: [110, 20] }); // Lampung
 Object.assign(JAUH, { istanosb: [130, 40], jamgadangsb: [150, 22], anaisb: [70, 16] }); // Sumatera Barat
 Object.assign(JAUH, { tugunolsg: [110, 30] }); // Sabang
+Object.assign(JAUH, { posmd: [130, 30], stasiunmd: [120, 44], tjongmd: [120, 24], menaramd: [150, 20], mashunmd: [160, 46], maimunmd: [150, 50] }); // Medan
 const C = 6, R = 1200, N = (2 * R) / C;
 function grid(site) {
   const st = site.st, G = new Uint8Array(N * N), x0 = st.cx - R, z0 = st.cz - R; for (const m of st.spots) { const [far, half] = JAUH[m.kind] || []; if (!far) continue; const i0 = m.i ?? nearestAny(m.x, m.z).i, n = Math.round(far / DS);

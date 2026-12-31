@@ -1,6 +1,6 @@
 // Touring Fun: free roam, manual lean, minimap and teleport, side roads between the regions, and races on the circuits.
 import * as THREE from 'three';
-import { Mountain, trunkHit, solids } from './world.js';
+import { Mountain, trunkHit, solids, TEMBOK } from './world.js';
 import { BOXES, KINDS, makeBox, paintBox, legs, pembawa } from './boks.js';
 import { BAGS, makeBag, seat, warnaTas, bentukTas } from './tas.js';
 import { SIDES, LAMA, makeSides, bentukSamping, warnaSamping } from './samping.js';
@@ -85,12 +85,23 @@ export const BIKES = {
   bandit: { name: 'Begal 400', note: 'Empat silinder 400 cc, rangka pipa', dive: 1.6, top: 50, acc: 8.6, flick: 4.6, maxLean: 0.9, gears: 6, l: 2.04, tail: [0.895, -0.93], rak: -0.73, tunduk: 0.18, pitch: 1.42, calm: 0.92, tone: 1.12, body: 2.2, thin: 55, vol: 0.95 },
   mio: { name: 'Mia 115', note: 'Skuter matik 115 cc sejuta umat', top: 26.4, acc: 4.3, flick: 5.3, maxLean: 0.74, cvt: true, l: 1.82, tail: [0.715, -0.84], rak: -0.72, tunduk: 0.12, pitch: 1.36, calm: 0.9, tone: 0.78, body: -1.5, thin: 105, vol: 0.74 },
   beat: { name: 'Bit 110', note: 'Skuter matik 110 cc, ringan dan irit', top: 25.8, acc: 4.2, flick: 5.4, maxLean: 0.75, cvt: true, l: 1.87, tail: [0.765, -0.81], rak: -0.68, tunduk: 0.14, pitch: 1.4, calm: 0.92, tone: 0.75, body: -1.8, thin: 108, vol: 0.72 },
-  omo: { name: 'Listrik 4', note: 'Skuter listrik besar, bodi futuristik', top: 31.4, acc: 6.0, flick: 4.6, maxLean: 0.72, cvt: true, l: 2.07, tail: [0.71, -0.965], rak: -0.86, tunduk: 0.05, pitch: 1.6, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
+  omo: { name: 'Omi X', note: 'Skuter listrik besar, bodi futuristik', top: 31.4, acc: 6.0, flick: 4.6, maxLean: 0.72, cvt: true, l: 2.07, tail: [0.71, -0.965], rak: -0.86, tunduk: 0.05, pitch: 1.6, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
+  foxr: { name: 'Rubah R', note: 'Skuter listrik buatan dalam negeri', top: 26.4, acc: 5.2, flick: 4.9, maxLean: 0.7, cvt: true, l: 1.95, tail: [0.735, -0.925], rak: -0.8, tunduk: 0.13, pitch: 1.65, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
+  alva: { name: 'Elva Satu', note: 'Maxi listrik, motor di roda belakang', top: 25, acc: 5.3, flick: 4.6, maxLean: 0.76, cvt: true, l: 1.98, tail: [0.825, -0.9], rak: -0.86, tunduk: 0.12, pitch: 1.62, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
+  fox500: { name: 'Rubah 500', note: 'Skuter maxi listrik, garpu motor sport', top: 36.1, acc: 5.8, flick: 4.1, maxLean: 0.74, cvt: true, l: 2.2, tail: [0.89, -0.975], rak: -0.88, tunduk: 0.12, pitch: 1.55, calm: 1, tone: 0.5, body: -3, thin: 125, vol: 0.42 },
+  gesits: { name: 'Lincah 1', note: 'Skuter listrik ringan buatan dalam negeri', top: 19.5, acc: 4.8, flick: 5.2, maxLean: 0.7, cvt: true, l: 1.9, tail: [0.8, -0.8], rak: -0.7, tunduk: 0.1, pitch: 1.6, calm: 1, tone: 0.48, body: -3, thin: 130, vol: 0.38 },
+  raya: { name: 'Merdeka 1', note: 'Skuter listrik lokal, dek rata dan lega', top: 19.4, acc: 4.2, flick: 5.1, maxLean: 0.7, cvt: true, l: 1.89, tail: [0.825, -0.785], rak: -0.7, tunduk: 0.12, pitch: 1.62, calm: 1, tone: 0.48, body: -3, thin: 130, vol: 0.38 },
+  cervo: { name: 'Elva Rusa', note: 'Skuter listrik bersudut, dua baterai', top: 28.6, acc: 6.0, flick: 4.8, maxLean: 0.71, cvt: true, l: 1.93, tail: [0.718, -0.79], rak: -0.7, jok: [0.8, -0.46, -0.76, 0], tunduk: 0.08, pitch: 1.62, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
+  fox350: { name: 'Rubah 350', note: 'Skuter maxi listrik, dek rata', top: 26.4, acc: 5.4, flick: 4.4, maxLean: 0.74, cvt: true, l: 1.97, tail: [0.76, -0.9], rak: -0.74, tunduk: 0.06, pitch: 1.6, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
+  tx3000: { name: 'Bersatu 3000', note: 'Maxi listrik, jok bertingkat', top: 25, acc: 5.4, flick: 4.8, maxLean: 0.72, cvt: true, l: 1.93, tail: [0.757, -0.785], rakBoks: [0.882, -0.83], jok: [0.888, -0.47, -0.69, 0], tunduk: 0.17, pitch: 1.7, calm: 1, tone: 0.49, body: -3, thin: 130, vol: 0.38 },
+  volta: { name: 'Setrum 401', note: 'Skuter listrik kecil, motor di roda', top: 16.7, acc: 4.0, flick: 5.2, maxLean: 0.74, cvt: true, l: 1.9, tail: [0.74, -0.86], rak: -1.0, jok: [0.862, -0.5, -0.96, 0], tunduk: 0.17, pitch: 1.6, calm: 1, tone: 0.47, body: -3, thin: 130, vol: 0.36 },
   forza: { name: 'Maxi 250 F', note: 'Skuter maxi 250 cc, kaca depan elektrik', top: 37.5, acc: 5.5, flick: 3.9, maxLean: 0.75, cvt: true, l: 2.14, tail: [0.8, -0.93], rak: -0.8, tunduk: 0.12, pitch: 1.0, calm: 0.88, tone: 0.72, body: 1.5, thin: 65, vol: 0.84 },
   xmax: { name: 'Maxi 250 X', note: 'Skuter maxi 250 cc, garpu model motor sport', top: 37, acc: 5.7, flick: 4.0, maxLean: 0.72, cvt: true, l: 2.18, tail: [0.845, -0.97], tunduk: 0.12, pitch: 1.02, calm: 0.82, tone: 0.74, body: 1.5, thin: 66, vol: 0.84 },
   gs: { name: 'Boxer 1250', note: 'Petualang 1.254 cc, mesin boxer dua silinder', top: 50, acc: 8.4, flick: 3.8, maxLean: 0.8, gears: 6, l: 2.24, tail: [0.955, -1.09], rak: -1.03, jok: [1.015, -0.58, -0.88, 0], tunduk: 0.1, pitch: 0.84, calm: 0.45, tone: 0.78, body: 4.5, thin: 55, vol: 0.96 },
   glide: { name: 'Luncur Raya 1750', note: 'Mesin V besar 1.750 cc, santai di jalan', top: 49, acc: 6.4, flick: 3.1, maxLean: 0.7, gears: 6, l: 2.4, tail: [0.6, -1.24], rak: -1.0, jok: [0.795, -0.5, -0.86, 0], rakBoks: [0.79, -1.01], tunduk: 0.1, pitch: 0.7, calm: 0.62, tone: 0.7, body: 5.5, thin: 46, vol: 1, vtwin: 1 },
   cb150x: { name: 'Petualang 150X', note: 'Satu silinder 150 cc, kaca depan tinggi', dive: 1.6, top: 36.5, acc: 6.3, flick: 4.6, maxLean: 0.81, gears: 6, l: 2.03, tail: [0.905, -0.92], rak: -0.78, tunduk: 0.1, pitch: 1.12, calm: 0.55, tone: 0.88, body: 1.5, thin: 66, vol: 0.88 },
+  vstrom: { name: 'V-Storm 250', note: 'Satu silinder 250 cc, siap jalan jauh', dive: 1.6, top: 38.5, acc: 6.0, flick: 4.4, maxLean: 0.86, gears: 6, l: 2.16, tail: [0.89, -1.03], rak: -0.82, tunduk: 0.1, pitch: 1.0, calm: 0.5, tone: 0.88, body: 3, thin: 70, vol: 0.93 },
+  versys: { name: 'Versa-X 250', note: 'Dua silinder 250 cc, turing segala jalan', dive: 1.6, top: 41, acc: 6.6, flick: 4.2, maxLean: 0.79, gears: 6, l: 2.18, tail: [0.95, -0.94], rak: -1.0, jok: [0.972, -0.5, -0.86, 0.09], tunduk: 0.1, pitch: 1.02, calm: 0.15, tone: 1.05, body: 3.5 },
   ninjar: { name: 'Shinobi R', note: 'Dua tak 150 cc, setengah fairing', tak: 2, top: 43, acc: 7.5, flick: 4.7, maxLean: 0.86, gears: 6, l: 1.96, tail: [0.87, -0.955], rak: -0.8, tunduk: 0.16, pitch: 1.95, calm: 0.3, tone: 1.1, body: -2, thin: 110, vol: 0.76, cincin: 1.1, rekam: { pitch: 1.5, calm: 0, tone: 1.7, body: 0, thin: 45, vol: 0.62 } },
   ninjarr: { name: 'Shinobi RR', note: 'Dua tak 150 cc, fairing penuh', tak: 2, dive: 1.6, top: 44.5, acc: 7.6, flick: 4.5, maxLean: 0.84, gears: 6, l: 1.93, tail: [0.89, -0.91], rak: -0.7, tunduk: 0.12, pitch: 1.95, calm: 0.3, tone: 1.1, body: -2, thin: 110, vol: 0.76, cincin: 1.1, rekam: { pitch: 1.5, calm: 0, tone: 1.7, body: 0, thin: 45, vol: 0.62 } },
   win: { name: 'Winning 100', note: 'Motor kerja 100 cc, bandel di segala medan', top: 26.5, acc: 4.1, flick: 4.7, maxLean: 0.83, gears: 4, l: 1.93, tail: [0.707, -0.93], rak: -0.8, jok: [0.803, -0.44, -0.765, 0], tunduk: 0.09, pitch: 1.26, calm: 0.78, tone: 0.8, body: 0, thin: 92, vol: 0.78 },
@@ -126,11 +137,22 @@ Object.assign(HEAD, { bandit: [0, 0.87] });
 Object.assign(HEAD, { mio: [0, 0.968] });
 Object.assign(HEAD, { beat: [0.045, 0.665] });
 Object.assign(HEAD, { omo: [0.12, 0.655] });
+Object.assign(HEAD, { foxr: [0.075, 0.715] });
+Object.assign(HEAD, { alva: [0, 0.8] });
+Object.assign(HEAD, { fox500: [0.122, 0.808] });
+Object.assign(HEAD, { gesits: [0.112, 0.7] });
+Object.assign(HEAD, { raya: [0.108, 0.7] });
+Object.assign(HEAD, { cervo: [0.115, 0.82] });
+Object.assign(HEAD, { fox350: [0.095, 0.775] });
+Object.assign(HEAD, { tx3000: [0.13, 0.695] });
+Object.assign(HEAD, { volta: [0, 0.695] });
 Object.assign(HEAD, { forza: [0.1, 0.735] });
 Object.assign(HEAD, { xmax: [0.12, 0.835] });
 Object.assign(HEAD, { gs: [0.058, 1.058] });
 Object.assign(HEAD, { glide: [0.084, 0.941] });
 Object.assign(HEAD, { cb150x: [0, 0.985] });
+Object.assign(HEAD, { vstrom: [0, 0.965] });
+Object.assign(HEAD, { versys: [0, 0.955] });
 Object.assign(HEAD, { aerok: [0.065, 0.732] });
 Object.assign(HEAD, { iron: [0, 0.925] });
 Object.assign(HEAD, { wing: [0.155, 0.962] });
@@ -151,6 +173,7 @@ const maxPR = Math.min(devicePixelRatio || 1, HEMAT.prMaks); let pr = maxPR; con
 
 const P = { x: 0, y: 0, z: 0, yaw: 0, v: 0, vy: 0, lean: 0, steer: 0, pitch: 0, squat: 0, throttle: 0, brake: 0, rpm: 1500, gear: 1, shiftT: 0, air: false, down: 0, s: 0, d: 0, near: false, body: 0, tuck: 0, siku: 0, brk: 0, foot: 1, walk: 0, stride: 0 };
 traffic.klakson = (c) => { if (G.state !== 'play' || !c.p) return; const dx = c.p.x - P.x, dz = c.p.z - P.z, r = Math.hypot(dx, dz) || 1; audio.tin(r, (dz * Math.sin(P.yaw) - dx * Math.cos(P.yaw)) / r, c.big ? 0.72 : c.moto ? 1.12 : 1); }; // an overtaking vehicle sounds its horn: heard from its side
+traffic.teman = arus.teman = () => (teman.on ? net.riders : null); traffic.jam.bersama = arus.jam.bersama = () => net.mode === 'on'; // online: the traffic knows the other riders and follows the shared clock (jadwal.js)
 const G = { state: 'load', t: 0, view: 0, shake: 0, dist: 0, place: null };
 // Helmet colours. The helmet is the only part of the rider model that is marked as tintable.
 const HELMETS = { putih: ['Putih', '#f2f3f1'], hitam: ['Hitam', '#101113'], merah: ['Merah', '#b5120f'], oranye: ['Oranye', '#e8590c'], kuning: ['Kuning', '#f0b400'], hijau: ['Hijau', '#1d7a3a'], biru: ['Biru', '#1446a8'] };
@@ -437,6 +460,9 @@ function collide(dt, fx, fz, ox, oz) {
   const l = locate(P.x, P.z, loc); if (l && MED[l.i] && Math.abs(l.d) < MED_W + 0.12) { // raised median
     const h = head(l.s), side = (P.pd ?? l.d) > 0 ? 1 : -1, lat = -(-Math.cos(h) * fx + Math.sin(h) * fz) * side * P.v, q = pos(l.s, side * (MED_W + 0.13)); P.x = q.x; P.z = q.z; l.d = side * (MED_W + 0.13); if (lat > 6.5) crash('Kena pembatas tengah'); else if (lat > 0) { const f = Math.cos(P.yaw - h) >= 0 ? h : h + Math.PI; P.yaw += Math.atan2(Math.sin(f - P.yaw), Math.cos(f - P.yaw)) * ease(9, dt); P.v *= 1 - Math.min(0.5, lat * 1.4 * dt); G.shake = Math.max(G.shake, 0.3); } }
   if (l) { const side = l.d > 0 ? 1 : -1, b = BAR[side > 0 ? 1 : 0][l.i], e = halfW(l.s) + SH, a = Math.abs(l.d), inn = Math.abs(P.pd ?? l.d) < e + 0.16; if (b && a > e - 0.28 && a < e + 0.62 && P.y < elev(l.s) + 0.9) { const h = head(l.s), lat = (-Math.cos(h) * fx + Math.sin(h) * fz) * side * P.v; const q = pos(l.s, side * (inn ? e - 0.29 : e + 0.63)); P.x = q.x; P.z = q.z; l.d = side * (inn ? e - 0.29 : e + 0.63); if ((inn ? lat : -lat) > 0) { if (Math.abs(lat) > 6.5) crash('Kena pembatas jalan'); else { const f = Math.cos(P.yaw - h) >= 0 ? h : h + Math.PI, da = Math.atan2(Math.sin(f - P.yaw), Math.cos(f - P.yaw)); P.yaw += da * ease(9, dt); P.v *= 1 - Math.min(0.5, Math.abs(lat) * 0.35 * dt * 4); G.shake = Math.max(G.shake, 0.4); if (Math.abs(lat) > 2.5 && G.t > (G.scr || 0)) { G.scr = G.t + 0.5; thud(0.12); } } } } P.pd = l.d; } else P.pd = undefined;
+  if (l && TEMBOK[l.d > 0 ? 1 : 0][Math.max(0, l.i - (l.s < l.i * DS ? 1 : 0))]) { // stone wall below a cut slope, 0.6 m thick with its middle 1.45 m outside the shoulder (world.js, site.js): the bike slides along it like along a barrier
+    const side = l.d > 0 ? 1 : -1, e = halfW(l.s) + SH, a = Math.abs(l.d), inn = Math.abs(P.pw ?? l.d) < e + 1.45; if (a > e + 0.83 && a < e + 2.07) { const h = head(l.s), lat = (-Math.cos(h) * fx + Math.sin(h) * fz) * side * P.v, d = side * (inn ? e + 0.82 : e + 2.08), q = pos(l.s, d); P.x = q.x; P.z = q.z; P.pd = l.d = d; if ((inn ? lat : -lat) > 0) { if (Math.abs(lat) > 6.5) crash('Kena tembok'); else { const f = Math.cos(P.yaw - h) >= 0 ? h : h + Math.PI; P.yaw += Math.atan2(Math.sin(f - P.yaw), Math.cos(f - P.yaw)) * ease(9, dt); P.v *= 1 - Math.min(0.5, Math.abs(lat) * 1.4 * dt); G.shake = Math.max(G.shake, 0.4); if (Math.abs(lat) > 2.5 && G.t > (G.scr || 0)) { G.scr = G.t + 0.5; thud(0.12); } } } } }
+  P.pw = l ? l.d : undefined;
   { const k = spurAt(siteAt(P.x, P.z), P.x, P.z); if (k && k.t > TUN && k.t < TUN + TLEN + 6 && Math.abs(k.w) < 9) { const w = clamp(k.w, -4.3, 4.3), t = Math.min(k.t, TUN + TLEN - 4); if (w !== k.w || t !== k.t) { P.x = k.L.ax + k.L.ux * t - k.L.uz * w; P.z = k.L.az + k.L.uz * t + k.L.ux * w; if (w !== k.w) P.v *= 1 - Math.min(0.5, dt * 2); } } } // tunnel walls
   if (l && P.x > FAR && siteAt(P.x, P.z).kind === 'track' && !siteAt(P.x, P.z).plain) { // walls of the circuit
     const side = l.d > 0 ? 1 : -1, w = WLIM[side > 0 ? 1 : 0][l.i] - 0.4 - (tyres(l.i, side) ? 0.6 : 0); if (Math.abs(l.d) > w) { const h = head(l.s), lat = (-Math.cos(h) * fx + Math.sin(h) * fz) * side * P.v, q = pos(l.s, side * w); if (Math.hypot(q.x - P.x, q.z - P.z) < 8) { P.x = q.x; P.z = q.z; P.pd = l.d = side * w; if (lat > 8) crash('Kena pembatas lintasan'); else if (lat > 0) { const f = Math.cos(P.yaw - h) >= 0 ? h : h + Math.PI; P.yaw += Math.atan2(Math.sin(f - P.yaw), Math.cos(f - P.yaw)) * ease(9, dt); P.v *= 1 - Math.min(0.5, lat * 1.4 * dt); G.shake = Math.max(G.shake, 0.4); } } } }
@@ -547,7 +573,7 @@ function raceHud() {
 // ---------- drawing ----------
 const cam = { yaw: 0, y: 0, init: false, rev: 0, revT: 0, revOn: false, t: new THREE.Vector3() }, E = new THREE.Euler(0, 0, 0, 'YXZ'), Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), A = new THREE.Vector3(), F = new THREE.Vector3(), diff = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function draw(dt) {
-  waktu.update(dt, G.state === 'play', race.list.length > 0, P); // the clock stands still during a race: the same light and grip for all laps
+  waktu.daring(net.mode === 'on'); /* the same hour and weather for every rider online */ waktu.update(dt, G.state === 'play', race.list.length > 0, P); // the clock stands still during a race: the same light and grip for all laps
   const W = world.weather, B = BIKES[opt.bike], menu = diMenu() || G.state === 'load', v = Math.abs(P.v), q = v / 40; if (!cam.init) { cam.yaw = P.yaw; cam.y = P.y; cam.init = true; cam.rev = cam.revT = 0; cam.revOn = false; } if (look.pad != null) { look.x += diff(look.pad - look.x) * ease(9, dt); look.y *= Math.exp(-6 * dt); } else if (look.t > 0) look.t -= dt; else if (look.id === null) { look.x *= Math.exp(-4 * dt); look.y *= Math.exp(-4 * dt); }
   if (menu) { G.t += dt; const a = P.yaw + 2.55 + Math.sin(G.t * 0.14) * 0.35 + look.x, narrow = innerWidth < 760; camera.fov = 44; camera.position.set(P.x + Math.sin(a) * 4.3, P.y + 1.15, P.z + Math.cos(a) * 4.3); camera.lookAt(P.x, P.y + 0.8, P.z); if (narrow) camera.translateY(-1); else camera.translateX(-1.05); }
   else {
@@ -807,6 +833,7 @@ const rupa = () => ({ b: opt.bike, c: kataCat(modifOf()), h: opt.helm, j: suitOn
 }
 const isi = (e, t) => { if (e.textContent !== t) e.textContent = t; }; function mpUI() { // the Mode row of the menu, the button on the map and the line in the HUD
   ramaiUI();
+  { const on = net.mode !== 'off' || (net.want && !net.why()), c = $('skyO').parentElement.classList; if (c.contains('sama') !== on) { c.toggle('sama', on); if (!on) jamUI(); else if (nav.el?.closest('#sky, .jamset')) select($('mTab').querySelector('[aria-pressed=true]')); } } // online: a line of text in place of the choice of weather and hour
   const why = net.why(), on = net.mode !== 'off' || (net.want && !why), no = !on && !!why, ul = !on && net.putus /* the server is not reached: a button tries again (net.ulang) */, [a, b] = $('mode').children, m = $('mpBtn'), u = $('mpUlang'), n = net.count();
   a.setAttribute('aria-pressed', !on); b.setAttribute('aria-pressed', on); for (const [e, to, d] of [[b, a, no], [m, $('resume'), no && !ul]]) if (e.disabled !== d) { if (d && nav.el === e) select(to); e.disabled = d; } if (u.hidden === ul) { if (!ul && nav.el === u) select(a); u.hidden = !ul; } // on the map the button of the mode itself tries again
   isi($('mpS'), [no ? why : on ? (net.mode === 'on' ? 'Online' : 'Online mulai saat berkendara') : '', n].filter(Boolean).map((x) => t(x)).join('. ')); isi(m, on ? 'Mode: Online' : ul ? t('Hubungkan lagi') /* short: a label of two lines pushes the rows below it down */ : no ? t(why) : 'Mode: Offline'); isi($('mpA'), net.mode === 'on' ? 'ONLINE' : ''); isi($('mpB'), net.mode === 'on' ? t(['{0} ({1} pemain online)', shortName(areaOf(areaHere())), diArea(areaHere())]) : t(n)); // the HUD says how many ride in the player's own area
@@ -818,15 +845,17 @@ let sein = 0, seinT = 0, seinF = 0, seinOn = false; function setSein(k) { sein =
 function seinStep(dt) { if (sein) { seinT += dt; if (-P.steer * sein > 0.22) seinF = 1; else if (seinF && Math.abs(P.steer) < 0.08 && (seinF += dt) > 1.7) sein = 0; if (seinT > 40) sein = 0; } const on = !!sein && (seinT * 1.4) % 1 < 0.5; if (on !== seinOn) { seinOn = on; if (sein) audio.tick(on); $('sein').className = on ? (sein > 0 ? 'l' : 'r') : ''; $('seinL').classList.toggle('on', on && sein > 0); $('seinR').classList.toggle('on', on && sein < 0); } }
 function seinLamp(m, k, sein) { const e = m.elements, B = BIKES[k], L = lens[k]; if ((camera.position.x - e[12]) * e[8] + (camera.position.z - e[14]) * e[10] < 0) fleet.lampAt(m, sein * 0.17, B.tail[0] - 0.03, B.tail[1] + 0.1, 0.26, 1, 0.42, 0.02, 0.95); else if (L) fleet.lampAt(m, sein * 0.2, L[1] - 0.04, L[2] - 0.12, 0.24, 1, 0.42, 0.02, 0.95); }
 // the time of day set by hand (menu, photo mode). A fixed sky has no hour, so this turns on running time.
-function jamTeks() { const m = Math.floor(waktu.jam * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } function jamUI() { $('jamSet').value = waktu.jam; $('jamTeks').textContent = jamTeks(); }
-function setJam(h) { if (waktu.mode !== 'jalan') { opt.sky = 'jalan'; store.set('sky', 'jalan'); for (const q of $('sky').children) q.setAttribute('aria-pressed', q.value === 'jalan'); waktu.pilih('jalan', 0); } waktu.set(h); waktu.catat(); jamUI(); return jamTeks(); }
+function jamTeks() { return waktu.teks(); } function jamUI() { $('jamSet').value = waktu.jam; $('jamTeks').textContent = jamTeks(); }
+function setJam(h) { if (waktu.bersama) return jamTeks(); /* online: everybody's hour */ if (waktu.mode !== 'jalan') { opt.sky = 'jalan'; store.set('sky', 'jalan'); for (const q of $('sky').children) q.setAttribute('aria-pressed', q.value === 'jalan'); waktu.pilih('jalan', 0); } waktu.set(h); waktu.catat(); jamUI(); return jamTeks(); }
 $('jamM').onclick = () => setJam(waktu.jam - 1); $('jamP').onclick = () => setJam(waktu.jam + 1); /* a gamepad and the arrow keys reach buttons only, not the slider */ $('jamSet').oninput = (e) => setJam(+e.target.value); $('jamSet').onchange = (e) => e.target.blur(); /* or the keys of the game would stay with the slider */
 const foto = new Foto({ P, G, camera, canvas: renderer.domElement, eye, groundAt, show, toast, draw, race, busy: () => busy, jam: (d) => setJam(waktu.jam + d), kaki: () => parkir.on });
 for (const k of LISTRIK) if (BIKES[k]) BIKES[k].listrik = true; // the sound: electric motor in place of the engine (sound.js); siul: factor on its whistle
 Object.assign(BIKES.siam, { siul: 1.14 });
 Object.assign(BIKES.kurir, { siul: 0.93 });
+// the traffic while nobody rides: it goes on behind the menu, and online behind every screen but the photo mode, because the other riders meet the same vehicles; the bike then stands in its way as it does on their screens
+const diamP = { s: 0, d: 0, v: 0, near: false, x: 0, y: 0, z: 0, yaw: 0 }; function lalinDiam(dt) { const menu = diMenu(), on = net.mode === 'on' && !foto.on && G.state !== 'load' && !race.list.length; if (menu && !G.mid) return traffic.update(dt, { near: false }); if (!menu && !on) return; for (const k in diamP) if (k !== 'v') diamP[k] = P[k]; traffic.update(dt, diamP); if (on) arus.update(dt, diamP, opt.cars); }
 let last = 0, slow = 0, frames = 0, acc = 0; function loop(t) {
-  requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw || 0.016, 0.001, 0.05); last = t; if (G.manual) return; const play = G.state === 'play'; if (play) { let q = dt; while (q > 1e-6) { const h = Math.min(q, 1 / 90); step(h); q -= h; } hud(); } else { input(); if (diMenu()) traffic.update(dt, G.mid ? P : { near: false }); }
+  requestAnimationFrame(loop); const raw = (t - last) / 1000, dt = clamp(raw || 0.016, 0.001, 0.05); last = t; if (G.manual) return; const play = G.state === 'play'; if (play) { let q = dt; while (q > 1e-6) { const h = Math.min(q, 1 / 90); step(h); q -= h; } hud(); } else { input(); lalinDiam(dt); }
   if (net.want || net.mode !== 'off') online(play); if (kabar && play) { toast(...kabar); kabar = null; } if (G.state === 'map' && (teman.on || petaT) && t > petaT) { petaT = teman.on ? t + 1000 : 0; bigMap(); }
   foto.update(dt);
   audio.update(dt, { rpm: P.rpm, throttle: P.throttle, speed: P.v, shiftT: P.shiftT, mati: parkir.on, racing }, BIKES[opt.bike], { cur: { rain: (world.weather.rain || 0) * (play && inTunnel() ? 0.2 : 1) }, night: world.weather.night, pos: P, inside: play && inTunnel() }, !play); audio.rivals(play ? hear() : []); audio.lewat(play && !opt.mute ? sekitar() : []); draw(play || diMenu() ? dt : 0);

@@ -140,7 +140,7 @@ export class Dunia extends DurableObject {
     if (this.live.size >= RIDERS) return send(ws, '{"t":"no","why":"full"}');
     const ids = new Set([...this.live.values()].map((q) => q.id)); let id = 1; while (ids.has(id)) id++;
     r = { id, seen: now, kept: now, tokens: 20, drop: 0, look, frame: null }; ws.serializeAttachment({ ...a, id, seen: now, look, ol: 1 }); // ol: was online in this visit (statistics)
-    send(ws, JSON.stringify({ t: 'ok', id, ms: 86400000, all: [...this.live.values()].map((q) => [q.id, q.look]) })); // ms: older game pages end their session after this time
+    send(ws, JSON.stringify({ t: 'ok', id, now: Date.now(), ms: 86400000, all: [...this.live.values()].map((q) => [q.id, q.look]) })); // now: sets the clock that all riders share (time of day, rain, traffic); ms: older game pages end their session after this time
     for (const q of this.live.values()) if (q.frame) send(ws, q.frame);
     this.live.set(ws, r); this.cast({ t: 'in', id, look }, ws); this.count(); this.arm();
   }

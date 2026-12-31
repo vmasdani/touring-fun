@@ -1,6 +1,8 @@
 // Online mode, the network side: one WebSocket to the server in server/ (its README has the message format), the rules of online mode and the other riders' positions.
 // The socket is there for every player, also offline, for the player count; it then sends nothing but a ping every 100 s and a few numbers for the visit statistics (see kabari). Without a server the game simply stays offline.
+// The time that the server sends with its answer to "on" sets the shared clock (serempak.js).
 // Knows nothing about drawing: main.js calls ride() while riding and rest() otherwise, reads why(), count() and riders, and gets change() and end(reason) back.
+import { setel } from './serempak.js';
 const VERSION = '1', SEND = 195, STILL = 2000, AWAY = 60000, PING = 100000, WAITS = [5000, 20000, 60000, 300000], GIVEUP = 4, TICK = 8, STAT = 180000, STAT_MIN = 21000; // ms; STAT: between two statistics messages, STAT_MIN: the server drops them when they come faster; GIVEUP: attempts of a page that never reached a server (there may be none on this site)
 const LOCAL = /^(localhost|.*\.localhost|.*\.local|127\..*|10\..*|192\.168\..*|169\.254\..*|172\.(1[6-9]|2\d|3[01])\..*|0\.0\.0\.0|\[.*\]|)$/, today = () => new Date().toISOString().slice(0, 10), wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // (texts with values are lists for t() in bahasa.js) why online mode cannot be chosen, and why it ended
@@ -39,8 +41,8 @@ export class Net {
     const rest = this.due - Date.now(); if (rest > 0) { this.timer = setTimeout(() => this.connect(), rest); return; }
     let ws; this.log.opens.push(Date.now()); try { ws = this.ws = new WebSocket(this.url); } catch { return this.lost(null); } ws.binaryType = 'arraybuffer'; if (this.link === 'putus') { this.link = 'tunggu'; this.on.change(); } // a new attempt reads "Menghubungkan…" again
     this.slow = setTimeout(() => this.lost(ws), 15000);
-    ws.onopen = () => { clearTimeout(this.slow); this.link = 'buka'; this.ever = true; this.since = Date.now(); this.alive = true; this.pinger = setInterval(() => { if (!this.alive) return this.lost(ws); this.alive = false; this.send('ping'); this.on.change(); }, PING); this.halo(); this.on.change(); };
-    ws.onmessage = (e) => { if (ws !== this.ws) return; this.alive = true; this.seen++; if (typeof e.data !== 'string') return this.frame(new DataView(e.data)); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') this.message(m); };
+    ws.onopen = () => { clearTimeout(this.slow); this.link = 'buka'; this.ever = true; this.since = Date.now(); this.alive = true; this.pinger = setInterval(() => { if (!this.alive) return this.lost(ws); this.alive = false; this.ping(); this.on.change(); }, PING); this.halo(); this.on.change(); };
+    ws.onmessage = (e) => { if (ws !== this.ws) return; this.alive = true; this.seen++; if (typeof e.data !== 'string') return this.frame(new DataView(e.data)); if (e.data === 'pong') { if (this.pingAt) this.rtt = performance.now() - this.pingAt; this.pingAt = 0; return; } let m; try { m = JSON.parse(e.data); } catch { return; } if (m && typeof m === 'object') this.message(m); };
     ws.onclose = () => this.lost(ws);
   }
 
@@ -55,7 +57,7 @@ export class Net {
   // the page is shown again, or the network is back: a wait that was running is over. A socket that still looks open is asked for a sign of life, because a browser can let it die while the page sleeps without saying so
   bangun() {
     if (document.hidden) return; this.due = 0; if (this.ever) this.tries = 0; if (!this.ws) return this.connect(); if (this.link !== 'buka') return;
-    const ws = this.ws, seen = this.seen; this.send('ping'); clearTimeout(this.cek); this.cek = setTimeout(() => { if (ws === this.ws && this.seen === seen) this.lost(ws, true); }, 5000);
+    const ws = this.ws, seen = this.seen; this.ping(); clearTimeout(this.cek); this.cek = setTimeout(() => { if (ws === this.ws && this.seen === seen) this.lost(ws, true); }, 5000);
   }
 
   // the server cannot be reached and the player may ask for another try (main.js: the button "Hubungkan lagi")
@@ -65,6 +67,7 @@ export class Net {
   ulang() { if (!this.putus) return; this.tries = 0; this.due = 0; this.link = 'tunggu'; this.on.change(); this.connect(); }
 
   send(m) { if (this.ws?.readyState === 1) this.ws.send(m); }
+  ping() { this.pingAt = performance.now(); this.send('ping'); } // rtt: ms from the last ping to its pong; the server answers it without waking up
 
   // ---------- visit statistics (server/README.md says what is kept) ----------
   halo() { // who this page is: a random visitor id kept in this browser and the id of this visit
@@ -81,7 +84,7 @@ export class Net {
   message(m) {
     if (m.t === 'n') { this.n = { n: m.n | 0, on: m.on | 0, at: m.at && typeof m.at === 'object' ? m.at : {} }; this.shut = m.open === false ? today() : ''; }
     else if (m.t === 'ok') {
-      if (this.mode !== 'ask') return; this.mode = 'on'; clearTimeout(this.slow); const now = performance.now(); this.rode = now; this.riders.clear(); if (Array.isArray(m.all)) for (const q of m.all) if (Array.isArray(q)) this.add(q[0], q[1]);
+      if (this.mode !== 'ask') return; this.mode = 'on'; clearTimeout(this.slow); const now = performance.now(); setel(+m.now, Math.min(now - this.tanya, this.rtt ?? Infinity)); /* a server from before the field now: the device's clock stays in charge. The shorter of the two round trips: the answer may have waited until the server was awake */ this.rode = now; this.riders.clear(); if (Array.isArray(m.all)) for (const q of m.all) if (Array.isArray(q)) this.add(q[0], q[1]);
       this.sent = 0; this.q = null; this.rodeOut = now; this.resting = false; this.ticker = setInterval(() => this.tick(), 1000);
     }
     else if (m.t === 'no' || m.t === 'end') { if (m.why === 'quota') this.shut = today(); if (m.why === 'ver') this.old = true; this.stop(m.t === 'end' ? m.why : null, m.t === 'no' ? this.why() || WHY.putus : ''); }
@@ -125,7 +128,7 @@ export class Net {
   // ---------- position frames ----------
   // called in every picture of a ride while online is wanted. q: { x, y, z, yaw, lean, v, flags }, look(): what the rider looks like now
   ride(q, look) {
-    if (this.mode === 'off') { const w = this.why(); if (w) { this.want = false; this.on.end(false, w); return this.on.change(); } this.mode = 'ask'; this.look = JSON.stringify(look()); this.send(`{"t":"on","look":${this.look}}`); const ws = this.ws; this.slow = setTimeout(() => this.lost(ws), 10000); return this.on.change(); }
+    if (this.mode === 'off') { const w = this.why(); if (w) { this.want = false; this.on.end(false, w); return this.on.change(); } this.mode = 'ask'; this.look = JSON.stringify(look()); this.rtt = undefined; this.ping(); this.tanya = performance.now(); this.send(`{"t":"on","look":${this.look}}`); const ws = this.ws; this.slow = setTimeout(() => this.lost(ws), 10000); return this.on.change(); }
     if (this.mode !== 'on') return; const now = performance.now(), still = Math.abs(q.v) < 0.3; this.rode = now; if (now - this.sent < (still && this.still && !this.resting ? STILL : SEND)) return;
     const l = JSON.stringify(look()); if (l !== this.look) { this.look = l; this.send(`{"t":"on","look":${l}}`); }
     if (this.ws.bufferedAmount > 400) { if (now - this.rodeOut > 10000) this.lost(this.ws); return; } this.rodeOut = now; // a line that carries nothing any more counts as lost after 10 s

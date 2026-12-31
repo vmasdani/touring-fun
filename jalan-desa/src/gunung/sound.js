@@ -93,7 +93,7 @@ export class Sound extends AudioSys {
     if (!M.rek || M.lepas) { M.osc.frequency.setTargetAtTime(f / 6, t, 0.04); M.pita.frequency.setTargetAtTime(f * 0.9, t, 0.05); M.angin.gain.setTargetAtTime(0.06, t, 0.1); if (!M.rek) M.tiruan.gain.setTargetAtTime(0.31 + 0.31 * thr, t, 0.07); }
     // closed throttle: the motor brakes and feeds the battery, the lows and the octave go and a thin whistle is left that falls with the speed
     const buka = Math.min(1, thr * 2.5); M.hp.frequency.setTargetAtTime(Math.max(200, f * (0.8 - 0.55 * buka)), t, 0.09); M.lp.frequency.setTargetAtTime(f * (1.15 + 0.5 * buka) + 300 + 500 * buka, t, 0.09);
-    M.g.gain.setTargetAtTime(diam ? 0 : 0.075 * Math.min(1, v / 3.5) * (0.5 + 0.5 * Math.min(1, k)) * (0.4 + 0.6 * thr), t, 0.07);
+    M.g.gain.setTargetAtTime(diam ? 0 : 0.09 * Math.min(1, v / 3.5) * (0.5 + 0.5 * Math.min(1, k)) * (0.4 + 0.6 * thr), t, 0.07);
   }
   // a petrol bike took its place: the motor fades and comes off the graph half a second later, where it costs nothing
   lepasMotor(t) { const M = this.motor; if (M.on === true) { M.on = t + 0.5; M.g.gain.setTargetAtTime(0, t, 0.05); } else if (t > M.on) { M.on = false; M.g.disconnect(); } }

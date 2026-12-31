@@ -1,6 +1,7 @@
 // Time of day and rain, in the way of the old GTA games: a clock, and one table per kind of weather with a row of values for every key hour. Each picture blends the two
 // rows around the present hour, and blends clear, cloudy and rainy by two numbers that move slowly. Nothing switches, so nothing jumps.
 // A fixed sky from the menu is one single row that does not move; changing the choice blends from the present values to the new ones.
+// While the rider is online, hour and weather are not counted here: they come from cuaca.js, the same for every rider (daring(), bareng()), and the choice of the menu waits until the rider is offline again.
 import * as THREE from 'three';
 import { WEATHER, shared } from '../world.js';
 import { vegU } from '../veg.js';
@@ -9,17 +10,10 @@ import { CITY0, siteAt } from './terrain.js';
 import { night } from './city.js';
 import { GRADE } from './pasca.js';
 import { Langit, LAPIS, NL } from './langit.js';
-const NAMA = Object.keys(LAPIS), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mul = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// ---------- all numbers of the clock and the rain ----------
-export const SEHARI = 24, MALAM = 1.6; // real minutes for a whole day; how much faster the clock runs in the dark (20:00 to 4:00)
-const LAJU = (16 + 8 / MALAM) / SEHARI / 60; // game hours for one real second by day
-export const HUJAN = {
-  peluang: [[0, 0.03], [5, 0.02], [10, 0.03], [13, 0.22], [17, 0.2], [19, 0.08], [22, 0.03], [24, 0.03]], // chance per game hour that clouds gather, by the hour
-  tanpa: 0.3, // share of the clouds that bring no rain
-  kumpul: 0.7, mulai: 0.35, lama: [0.4, 1.4], reda: 0.5, cerah: 1, // game hours: clouds gather, rain grows, rain lasts, rain thins out, sky clears
-  deras: [0.6, 1], basah: 0.35, kering: 2.2, // strength of a shower; game hours until the road is wet, and until it is dry again
-  kabut: 0.45, // share of the mornings with mist in the hills
-};
+import { HUJAN, SEHARI, MALAM, LAJU, cepat, mul, NAMA_ZONA, zonaDari, jamBersama, cuacaBersama } from './cuaca.js';
+import { kini } from './serempak.js';
+const NAMA = Object.keys(LAPIS), clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export { HUJAN, SEHARI, MALAM }; // all numbers of the clock and the rain are in cuaca.js
 // ---------- the tables ---------- lapis: layers of the sky; sun, sc: strength and colour of the sun, or of the moon in the dark; fog, haze: density and colour (none: from the sky); exp: brightness of the picture
 // a layer's weight may be three numbers, its strength in red, green and blue: so the glow around the sun can be orange while the rest of the sky stays blue
 // lamp: vehicle lamps, night: how dark, pju: street lamps, jen: lit windows, mist: clearness of the far mountains, cl: cloud shadows, vs: light through leaves
@@ -75,11 +69,11 @@ export function pijar(i, p) { if (p >= 1) return 1; if (p <= 0) return 0; const 
 export class Waktu {
   // opt: the choices of the menu (opt.sky), store: where they are kept
   constructor(world, opt, store) {
-    Object.assign(this, { world, opt, store, langit: new Langit(world.scene, world.r), jam: store.get('jam', 6.5), speed: 1, mode: null, awan: 0, hujan: 0, basah: 0, kabut: 0, bukit: 0, acara: null, simpan: 0, k: 1 });
+    Object.assign(this, { world, opt, store, langit: new Langit(world.scene, world.r), jam: store.get('jam', 6.5), speed: 1, mode: null, awan: 0, hujan: 0, basah: 0, kabut: 0, bukit: 0, acara: null, simpan: 0, k: 1, bersama: false, daerah: null, zona: 0, B: {}, C: {} }); // bersama: online, the hour and the weather are everybody's
     this.v = new Float64Array(N); this.a = new Float64Array(N); this.b = new Float64Array(N); this.c = new Float64Array(N); this.t = new Float64Array(N); this.dari = new Float64Array(N); this.sun = new THREE.Vector3(0, 1, 0); this.dir = new THREE.Vector3(0, 1, 0); this.dariDir = new THREE.Vector3(0, 1, 0);
     this.W = world.weather = { night: 0, lamp: 0.2, wet: 0, rain: 0, mist: 0, pju: 0, jendela: 0, warung: 0 }; this.el = document.getElementById('jam'); addEventListener('pagehide', () => this.catat());
   }
-  catat() { if (this.mode === 'jalan') this.store.set('jam', +this.jam.toFixed(3)); }
+  catat() { if (this.mode === 'jalan' && !this.bersama) this.store.set('jam', +this.jam.toFixed(3)); }
   // one row of a table as numbers; the sky layers are measured against their own brightness, so that a dark and a bright picture mix evenly
   baris(r) {
     const o = new Float64Array(N), I = this.langit.info, t = r.tint || PUTIH; let hz = [0, 0, 0], ln = 0;
@@ -95,9 +89,23 @@ export class Waktu {
   async siap() { if (this.T) return; await this.langit.load(); const T = (L) => L.map(([h, r]) => [h, this.baris(r)]); this.T = [T(CERAH), T(MENDUNG), T(DERAS)]; }
   // k: a fixed sky, or 'jalan' for running time; detik: length of the blend, 0 = at once
   async pilih(k, detik = 2.5) {
-    await this.siap(); if (k !== 'jalan' && !WEATHER[k]) k = 'jalan'; this.catat(); this.dari.set(this.v); this.dariDir.copy(this.dir); this.k = this.mode && detik ? 0 : 1; this.detik = detik; this.mode = k; this.F = k === 'jalan' ? null : this.tetap(k);
+    await this.siap(); if (!this.bersama) this.pakai(k, detik);
+  }
+  pakai(k, detik = 2.5) {
+    if (k !== 'jalan' && !WEATHER[k]) k = 'jalan'; this.catat(); this.dari.set(this.v); this.dariDir.copy(this.dir); this.k = this.mode && detik ? 0 : 1; this.detik = detik; this.mode = k; this.F = k === 'jalan' ? null : this.tetap(k);
     if (this.F) { const u = this.langit.info[k === 'malam' || k === 'cerah' || k === 'senja' ? k : 'mendung'], w = k === 'senja' ? 0.35 : 2.2; this.Fdir = new THREE.Vector3(Math.sin(w) * Math.cos(u.el), Math.sin(u.el), Math.cos(w) * Math.cos(u.el)); } if (this.el) this.el.hidden = !!this.F; if (this.k === 1) this.update(0);
   }
+  // online or not, told before every picture. Going online blends to the shared hour and weather; going offline brings back the player's own hour, weather and choice of sky as they were
+  daring(on) {
+    if (on === this.bersama || !this.T || !this.mode) return; this.tulis = -1; if (on) { this.catat(); const { jam, awan, hujan, basah, kabut, acara } = this; this.punya = { jam, awan, hujan, basah, kabut, acara }; this.bersama = true; this.daerah = null; this.pakai('jalan'); } else { this.bersama = false; Object.assign(this, this.punya); this.pakai(this.opt.sky); }
+  }
+  // the shared hour and weather where the rider is. Another area has its own weather and perhaps another zone: within 3 s the clock runs through the hour between them and the clouds change over
+  bareng(dt, P) {
+    const id = P ? siteAt(P.x, P.z)?.id || 'puncak' : this.daerah || 'puncak', t = kini(); if (id !== this.daerah) { this.dr = { zona: this.zona, awan: this.awan, hujan: this.hujan, basah: this.basah, kabut: this.kabut }; this.g = this.daerah ? 0 : 1; this.daerah = id; this.zk = zonaDari(id); }
+    const B = jamBersama(t, this.zk, this.B), C = cuacaBersama(id, B.hari, B.jam, this.C); if (this.g < 1) this.g = Math.min(1, this.g + dt / 3); if (this.g < 1) { const u = mul(0, 1, this.g), D = this.dr; this.zona = D.zona + (this.zk - D.zona) * u; for (const k of ['awan', 'hujan', 'basah', 'kabut']) this[k] = D[k] + (C[k] - D[k]) * u; this.jam = jamBersama(t, this.zona).jam; } else { this.zona = this.zk; this.jam = B.jam; this.awan = C.awan; this.hujan = C.hujan; this.basah = C.basah; this.kabut = C.kabut; }
+  }
+  // the hour as the HUD writes it; online with the zone, and at once in the new zone while the sky is still on its way
+  teks(zona = true) { const m = Math.floor((this.bersama && this.daerah ? this.B.jam : this.jam) * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0') + (zona && this.bersama ? ' ' + NAMA_ZONA[this.zk || 0] : ''); }
   // for tests: __g.waktu.set(17.5), .speed = 60, .rain(1), .rain(0), .rain(1, true) = at full strength right now
   set(h) { this.jam = ((h % 24) + 24) % 24; this.tulis = -1; }
   rain(on, langsung) { const H = HUJAN; if (on) { this.acara = { t: langsung ? H.kumpul + H.mulai : 0, deras: 1, lama: H.lama[1] }; if (langsung) this.awan = this.hujan = this.basah = 1; } else if (langsung) { this.acara = null; this.awan = this.hujan = this.basah = 0; } else if (this.acara) { const a = this.acara; a.t = Math.max(a.t, H.kumpul + H.mulai + a.lama); } }
@@ -120,7 +128,8 @@ export class Waktu {
   // called for every picture. main: the ride is going on; tahan: hold the clock (a race)
   update(dt, main = false, tahan = false, P = null) {
     if (!this.T) return; if (P) { const y = siteAt(P.x, P.z) || P.z < CITY0 ? mul(25, 80, P.y) : 0; this.bukit += (y - this.bukit) * Math.min(1, dt * 0.5); }
-    if (this.mode === 'jalan') { if (main && !tahan) { const h = this.jam; this.jalan(dt * this.speed * LAJU * (1 + (MALAM - 1) * mul(19.5, 20.5, h < 12 ? h + 24 : h) * (1 - mul(27.5, 28.5, h < 12 ? h + 24 : h)))); if ((this.simpan += dt) > 5) { this.simpan = 0; this.catat(); } } const m = Math.floor(this.jam * 60); if (this.el && m !== this.tulis) { this.tulis = m; this.el.textContent = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } }
+    if (this.bersama) { this.bareng(dt, P); const m = Math.floor(this.B.jam * 60) + 1e4 * (this.zk + 1); if (this.el && m !== this.tulis) { this.tulis = m; const z = document.createElement('small'); z.textContent = ' ' + NAMA_ZONA[this.zk]; this.el.replaceChildren(this.teks(false), z); this.el.classList.add('zona'); } }
+    else if (this.mode === 'jalan') { if (main && !tahan) { const h = this.jam; this.jalan(dt * this.speed * LAJU * cepat(h)); if ((this.simpan += dt) > 5) { this.simpan = 0; this.catat(); } } const m = Math.floor(this.jam * 60); if (this.el && m !== this.tulis) { this.tulis = m; this.el.textContent = this.teks(); this.el.classList.remove('zona'); } }
     let s = this.F ? this.F : this.sasaran(), sinar = 1; if (this.F) { this.dir.copy(this.Fdir); }
     if (this.k < 1) { this.k = Math.min(1, this.k + dt / this.detik); const k = this.k; s = campur(this.c, this.dari, s, k * k * (3 - 2 * k)); if (this.dir.dot(this.dariDir) < 0.9998) { sinar = Math.abs(1 - 2 * k); if (k < 0.5) this.dir.copy(this.dariDir); } } // the shadows fade out, turn, and fade in
     this.v.set(s); this.terap(this.v, sinar);

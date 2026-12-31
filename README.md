@@ -12,6 +12,7 @@ On Sumatra:
 
 - Sabang
 - Banda Aceh
+- Medan
 - Danau Toba
 - Sumatera Barat
 - Danau Maninjau
@@ -27,7 +28,7 @@ On Java:
 - Dieng
 - Merbabu and Merapi
 - Jogja
-- Lawu
+- Lawu and Magetan
 - Pacitan
 - Tulungagung and Trenggalek
 - Surabaya and Madura

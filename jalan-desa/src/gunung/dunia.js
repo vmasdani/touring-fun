@@ -11,6 +11,7 @@ export const TITIK = {
   dieng: [109.9, -7.2, 1035, 768, 0], merbabu: [110.5, -7.25, 1115, 706, 0], jogja: [110.38, -7.92, 1070, 908, 0], lawu: [111.25, -7.58, 1130, 768, 0], pacitan: [111.1, -8.2, 1096, 941, 0],
   malang: [112.45, -8.1, 1212, 904, 0], suramadu: [112.8, -7.2, 1290, 768, -1], bromo: [113.2, -7.9, 1262, 914, 1], banyuwangi: [114.2, -7.95, 1300, 782, 1], bali: [115.0, -8.45, 1362, 934, 1],
   maninjau: [99.93, -0.32, 424, 397, -1],
+  medan: [98.67, 3.59, 420, 150, 1],
   tulungagung: [111.76, -8.29, 1158, 976, 1], balitimur: [115.6, -8.3, 1398, 848, 1], lombok: [116.3, -8.62, 1451, 895, 1, [6, 24]],
 };
 // sea links: the road to the harbour, the ferry line (the sea lanes of OpenStreetMap, simplified) and the road on the other side; k = where the ship is drawn

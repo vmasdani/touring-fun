@@ -265,6 +265,8 @@ for (const [a, b] of [['banten', 'lampung'], ['lampung', 'banten'], ['lampung', 
 for (const [a, b] of [['pacitan', 'tulungagung'], ['malang', 'tulungagung'], ['tulungagung', 'pacitan'], ['tulungagung', 'malang']]) { const s = SITES.find((q) => q.id === a); if (!s || !SITES.some((q) => q.id === b)) continue; const p = s.cabang?.[b] || s.near?.[b]; spur(s, a, b, p ? nearIdx(s, ...p) : s.gateI); }
 // Danau Maninjau hangs on Sumatera Barat, after all the others.
 for (const [a, b] of [['sumbar', 'maninjau'], ['maninjau', 'sumbar']]) { const s = SITES.find((q) => q.id === a); if (!s || !SITES.some((q) => q.id === b)) continue; spur(s, a, b, nearIdx(s, ...(s.cabang?.[b] || s.near[b]))); }
+// Medan hangs on Banda Aceh and Danau Toba, after all the others.
+for (const [a, b] of [['toba', 'medan'], ['aceh', 'medan'], ['medan', 'toba'], ['medan', 'aceh']]) { const s = SITES.find((q) => q.id === a); if (!s || !SITES.some((q) => q.id === b)) continue; spur(s, a, b, nearIdx(s, ...(s.cabang?.[b] || s.near[b]))); }
 carve(null, HT, DM, NI, XA, ZA, CELL, NX, NZ); clearBars(null);
 // Its end in Jakarta lies on the land of pantai.js, outside the height field, so it is placed by hand and after carve(). ruas: the road up to the tunnel is a street of pantai.js. e: far behind the start, so that spurAt() does not widen it there. papan: its signs
 { const { x, z, y } = BANDARA, L = { id: 'puncak', to: 'banten', via: 'bandara', st: null, i: nearestAny(1006, 4270).i, side: 1, ax: x, az: z, ux: 1, uz: 0, e: -20, y0: y, y1: y, ruas: true, papan: PAPAN }; mainSp.push(L); SPURS.push(L); }
