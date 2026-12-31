@@ -1,0 +1,1 @@
+{"pilih": "(np.abs(kasar - .30) < .004) & (np.abs(logam - .25) < .004)", "gambar": 2, "catatan": "the paint (CAT, MERAHC and HIJAUC in tools/grand.py) by its own roughness and metalness, so the stripes go under a chosen colour and the leg shield keeps its white; gambar 2: scratches and dust of the picture stay under a chosen colour"}

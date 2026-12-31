@@ -9,10 +9,12 @@ export const DEPAN = { cub: [0.745, 0.805, 0, 1.05], cb125: [0.69, 0.5, 0.2], vi
 Object.assign(PLAT, { pcx: [0.495, -0.885, 0.5], skywave: [0.465, -0.97, 0.55], ybr: [0.6, -0.93, 0.5], bros: [0.74, -0.985, 0.6], siam: [0.5, -0.815, 0.6], kurir: [0.5, -0.76, 0.6], mxking: [0.6, -0.91, 0.58] });
 Object.assign(DEPAN, { pcx: [0.595, 0.825, 0], skywave: [0.575, 0.95, 0], ybr: [0.7, 0.555, 0.15], bros: [1.025, 0.5, 0.65, 0.9], siam: [0.535, 0.735, 0], kurir: [0.503, 0.8, 0.05], mxking: [0.668, 0.757, 0.2] });
 Object.assign(PLAT, { revo: [0.553, -0.866, 0.57] }); Object.assign(DEPAN, { revo: [0.785, 0.54, 0.71] });
+Object.assign(PLAT, { grand: [0.525, -0.91, 0.32] }); Object.assign(DEPAN, { grand: [0.752, 0.405, 0.42] });
 Object.assign(PLAT, { ss180: [0.365, -0.885, 0.3], sprint: [0.385, -0.875, 0.4] }); Object.assign(DEPAN, { ss180: [0.505, 0.9, 0.35], sprint: [0.475, 0.925, 0.15] });
 Object.assign(PLAT, { xsr: [0.585, -0.994, 0.42] }); Object.assign(DEPAN, { xsr: [0.675, 0.555, 0.1] });
 Object.assign(PLAT, { cbr: [0.672, -1.013, 0.38] }); Object.assign(DEPAN, { cbr: [0.668, 0.748, 0.35] });
 Object.assign(PLAT, { es2: [0.51, -1.108, -0.08] }); Object.assign(DEPAN, { es2: [0.72, 0.545, 0.1] });
+Object.assign(PLAT, { win: [0.592, -0.943, 0.54] }); Object.assign(DEPAN, { win: [0.735, 0.505, 0.1] });
 Object.assign(PLAT, { satria: [0.665, -0.918, 0.72] }); Object.assign(DEPAN, { satria: [0.665, 0.612, 0.5] });
 Object.assign(PLAT, { xadv: [0.655, -0.945, 0.5] }); Object.assign(DEPAN, { xadv: [0.79, 0.803, 0.06] });
 Object.assign(PLAT, { srgt: [0.4, -0.945, 0.31] }); Object.assign(DEPAN, { srgt: [0.683, 0.714, 0.1] });
@@ -23,6 +25,7 @@ Object.assign(PLAT, { forza: [0.535, -1.052, 0.3] }); Object.assign(DEPAN, { for
 Object.assign(PLAT, { xmax: [0.535, -1.075, 0.5] }); Object.assign(DEPAN, { xmax: [0.674, 0.768, 0.12] });
 Object.assign(PLAT, { gs: [0.775, -1.118, 0.38] }); Object.assign(DEPAN, { gs: [0.763, 0.93, 0.12, 0.92] });
 Object.assign(PLAT, { cb150x: [0.725, -0.925, 0.7] }); Object.assign(DEPAN, { cb150x: [0.735, 0.652, 0.1] });
+Object.assign(PLAT, { aerok: [0.676, -0.863, 0.53] }); Object.assign(DEPAN, { aerok: [0.612, 0.735, 0.15] });
 Object.assign(PLAT, { ninjar: [0.67, -0.985, 0.55] }); Object.assign(DEPAN, { ninjar: [0.695, 0.715, 0.25] });
 Object.assign(PLAT, { ninjarr: [0.675, -0.962, 0.43] }); Object.assign(DEPAN, { ninjarr: [0.66, 0.752, 0.35] });
 let geo = null, mat = null;

@@ -176,12 +176,12 @@ Looking for a model:
 
 Everything about bikes in one place: the order of work, every entry a bike needs, and what cost time in the bike jobs of December 2026. The sections of chapter 8 named here hold the details; read those for your case, not all of them.
 
-Ask the user first, all at once: which year or variant, the name (no maker's word, `CLAUDE.md`), the kind it is listed under, the colours, and whether they have photographs or you find them.
+Ask the user first, all at once: which year or variant, the name (made up but familiar, never the official model name, `CLAUDE.md`; propose one and say which real bike it is), the kind it is listed under, the colours, and whether they have photographs or you find them.
 
 Where the model comes from
-1. Search Sketchfab once ("Adding a downloaded model" below). Not usable: "Standard" and "Free Standard" licences, NC licences, scans, AI-made models with one `Geometry` and `texture_pbr_*` pictures (unless the user accepts one, as for `revo`), two uploads with the same triangle count, uploaders whose other models are cars of known games. Searched without a usable result, do not repeat: underbones of the Wave, Supra and Vega kind (2026-12-29), ZX-6R (2026-12-30), R 1250 GS, Omo X, Ninja 150 R and RR, Forza, XMAX and CB150X (2026-12-31; the CB500X found there is another bike).
+1. Search Sketchfab once ("Adding a downloaded model" below). Not usable: "Standard" and "Free Standard" licences, NC licences, scans, AI-made models with one `Geometry` and `texture_pbr_*` pictures (unless the user accepts one, as for `revo`), two uploads with the same triangle count, uploaders whose other models are cars of known games. Searched without a usable result, do not repeat: underbones of the Wave, Supra and Vega kind (2026-12-29), ZX-6R (2026-12-30), R 1250 GS, Omo X, Ninja 150 R and RR, Forza, XMAX and CB150X (2026-12-31; the CB500X found there is another bike), Win 100, Astrea Grand, Aerox 155 and R25 (2026-12-31; the one Aerox there is a drag-modified upload of unknown origin, and an R25 was dropped because its body is that of `r3`).
 2. A usable download is converted with `tools/kendaraan.py` (`xadv`, `revo`, `mxking` are the examples with a `susun` function).
-3. Otherwise the bike is built in code from photographs, with small parts taken whole from a bike the game already has. Bases so far: `naked` (levers, switches, grips, sprocket, caliper, tank cap) for `xsr`, `cbr`, `zx6r`, `ninjar`, `ninjarr`; `mxking` for `satria`; `vino` (engine, belt case, shock, stand, controls) for `mio`; `xadv` through `tools/srgt_donor.npz` (grips, switches, levers, fluid cups) for `srgt`, `xmax`, `gs` and `cb150x`; `pcx` for `forza`; `ola` for `omo`. The mechanical parts of `nmax` are too coarse to reuse (their detail is only in the picture). The donor is named in `CREDITS.md`.
+3. Otherwise the bike is built in code from photographs, with small parts taken whole from a bike the game already has. Bases so far: `naked` (levers, switches, grips, sprocket, caliper, tank cap) for `xsr`, `cbr`, `zx6r`, `ninjar`, `ninjarr`; `mxking` for `satria`; `vino` (engine, belt case, shock, stand, controls) for `mio`; `xadv` through `tools/srgt_donor.npz` (grips, switches, levers, fluid cups) for `srgt`, `xmax`, `gs` and `cb150x`; `pcx` for `forza`; `ola` for `omo`; `srgt_donor.npz` also for `aerok`; the grips of `mxking` for `grand`; `win` and `es2` take nothing. The mechanical parts of `nmax` are too coarse to reuse (their detail is only in the picture). The donor is named in `CREDITS.md`.
 
 Building from photographs, in this order
 1. Photographs: right side square-on, front three-quarter, rear three-quarter; left, front, rear and cockpit if they exist. Wikimedia Commons first, then a dealer's walkaround set or sales listings, image search only in a real browser. They go to `.work/foto-<key>` and never into the game.
@@ -205,7 +205,7 @@ Entries a bike needs. A missing one gives no error, only the fault named in brac
 - This guide: the rebuild commands with their numbers, in a section of chapter 8.
 
 Numbers
-- `top` is m/s, `acc` m/s² at a standstill (`a = acc * (1 - (v / top)²)`); the opponents of a race take both from the player's bike. Set them from the real bike's class against the table, not from its data sheet: 125 cc commuter 30 / 4.7, 155 cc sport 41 / 7.0, 250 cc scooter 37 / 5.2, 300 cc twin 46 / 7.8, 745 cc scooter 42.5 / 6.9, 900 cc triple 52 / 9.2, 636 cc four 56 / 9.4.
+- `top` is m/s, `acc` m/s² at a standstill (`a = acc * (1 - (v / top)²)`); the opponents of a race take both from the player's bike. Set them from the real bike's class against the table, not from its data sheet: 100 cc commuter 26.5 / 4.1, 100 cc underbone 25.5 / 3.9, 125 cc commuter 30 / 4.7, 155 cc sport scooter 33.5 / 5.3, 155 cc sport 41 / 7.0, 250 cc scooter 37 / 5.2, 300 cc twin 46 / 7.8, 745 cc scooter 42.5 / 6.9, 900 cc triple 52 / 9.2, 636 cc four 56 / 9.4.
 - `maxLean` from the model: the smallest y / |x| over the parts that are not wheels, then arctan, a little below it.
 - `tail` is the height and z of the tail lamp's glow, `rak` the place of the soft bag when the lamp is far behind the seat, `tunduk` the look down in first person (set it with the rider visible).
 
@@ -944,7 +944,41 @@ The portrait screen of a phone (`#putar`)
 - A front plate under a beak hangs in the air: the builder adds a small carrier.
 - `cek_roda.js` gives low shares for thin black spokes too (0.17 front, 0.08 rear) although the wheels turn: judge by the picture.
 - In a sheet of several bikes with `pandang=mata` the first cell is taken before the look has settled (it looks higher): list the bike twice and judge the last cell.
-- A ride at speed without waiting: `await g.setBike('<key>')`, `g.G.manual = true`, `g.G.auto = () => ({ x: 0, g: 1, b: 0 })`, 3,000 calls of `g.step(1 / 60)` at `suramadu`, counting `P.air` and `P.down`. At `kelok` the auto steer holds the bike to 69 km/h; on the bridge it reached 117 of its 131. The speed dial is not updated in manual mode.
+- A ride at speed without waiting: `await g.setBike('<key>')`, `g.G.manual = true`, `g.G.auto = () => ({ x: 0, g: 1, b: 0 })`, 3,000 calls of `g.step(1 / 60)` at `suramadu`, counting `P.air` and `P.down`. Start the page with `--place suramadu` (or wait 6 s after a teleport: before that the bike is still in the old region and falls), and take the traffic away first (`g.opt.cars = 0; g.traffic.fill(0, P.s)`), or the bike falls on a car and it looks like a fault of the bike. At `kelok` the auto steer holds the bike to 69 km/h; on the bridge it reached 117 of its 131. The speed dial is not updated in manual mode.
+
+### Found while adding the Winning 100, the Grandia, the Aero-K 155, the made-up names and the two-stroke smoke (2026-12-31)
+
+Names
+- Since 2026-12-31 every bike has a made-up name (`CLAUDE.md`). The sections above were written before and call the bikes by their earlier names; go by the key. Keys and file names were not changed. A name stands in `BIKES`, in `var BIKES` of `server/stats_page.js` and in the first column of `jalan-desa/CREDITS.md` (also inside the rows of bikes that took parts from it). Names are not translated; a note is, so a changed note needs its entry in `bahasa.js` changed with it.
+- The longest names (`Klasik Inggris 500`, `Petualang GT 200`) fit the selection screen at 390 x 780 and 740 x 360.
+
+The three bikes
+- `win` (all in code, no donor): `python -P tools/win.py` (`--daftar`, `--potong`, `--miring`), `python -P tools/cat_motor.py win`, `python -P tools/lengan.py cb125 win --up 0.012 --back 0.02 --hand 0.020 -0.018 -0.062 --foot 0 0 -0.023`, then delete `jk_coklat_win.bin`, `jk_kulit_win.bin` and `r_win.glb`. 42,859 triangles. The rider's pegs touch at 0.865 rad (`maxLean` 0.83).
+- `grand` (grips with switches from `mxking`, komp 27 and 28): `python -P tools/grand.py` (`--potong`, `--miring`, `--daftar`), `python -P tools/cat_motor.py grand`, `python -P tools/lengan.py revo grand --up -0.005 --back -0.07 --hand -0.005 0.020 -0.106 --foot -0.012 0.040 0.03`, then delete the three extra files. 33,420 triangles. The rider's pegs touch at 0.711 rad (`maxLean` 0.70).
+- `aerok` (grips, switches, cups and levers of `tools/srgt_donor.npz`): `python -P tools/aerok.py` (`--miring`, `--potong`), `python -P tools/cat_motor.py aerok`, `python -P tools/lengan.py pcx aerok --up 0.036 --hand 0.002 -0.016 0.060 --foot -0.03 -0.006 -0.045 --toe 9`; from `pcx` no extra files are made. 42,360 triangles. The radiator cover touches at 0.75 rad (`maxLean` 0.74).
+- Three agents at a time took 54, 60 and 67 minutes. No difference in `frame ms` against `ybr`, `cub` and `nmax`.
+- Parts without a picture of their own read the pixel (.97, .97) of the bike's picture: keep that corner white, or every chrome and alloy part takes the colour painted there.
+- `pipa()` gives NaN corners when its first two points are the same; the part vanishes with only a numpy warning.
+- Photographs of a bike on its stand show the bars at full lock: give the front group a steering angle of its own per photograph in the camera fit. Check a photograph for mirroring by its lettering.
+- A soft bag on a bike with a high grab rail lands on the rail: give the `BIKES` row a `jok`.
+- At `kilometernol` the paving lies above the wheels' ground and tyres look flat; judge tyres at `kelok`.
+- `tools/cat/<key>.json` needs the key `pilih`.
+- A drawing laid flat on a panel tears where it crosses a sharp fold: end it before the fold and begin anew after it. A part laid on a curved surface needs 5 to 8 mm of lift.
+- `potong` needs a point for every separate piece of the stock silencer (bolts, heat shield, brackets); one part name for all of them lets `--potong` list them.
+- `cek_modif.js`: `pandang=mata` must be the only or the first view (the field of view eases with `dt`, and the probe draws with a `dt` near 0). Defaults such as `boks=tanpa` must come after the wanted choice in the address: the first value counts. Chrome differs between two runs of one view, because the sky reflection is not always ready.
+- `cek_pilih.js`: start from the neighbour in the kind's list (`motor=ybr&tekan=ArrowRight`) and end `tekan` on the bike, without `Enter` or `pad0`. It stores the colour and the language it chooses for the rest of the browser session: run it last.
+- `sed -i` in Git Bash writes LF line endings. Git does not show it, but `tools/gabung_daerah.py` and every script that splits on CRLF then sees the file as one line. Two agents and the main session did this in one job: edit with the Edit tool or with Python and `newline=''`, and check with `git ls-files --eol`.
+- Merging three bike agents: `gabung_daerah.py <key> .work/cek/<job>/base`, then by hand the `BIKES` row when the main session changed the row it stood before, the key in `JENIS`, the name in `var BIKES`, and the row of `CREDITS.md` when its neighbour was renamed. Then check that every line of the agent's files that is not in the base is in the merged file.
+- Another session can commit in the same folder while a job runs, and takes along whatever is changed in the files it adds (here the renamed list of `server/stats_page.js`). Look at `git log` before the commit.
+
+The two-stroke smoke (`kepul()` in `main.js`)
+- A bike with `tak: 2` gives puffs from `ujungKnalpot(k, racing)` of `modif.js` (the end of the slip-on's place in `DUDUK[k].kan`; for the stock silencer at the height where the slip-on begins) while `P.rpm` is below about 4,600, more with throttle. Idling fills `asapIsi` in 2.5 s; it comes out as a thicker cloud when the throttle opens. Only the player's bike; opponents and online riders have none.
+- The cards are a `Debu` of `sebar.js` of its own, hung in the scene with `{ root: scene, st: {}, dekat: true }`: only six regions have a `site.debu`. `dekat` selects a second material that fades the cards from 1.3 m towards the camera in place of 4 m; with the shared one smoke 2 to 3 m from the camera is invisible.
+- One draw call while puffs live (200 against 199), no difference in `frame ms`. To compare in one probe: `g.BIKES.rxk.tak = 0` switches the smoke off.
+- The riding camera cuts the picture at about the number plate, and what drifts back from the tail leaves the picture faster than it rises. So the puffs rise 0.3 to 0.5 m/s and drift back slowly at a standstill; even so the smoke is only a light haze beside the tail there, and on the classic scooters (outlet at 0.22 m) it stays below the picture. It is plain from the side and in a photograph.
+- A strength of 0.12 was invisible against grass by day; the puffs have 0.3 to 0.46.
+- `tools/shot.py` takes its picture one to two seconds after the probe returns (it measures the frame time first). To show one moment, end the probe with `g.G.manual = true; g.draw(0.0001)`: the loop stops and the canvas keeps that frame. `kepul()` runs in `loop()`, not in `step()`, so a ride in manual mode shows no smoke.
+- A probe camera for the running game: replace `g.renderer.render` and set the camera there when it is called with `g.camera` (as `cek_modif.js` does); the loop keeps running.
 
 ## 9. Keeping this guide
 

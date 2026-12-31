@@ -55,14 +55,14 @@ export class Sebar {
   dispose() { for (const k in this.K) for (const q of this.K[k].L || []) q.dispose(); }
 }
 // ---------- dust and smoke: soft cards in one draw call ----------
-const NP = 110, dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uLight: vegU.uLight, uFogC: vegU.uFogC, uFogD: vegU.uFogD },
-  vertexShader: 'attribute vec4 p,q; attribute vec3 t; uniform vec3 uLight; varying vec2 u; varying float a,D; varying vec3 k; void main(){ u=position.xy; a=q.z; k=t; vec4 m=viewMatrix*vec4(p.xyz,1.); D=length(m.xyz); a*=smoothstep(.8,4.,D); m.xy+=position.xy*q.xy; gl_Position=projectionMatrix*m; }',
+const NP = 110, bahanDebu = (dekat, penuh) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uLight: vegU.uLight, uFogC: vegU.uFogC, uFogD: vegU.uFogD },
+  vertexShader: 'attribute vec4 p,q; attribute vec3 t; uniform vec3 uLight; varying vec2 u; varying float a,D; varying vec3 k; void main(){ u=position.xy; a=q.z; k=t; vec4 m=viewMatrix*vec4(p.xyz,1.); D=length(m.xyz); a*=smoothstep('+dekat+','+penuh+',D); m.xy+=position.xy*q.xy; gl_Position=projectionMatrix*m; }',
   fragmentShader: `uniform vec3 uLight,uFogC; uniform float uFogD; varying vec2 u; varying float a,D; varying vec3 k; void main(){ float r=dot(u,u); if(r>1.) discard; float s=(1.-r)*(1.-r)*a; float f=1.-exp(-uFogD*uFogD*D*D); gl_FragColor=vec4(mix(k*uLight,uFogC,f),s);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  }` });
+  }` }), dustMat = bahanDebu('.8', '4.'); let dekatMat = null; // the cards fade out from 4 m towards the camera; site.dekat (the smoke of the player's own exhaust, which is that near all the time): from 1.3 m
 export class Debu {
-  constructor(site) { this.site = site; const g = new THREE.InstancedBufferGeometry(); g.index = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); const A = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NP * k), k).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }; this.p = A('p', 4); this.q = A('q', 4); this.t = A('t', 3); this.mesh = new THREE.Mesh(g, dustMat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.fires = []; this.uap = []; this.S = []; this.wait = 0; site.root.add(this.mesh); }
+  constructor(site) { this.site = site; const g = new THREE.InstancedBufferGeometry(); g.index = new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 0, 2, 3]), 1); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); const A = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NP * k), k).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return a; }; this.p = A('p', 4); this.q = A('q', 4); this.t = A('t', 3); this.mesh = new THREE.Mesh(g, site.dekat ? (dekatMat ||= bahanDebu('.3', '1.3')) : dustMat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4; this.fires = []; this.uap = []; this.S = []; this.wait = 0; site.root.add(this.mesh); }
   // one puff: place, drift, life in seconds, half width and height at the end, strength, colour
   puff(x, y, z, vx, vy, vz, life, w, h, a, col, b = 0.35) { if (this.S.length < NP) this.S.push({ x, y, z, vx, vy, vz, t: 0, life, w, h, a, col, b }); }
   update(dt, P, terr, wet) {
