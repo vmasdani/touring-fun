@@ -45,7 +45,7 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Bebek': 'Underbone', 'Skuter': 'Scooter', 'Skuter maxi': 'Maxi scooter', 'Listrik': 'Electric', 'Harian': 'Commuter', 'Klasik': 'Classic', 'Sport naked': 'Naked sport', 'Sport fairing': 'Faired sport', 'Trail': 'Trail',
   // loading, phone
   'Memanaskan mesin': 'Warming up the engine', 'Memuat…': 'Loading…', 'Gagal memuat: {0}. Jalankan lewat serve.ps1.': 'Loading failed: {0}. Start the game with serve.ps1.',
-  'Putar ponsel': 'Turn your phone', 'Touring Fun dimainkan dengan layar mendatar.': 'Touring Fun is played in landscape.', 'Layar penuh mendatar': 'Full screen, landscape',
+  'Putar ponsel': 'Turn your phone', 'Touring Fun dimainkan dengan layar mendatar.': 'Touring Fun is played in landscape.', 'Layar penuh mendatar': 'Full screen, landscape', 'Tekan tombol ini': 'Press this button', 'Layar jadi penuh dan mendatar sekaligus. Kalau ponsel hanya diputar, layar tidak penuh.': 'The screen goes full and landscape in one step. If you only turn the phone, it does not go full screen.',
   // riding screen
   'Auto steer, klik untuk menyalakan atau mematikan': 'Auto steer, click to switch it on or off', 'Peta kecil, klik untuk membuka peta besar': 'Small map, click to open the large map', 'Peta dunia': 'World map',
   'Posisi': 'Position', 'Putaran': 'Laps', 'Waktu': 'Time', 'Terbaik': 'Best', 'Jalan': 'Road', 'Kamera': 'Camera', 'Foto': 'Photo', 'Sein kiri': 'Left turn signal', 'Sein kanan': 'Right turn signal', 'Klakson': 'Horn',
