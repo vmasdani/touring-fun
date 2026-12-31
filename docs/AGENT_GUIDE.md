@@ -45,7 +45,7 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Graphics levels and what a picture costs | `pasca.js` (finishing), `hemat.js` (the knobs: desktop, phone, "Ultra ringan"), `tekstur.js` (smaller pictures before the upload), `rinci.js`; chosen by `ukurGrafik`, `pilihGrafik` in `main.js` |
 | Loading | `muat.js` (the script of the page: loading texts, the bar, the text on the black screen; it starts `main.js`); a lost graphics context: `hilang()`, `pulihkan()` in `main.js` |
 | Texts and languages | `bahasa.js` (dictionary `KAMUS` keyed by the Indonesian text, `t()`, `tulis()`, `simpul()`, `atribut()`), `tombol.js` (button prompts), `kontrol.js` (controls page `#kontrol`) |
-| Phone | touch sticks and full screen at the end of `main.js`; `gyro.js` (leaning by tilting the phone, `setGyro` in `main.js`) |
+| Phone | touch sticks, the other controls (buttons, wheel: `opt.kiri`, `opt.kanan`) and full screen at the end of `main.js`; `gyro.js` (leaning by tilting the phone, `setGyro` in `main.js`) |
 | Number plates | `../plat.js` (`PLAT`: one row per bike), drawn by `pelat()` in `main.js` and as one instanced mesh in `../fleet.js` |
 | Malang dan Batu | `malang.js` (all sights, plants and life at the stops) |
 | Bali Timur | `balitimur.js` (Besakih, Tirta Gangga, Lempuyang, the stops, dry coast and lotus) |
@@ -999,6 +999,12 @@ The two-stroke smoke (`kepul()` in `main.js`)
 - Modelled lettering (`p_r15`, `p_r3`, `p_pcx`): faces of their own colour lying a millimetre above a panel. Giving them the panel's colour is not enough, they are lit differently and stay readable; the table sinks them 4 to 12 mm under the panel as well (`geser`). On a bike coloured by its picture the letters differ from the panel only in `TEXCOORD_1` (chrome: `rmdari`). `tools/cat_motor.py --lihat <key> --pilih "<rule>" --pandang kiri,kanan --skala 1000` draws the bike with the chosen faces in pink without a browser (two or three views; with four it stops with an error). The numbers of the connected parts in the paint rules (`K(...)`) do not move: no face is taken out.
 - The pictures of the menu buttons are style rules only (`index.html`, the line after `.sj{...}`): `::before` with a mask from an inline SVG in the colour of the text, keyed by the button's id. The code and `bahasa.js` set the words of several of these buttons (`tulis`), which would wipe a picture written into the button. No real company's logo: the link to the source code has a plain `</>`.
 - A picture in front of the words makes a button wider than its words alone, and one wrapped label in the two-button rows of the map screen pushed the last row off a 768 px screen. Measure every button with and without the pictures at 1366 x 768, 1280 x 720, 740 x 360 and 390 x 780, in both languages (a probe that adds a style hiding the `::before` rules, measures, removes it and measures again). `#bukuBtn` shrinks with the width of the list (`cqw`, `.aksi` is a size container); below 561 px of height the map screen has no pictures.
+
+### Found while adding buttons and a wheel to the phone controls (2026-12-31)
+
+- Every control on the screen only writes `touch.x`, `touch.g` and `touch.b`; `input()` in `main.js` is the one reader. The choice is `opt.kiri` (`analog`, `tombol`, `setir`) and `opt.kanan` (`analog`, `tombol`), shown by the body classes `kiri-*` and `kanan-*`; the rows in the start menu have the class `gyr` (phone only). The controls page takes a list as the phone entry for texts that differ (`kontrol.js`, `.jv`).
+- A real held finger in a test: `ctx.new_cdp_session(page)` and `Input.dispatchTouchEvent` (`touchStart`, `touchMove` with all points still down, `touchEnd` with none). `__g.input()` returns what the bike gets. Script: `.work/tmp/jari/uji.py [width height]` (not in git).
+- Below 641 px of width AUTO STEER and GYRO stand at the left edge under the turn signals: anything new at the bottom left must stay below y = 230 there.
 
 ## 9. Keeping this guide
 

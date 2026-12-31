@@ -2,11 +2,12 @@
 // Which columns show is decided by the CSS in index.html: keyboard and gamepad on a computer; on a phone the screen, and the gamepad once one was used (body class pad-pernah, tombol.js).
 import { tulis, simpul } from './bahasa.js';
 // [action, keyboard, gamepad, phone]. [W] is a drawn key or button, the rest are words; both are looked up in bahasa.js. A gamepad entry of two holds type A and type B (main.js: opt.pad, body class pad-b)
+// A phone entry that is a list holds the side of the screen and one text for each of its controls: analog, tombol, setir (main.js: opt.kiri, opt.kanan, body classes kiri-* and kanan-*)
 const ISI = [
   [['Berkendara', [
-    ['Gas', '[W] [\u2191]', ['[RT]', '[Stik kanan \u2191]'], 'jempol kanan ke atas'],
-    ['Rem, mundur', '[S] [\u2193]', ['[LT]', '[Stik kanan \u2193]'], 'jempol kanan ke bawah'],
-    ['Rebah', '[A] [D] [\u2190] [\u2192]', '[Stik kiri]', 'jempol kiri, atau [GYRO] dan miringkan ponsel'],
+    ['Gas', '[W] [\u2191]', ['[RT]', '[Stik kanan \u2191]'], ['kanan', 'jempol kanan ke atas', '[GAS]']],
+    ['Rem, mundur', '[S] [\u2193]', ['[LT]', '[Stik kanan \u2193]'], ['kanan', 'jempol kanan ke bawah', '[REM]']],
+    ['Rebah', '[A] [D] [\u2190] [\u2192]', '[Stik kiri]', ['kiri', 'jempol kiri, atau [GYRO] dan miringkan ponsel', 'tombol kiri dan kanan, atau [GYRO] dan miringkan ponsel', 'putar setir, atau [GYRO] dan miringkan ponsel']],
     ['Lihat sekitar', 'geser mouse', ['[Stik kanan]', '[LT] kiri, [RT] kanan'], ''],
     ['Lihat belakang', '[V]', ['[Stik kanan] ke bawah', '[LT] + [RT]'], ''],
     ['Kamera', '[C]', '[Y]', '[Kamera]'],
@@ -49,5 +50,5 @@ const buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c)
 function tombol2(s, pad) { return s.split(/(\[[^\]]+\])/).filter((q) => q.trim()).flatMap((q) => { const w = q.trim(), k = w[0] === '[' ? w.slice(1, -1) : null; return [k ? kata('b', !pad ? '' : k === 'R3' ? 'r3' : k === 'L3' ? 'l3' : /^[ABXY]$/.test(k) ? k : '', k) : buat('span', '', simpul(w)), ' ']; }); }
 export function kontrol(el) {
   el.replaceChildren(...ISI.map((kolom) => buat('div', 'kol', ...kolom.map(([judul, L]) => buat('section', '', buat('div', 'br jdl', kata('h3', '', judul), kata('span', 'kbk', 'Keyboard'), kata('span', 'jari', 'Layar'), kata('span', 'padk', 'Gamepad')),
-    ...L.map(([aksi, k, p, j]) => buat('div', 'br' + (j ? '' : ' tj'), kata('span', '', aksi), buat('span', 'kbk', ...tombol2(k)), buat('span', 'jari', ...tombol2(j || '\u2013')), buat('span', 'padk', ...(Array.isArray(p) ? p.map((q, i) => buat('span', i ? 'tb' : 'ta', ...tombol2(q, true))) : tombol2(p || '\u2013', true))))))))));
+    ...L.map(([aksi, k, p, j]) => buat('div', 'br' + (j ? '' : ' tj'), kata('span', '', aksi), buat('span', 'kbk', ...tombol2(k)), buat('span', 'jari', ...(Array.isArray(j) ? j.slice(1).map((q, i) => buat('span', 'jv v-' + j[0] + '-' + ['analog', 'tombol', 'setir'][i], ...tombol2(q))) : tombol2(j || '\u2013'))), buat('span', 'padk', ...(Array.isArray(p) ? p.map((q, i) => buat('span', i ? 'tb' : 'ta', ...tombol2(q, true))) : tombol2(p || '\u2013', true))))))))));
 }
