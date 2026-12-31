@@ -22,10 +22,10 @@ export default defineConfig({
 			IDLE_SEC: bindings.text("90"),
 			SWEEP_SEC: bindings.text("120"),
 			STALE_SEC: bindings.text("300"),
-			// statistics: rows written and rows read a day, new visits a day (see README.md)
-			STATS_WRITES: bindings.text("150000"),
-			STATS_READS: bindings.text("100000000"),
-			STATS_VISITS: bindings.text("10000"),
+			// statistics: rows written and rows read a day (each about 1.2 times a thirtieth of what the plan includes a month), new visits a day (see README.md)
+			STATS_WRITES: bindings.text("2000000"),
+			STATS_READS: bindings.text("1000000000"),
+			STATS_VISITS: bindings.text("50000"),
 			DUNIA: bindings.durableObject({ worker: "touring-fun-mp", exportName: "Dunia" }),
 		},
 		exports: { Dunia: exports.durableObject({ storage: "sqlite" }) },

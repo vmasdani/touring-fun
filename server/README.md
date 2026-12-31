@@ -7,7 +7,7 @@ What it does:
 - Every open game page holds one WebSocket to it. The server tells all pages how many players there are, also the offline ones.
 - A rider who switches to online is shown to the other online riders as a ghost: riders see each other but never collide. Each rider has a name, chosen in the game before going online; it travels in the look under the key `n` (spaces as `_`) and the game shows it above the bike and on the map. There is no chat.
 - It keeps visit statistics, which only the owner can see on a page of their own (chapter *Statistics*).
-- It tells every game page today's leaderboard: the kilometres ridden today by the players who gave themselves a name, online or not.
+- It tells every game page the leaderboard of the day and of the week: the kilometres ridden by the players who gave themselves a name, online or not.
 
 ## Limits (Workers Paid plan)
 
@@ -21,9 +21,9 @@ The server ran on the Workers Free plan until 2026-12-30 and now runs on Workers
 | `STALE_SEC` | 300 | a page that sent no ping for this long is closed (the game pings every 100 s and connects again by itself) |
 | `SWEEP_SEC` | 120 | how often the alarm looks for such riders and pages, while somebody is online |
 | `ORIGINS` | the game's site | pages that may connect |
-| `STATS_VISITS` | 10,000 | new visits recorded a day |
-| `STATS_WRITES` | 150,000 | rows the statistics write a day; after that `st` messages are dropped until 00:00 UTC |
-| `STATS_READS` | 100,000,000 | rows the statistics page and the leaderboard may read a day |
+| `STATS_VISITS` | 50,000 | new visits recorded a day; later ones can play as usual and are not counted |
+| `STATS_WRITES` | 2,000,000 | rows the statistics write a day; after that `st` messages are dropped until 00:00 UTC |
+| `STATS_READS` | 1,000,000,000 | rows the statistics page and the leaderboard may read a day |
 
 One object serves everybody, so even awake all day it uses 11,059 GB-s, about 343,000 in a month of 31 days: inside what the plan includes. It sleeps when no online rider is sending.
 
@@ -53,7 +53,7 @@ The code is in `stats.js` (storage, login, rate limits) and `stats_page.js` (the
 | `GET /touring-fun/stats` | the login form, or the dashboard with a valid session |
 | `POST /touring-fun/stats/login` | form field `key`; sets the session cookie (30 days) |
 | `POST /touring-fun/stats/logout` | clears the cookie |
-| `GET /touring-fun/stats/api` | the numbers as JSON; 401 without a session. `last` holds the newest 3,000 visits, each as a list (the order is in `stats.js`); the page sorts, filters and pages them itself, so that costs the server nothing |
+| `GET /touring-fun/stats/api` | the numbers as JSON; 401 without a session. `last` holds the newest 3,000 visits, each as a list (the order is in `stats.js`); the page sorts, filters and pages them itself, so that costs the server nothing. `top` and `topw` are the leaderboards of the day and of the week (name, metres, bike), `live` the two days that were counted from the visits themselves, `summed` the newest day that has its daily summary |
 
 The key is the Worker secret `STATS_KEY`. Without it all these routes answer 404. Use a long random one, for example from `node -e "console.log(crypto.randomUUID())"`. Either upload it with a deploy, from a JSON file outside the repository that holds `{"STATS_KEY":"..."}`:
 
@@ -67,7 +67,19 @@ Later deploys keep it. A new key ends all sessions. For a local server put `STAT
 
 The session is checked in the Worker, so a stranger never reaches the Durable Object. Rate limits: 5 logins in 10 minutes and 60 requests a minute for the page and the API, per client (an IPv6 /64 counts as one client), then 429 with `Retry-After`. The counters are in the Cache API under a keyed hash of the address, so they count per Cloudflare data centre and can let a few more through when requests arrive at the same moment. They do not replace a long key.
 
-What it costs of the plan (50 million rows written and 25 billion rows read a month are included): a new visit writes 2 rows and an `st` message 2, so a page that is ridden for an hour writes about 42. The limits above keep a month far inside that, also when old visits are cleared away. The leaderboard reads today's visits at most once a minute, out of the same budget of rows read as the statistics page. When the budget is used up, online mode goes on as usual.
+### Daily summaries
+
+The page never reads the visits of 90 days. Three tables hold what it needs:
+
+| Table | One row per | Used for |
+| --- | --- | --- |
+| `kunjung` | visit | today and yesterday, the leaderboard, the table of the newest 3,000 visits |
+| `harian` | finished day | every older day: visits, players, time, distance, online visits, and what the charts show of it (hours, countries, devices, languages, bikes, areas; the largest 300 of each) |
+| `orang` | player | first and last day; the different players of the last 7, 30 or 90 days are those whose last day lies in them |
+
+A day is finished two days later, because a page that stays open over midnight still writes into the visit of the day before; what such a page writes after that is not counted. The summary is made when a game or the statistics page is next used on a new UTC day (07:00 WIB). So a load of the page reads the visits of two days, at most 90 rows of `harian`, and counts the rows of `orang`; before 2026-12-31 it read every visit of 90 days into memory. On the page, a mark at each heading says where its numbers come from: **Live** (counted from the visits themselves, at most a minute old) or **Daily summary** (finished days from `harian`, with today and yesterday added live, so those numbers are up to date as well).
+
+What it costs of the plan (50 million rows written and 25 billion rows read a month are included): a new visit writes 2 rows, one more when it is the player's first of the day, and an `st` message writes 2, so a page that is ridden for an hour writes about 43. `STATS_WRITES` and `STATS_READS` are each about 1.2 times a thirtieth of that, so a busy day has room and an ordinary month stays inside the plan. Only a month in which every day reaches the limit costs extra: at most 10 million rows written (1 dollar a million) and 5 billion rows read (0.001 dollars a million). On 2026-12-31 a day used about 120,000 rows written and 3.5 million rows read. `STATS_VISITS` has no limit of the plan behind it: a visit wrote about 7 rows that day, so 50,000 visits fit into `STATS_WRITES` several times. `DAY_MESSAGES` does not follow this rule: a thirtieth of the included million requests is 667,000 messages, less than a morning of players, so it bounds the price of a day instead. The leaderboard reads today's visits at most once a minute, out of the same budget of rows read as the statistics page. When the budget is used up, online mode goes on as usual.
 
 To see the page with sample data, run a local server with an empty database and fill it:
 
@@ -76,7 +88,7 @@ To see the page with sample data, run a local server with an empty database and 
 
 ### What is collected
 
-One row for each visit (each time the game is loaded): the first and the last time, country and city as Cloudflare reports them, device class (phone, tablet, computer), browser family, language, a random visitor id that the game keeps in the browser's local storage, the online name if one was set, area and bike with the time ridden in each, time and distance ridden, the number of places found, the hours of the day in which the page was active, and whether the player went online. IP addresses and the User-Agent text are not stored, and the game sets no cookies; only the owner's statistics page has one, for its login. All of this is seen by the owner only, with one exception: the name a player chose, the distance that player rode today and this week, and the bike ridden longest in that time are shown to every player, on the leaderboard. After 90 days the visits of a day are replaced by one row of totals (visits, players, time, distance, online visits). This clearing happens when a game or the statistics page is next used on a new day, three days' worth at a time.
+One row for each visit (each time the game is loaded): the first and the last time, country and city as Cloudflare reports them, device class (phone, tablet, computer), browser family, language, a random visitor id that the game keeps in the browser's local storage, the online name if one was set, area and bike with the time ridden in each, time and distance ridden, the number of places found, the hours of the day in which the page was active, and whether the player went online. IP addresses and the User-Agent text are not stored, and the game sets no cookies; only the owner's statistics page has one, for its login. All of this is seen by the owner only, with one exception: the name a player chose, the distance that player rode today and this week, and the bike ridden longest in that time are shown to every player, on the leaderboard. After 90 days the visits of a day are cleared away; its daily summary and the row of each player (a random id with the first and the last day) stay. This clearing happens when a game or the statistics page is next used on a new day, three days' worth at a time.
 
 ## Messages
 

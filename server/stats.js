@@ -1,12 +1,16 @@
-// Visit statistics of Touring Fun. Two halves: Statistik lives in the Durable Object and keeps one row per visit in its SQLite storage; statsRoute() runs in
+// Visit statistics of Touring Fun. Two halves: Statistik lives in the Durable Object and keeps one row per visit in its SQLite storage, one row per finished day and one per player; statsRoute() runs in
 // the Worker and serves the owner's page: it checks the session and the rate limits before anything reaches the object, so strangers cannot wake it.
 // No client address and no raw User-Agent is stored. README.md in this folder has the messages, the routes and the limits.
 import { loginPage, dashPage } from './stats_page.js';
 
-const JAM = 3600000, HARI = 24 * JAM, KEEP = 90, LIST = 3000, TOP = 10, ID = /^[a-z0-9]{12,40}$/, KEY = /^[\w.-]{1,24}$/, NAMA = /^[\p{L}\p{N} _.-]{1,16}$/u;
+const JAM = 3600000, HARI = 24 * JAM, KEEP = 90, LIST = 3000, TOP = 10, KUNCI = 300, ID = /^[a-z0-9]{12,40}$/, KEY = /^[\w.-]{1,24}$/, NAMA = /^[\p{L}\p{N} _.-]{1,16}$/u;
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), bulat = (v, max) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.max(0, Math.min(max, v))) : 0);
 const hariWib = (t) => Math.floor((t + 7 * JAM) / HARI), jamWib = (t) => Math.floor(((t + 7 * JAM) % HARI) / JAM), tgl = (h) => new Date(h * HARI).toISOString().slice(0, 10), senin = (h) => h - ((h + 3) % 7); // days are counted in WIB (UTC+7); senin: the Monday of the week of day h (day 0 was a Thursday)
 const isi = (s) => { try { return JSON.parse(s) || {}; } catch { return {}; } };
+const put = (o, k, n) => o.set(k, (o.get(k) || 0) + n), BAGI = [['c', 'countries'], ['d', 'devices'], ['l', 'languages'], ['b', 'bikes'], ['a', 'areas']];
+// what a day adds up to: visits, players, seconds, metres, online, visits active per hour (h), and visits per country, device and language, seconds per bike and area
+const hariBaru = () => ({ v: 0, P: new Set(), s: 0, m: 0, o: 0, h: Array(24).fill(0), c: new Map(), d: new Map(), l: new Map(), b: new Map(), a: new Map() });
+const catat = (A, r) => { A.v++; A.P.add(r.vid); A.s += r.s; A.m += r.m; A.o += r.o; for (let i = 0; i < 24; i++) if (r.jam >> i & 1) A.h[i]++; put(A.c, r.c || '', 1); put(A.d, r.d || '', 1); put(A.l, r.l || '', 1); for (const [k, n] of Object.entries(isi(r.wil))) put(A.a, k, n); for (const [k, n] of Object.entries(isi(r.mot))) put(A.b, k, n); };
 const tambah = (s, k, n) => { const o = isi(s); if (k && n > 0 && (Object.hasOwn(o, k) || Object.keys(o).length < 30)) o[k] = (Object.hasOwn(o, k) ? o[k] : 0) + n; return JSON.stringify(o); };
 
 // ---------- in the Worker: what is known about a page when it connects ----------
@@ -27,27 +31,50 @@ export class Statistik {
     // WITHOUT ROWID and no other index: a new visit is one row written. wil and mot: seconds ridden per area and per bike as JSON; jam: a bit for every hour of the day (WIB) in which the page was heard
     this.sql.exec(`CREATE TABLE IF NOT EXISTS kunjung (hari INTEGER NOT NULL, sid TEXT NOT NULL, vid TEXT NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, c TEXT, k TEXT, d TEXT, w TEXT, l TEXT, n TEXT DEFAULT '', a TEXT DEFAULT '', b TEXT DEFAULT '',
       s INTEGER DEFAULT 0, m INTEGER DEFAULT 0, f INTEGER DEFAULT 0, o INTEGER DEFAULT 0, jam INTEGER DEFAULT 0, wil TEXT DEFAULT '{}', mot TEXT DEFAULT '{}', PRIMARY KEY (hari, sid)) WITHOUT ROWID`);
-    this.sql.exec('CREATE TABLE IF NOT EXISTS ringkas (hari INTEGER PRIMARY KEY, v INTEGER, p INTEGER, s INTEGER, m INTEGER, o INTEGER)'); // one row per day older than KEEP days
+    // one row per finished day: everything the owner's page shows of it, so the page never reads the visits of 90 days. x: h and the lists of BAGI as JSON, the largest KUNCI of each. (ringkas, the table before 2026-12-31, was never filled on the live server and is not used.)
+    this.sql.exec('CREATE TABLE IF NOT EXISTS harian (hari INTEGER PRIMARY KEY, v INTEGER, p INTEGER, s INTEGER, m INTEGER, o INTEGER, x TEXT)');
+    // first and last day of every player. The different players of the last n days are those whose last day lies in them, so no list of names has to be held to count them
+    this.sql.exec('CREATE TABLE IF NOT EXISTS orang (vid TEXT PRIMARY KEY, h0 INTEGER NOT NULL, h1 INTEGER NOT NULL) WITHOUT ROWID');
     this.sql.exec('CREATE TABLE IF NOT EXISTS jatah (k INTEGER PRIMARY KEY, hari TEXT, tulis INTEGER, baru INTEGER, baca INTEGER)'); // what the statistics used of the plan today (UTC); in storage because the memory is lost when the object sleeps
   }
 
-  // today's use; the first message of a new UTC day also clears away old visits
+  // today's use; the first message of a new UTC day also adds up the day that is finished and clears away old visits
   pakai() {
     const d = new Date().toISOString().slice(0, 10); this.j ||= this.sql.exec('SELECT hari, tulis, baru, baca FROM jatah WHERE k = 1').toArray()[0] || { hari: '', tulis: 0, baru: 0, baca: 0 };
-    if (this.j.hari !== d) { this.j = { hari: d, tulis: 0, baru: 0, baca: 0 }; this.lipat(); this.simpan(); } return this.j;
+    if (this.j.hari !== d) { this.j = { hari: d, tulis: 0, baru: 0, baca: 0 }; this.rapikan(hariWib(Date.now())); this.lipat(); this.simpan(); } return this.j;
   }
 
   simpan() { const j = this.j; j.tulis++; this.sql.exec('INSERT INTO jatah (k, hari, tulis, baru, baca) VALUES (1, ?, ?, ?, ?) ON CONFLICT (k) DO UPDATE SET hari = excluded.hari, tulis = excluded.tulis, baru = excluded.baru, baca = excluded.baca', j.hari, j.tulis, j.baru, j.baca); }
 
-  // visits older than KEEP days become one row per day; at most three days at a time, so that a long pause does not cost everything at once
+  // One day of visits becomes its row in harian
+  tutup(h) {
+    const q = this.sql.exec('SELECT vid, s, m, o, jam, c, d, l, wil, mot FROM kunjung WHERE hari = ?', h), A = hariBaru(); for (const r of q) catat(A, r); this.j.baca += q.rowsRead; if (!A.v) return;
+    const x = { h: A.h }; for (const [k] of BAGI) x[k] = [...A[k]].sort((p, q) => q[1] - p[1]).slice(0, KUNCI);
+    this.j.tulis += this.sql.exec('INSERT OR REPLACE INTO harian (hari, v, p, s, m, o, x) VALUES (?, ?, ?, ?, ?, ?, ?)', h, A.v, A.P.size, A.s, A.m, A.o, JSON.stringify(x)).rowsWritten;
+  }
+
+  // Every finished day gets its row. A day is finished two days later: a page that stays open over midnight still writes into the visit of the day before.
+  // What such a page writes after that is not counted. this.ulang: days that sample data of a local server was written into after they were finished
+  rapikan(h0) {
+    const lagi = this.ulang || []; this.ulang = null; let h = this.sql.exec('SELECT MAX(hari) h FROM harian').toArray()[0].h ?? -1;
+    if (h + 1 <= h0 - 2) { const awal = this.sql.exec('SELECT hari FROM kunjung ORDER BY hari LIMIT 1').toArray()[0]?.hari; if (awal !== undefined) for (h = Math.max(h + 1, awal); h <= h0 - 2; h++) { this.tutup(h); const i = lagi.indexOf(h); if (i >= 0) lagi.splice(i, 1); } }
+    for (const d of lagi) this.tutup(d);
+  }
+
+  // visits older than KEEP days are cleared away, their day stays in harian; at most three days at a time, so that a long pause does not cost everything at once
   lipat() {
     const batas = hariWib(Date.now()) - KEEP;
     for (let i = 0; i < 3; i++) {
-      const h = this.sql.exec('SELECT hari FROM kunjung ORDER BY hari LIMIT 1').toArray()[0]?.hari; if (h === undefined || h > batas) return;
-      const q = this.sql.exec('SELECT COUNT(*) v, COUNT(DISTINCT vid) p, SUM(s) s, SUM(m) m, SUM(o) o FROM kunjung WHERE hari = ?', h), r = q.toArray()[0];
-      this.sql.exec('INSERT INTO ringkas (hari, v, p, s, m, o) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (hari) DO UPDATE SET v = v + excluded.v, p = p + excluded.p, s = s + excluded.s, m = m + excluded.m, o = o + excluded.o', h, r.v, r.p, r.s, r.m, r.o);
-      this.j.tulis += 1 + this.sql.exec('DELETE FROM kunjung WHERE hari = ?', h).rowsWritten; this.j.baca += q.rowsRead * 2;
+      const h = this.sql.exec('SELECT hari FROM kunjung ORDER BY hari LIMIT 1').toArray()[0]?.hari; if (h === undefined || h > batas || !this.sql.exec('SELECT 1 FROM harian WHERE hari = ?', h).toArray().length) return;
+      this.j.tulis += this.sql.exec('DELETE FROM kunjung WHERE hari = ?', h).rowsWritten;
     }
+  }
+
+  // the player's first and last day; written only when one of them changes. The first time it fills the table from the visits that are there
+  kenal(vid, h) {
+    if (!this.ada) { this.ada = true; if (!this.sql.exec('SELECT 1 FROM orang LIMIT 1').toArray().length) this.j.tulis += this.sql.exec('INSERT INTO orang (vid, h0, h1) SELECT vid, MIN(hari), MAX(hari) FROM kunjung GROUP BY vid').rowsWritten; } if (!vid) return;
+    const p = this.sql.exec('SELECT h0, h1 FROM orang WHERE vid = ?', vid).toArray()[0]; if (p && h >= p.h0 && h <= p.h1) return;
+    this.j.tulis += this.sql.exec('INSERT INTO orang (vid, h0, h1) VALUES (?, ?, ?) ON CONFLICT (vid) DO UPDATE SET h0 = MIN(h0, excluded.h0), h1 = MAX(h1, excluded.h1)', vid, h, h).rowsWritten;
   }
 
   // the page introduces itself: a new visit, or the same page again after a lost connection. Once per socket. The socket's attachment keeps i (from kenali) and s: [day, session, start, last st, visitor]
@@ -56,8 +83,10 @@ export class Statistik {
     const ada = this.sql.exec('SELECT hari, t0, vid FROM kunjung WHERE sid = ? AND hari IN (?, ?) ORDER BY hari DESC LIMIT 1', m.s, h, h - 1).toArray()[0];
     a.s = ada ? (ada.vid === m.v ? [ada.hari, m.s, ada.t0, 0, m.v] : []) : j.baru < this.cap.baru ? [h, m.s, now, 0, m.v] : []; ws.serializeAttachment(a); // []: this socket is not counted
     if (ada || !a.s.length) return; const l = typeof m.l === 'string' && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(m.l) ? m.l : '';
-    j.baru++; j.tulis += this.sql.exec('INSERT INTO kunjung (hari, sid, vid, t0, t1, c, k, d, w, l, jam) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', h, m.s, m.v, now, now, i.c, i.k, i.mac && m.m === 1 ? 'tablet' : i.d, i.w, l, 1 << jamWib(now)).rowsWritten; this.simpan();
+    j.baru++; j.tulis += this.sql.exec('INSERT INTO kunjung (hari, sid, vid, t0, t1, c, k, d, w, l, jam) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', h, m.s, m.v, now, now, i.c, i.k, i.mac && m.m === 1 ? 'tablet' : i.d, i.w, l, 1 << jamWib(now)).rowsWritten; this.kenal(m.v, h); this.lama(h); this.simpan();
   }
+
+  lama(h) { if (this.dev && h <= hariWib(Date.now()) - 2 && !(this.ulang ||= []).includes(h)) this.ulang.push(h); } // only sample data comes into a finished day
 
   // how the visit goes. Dropped silently: too soon after the last one, or the day's budget is used up. Times and distances only grow and cannot run faster than the clock
   st(ws, m) {
@@ -67,7 +96,7 @@ export class Statistik {
     const s = Math.max(r.s, bulat(m.s, Math.min(2 * HARI, Math.max(0, now - t0)) / 1000 + 60)), jarak = Math.max(r.m, bulat(m.m, s * 100 + 1000)), ds = s - r.s; // 100 m/s: faster than any bike of the game
     const A = typeof m.a === 'string' && KEY.test(m.a) ? m.a : r.a, B = typeof m.b === 'string' && KEY.test(m.b) ? m.b : r.b, n = typeof m.n === 'string' && NAMA.test(m.n.trim()) ? m.n.trim() : r.n;
     j.tulis += this.sql.exec('UPDATE kunjung SET t1 = MAX(t1, ?), n = ?, a = ?, b = ?, s = ?, m = ?, f = MAX(f, ?), o = MAX(o, ?), jam = jam | ?, wil = ?, mot = ? WHERE hari = ? AND sid = ?',
-      now, n, A, B, s, jarak, bulat(m.f, 2000), m.o === 1 || a.ol ? 1 : 0, 1 << jamWib(now), tambah(r.wil, A, ds), tambah(r.mot, B, ds), h, sid).rowsWritten; this.simpan();
+      now, n, A, B, s, jarak, bulat(m.f, 2000), m.o === 1 || a.ol ? 1 : 0, 1 << jamWib(now), tambah(r.wil, A, ds), tambah(r.mot, B, ds), h, sid).rowsWritten; this.lama(h); this.simpan();
   }
 
   // Today's distance of every player who has a name (the day is counted in WIB), the longest first; a player's visits of the day add up and the newest name counts. Each entry is [name, metres, bike].
@@ -86,23 +115,28 @@ export class Statistik {
   // the answer to the message top of a game page: the first TOP players, how many there are, and the place of the player who asks
   top(ws) { const p = this.papan(), vid = ws.deserializeAttachment()?.s?.[4], aku = (d) => (vid && d.urut.get(vid)) || null; return JSON.stringify({ t: 'top', top: p.top, n: p.n, me: aku(p), w: { top: p.w.top, n: p.w.n, me: aku(p.w) } }); } // the week comes in the same answer, under w: pages from before it read only the day
 
-  // everything the owner's page shows, from one pass over the visits; kept for a minute, and bounded by its own daily budget of rows read
+  // Everything the owner's page shows; kept for a minute, and bounded by its own daily budget of rows read. Finished days come from harian, one row each;
+  // only today and yesterday are read visit by visit (`live` names them), and so are the newest LIST visits of the table. Players per period come from orang
   baca() {
-    const now = Date.now(), j = this.pakai(); if (this.cek && now - this.cek.t < (this.dev ? 1000 : 60000)) return this.cek; if (j.baca >= this.cap.baca) return this.cek || null; if (this.dev) this.lipat();
-    const h0 = hariWib(now), jml = () => ({ visits: 0, players: new Set(), seconds: 0, metres: 0, online: 0 }), total = { 1: jml(), 7: jml(), 30: jml(), 90: jml() }, days = Array.from({ length: KEEP }, () => [0, new Set()]), last = [];
-    const rentang = {}, put = (o, k, n) => o.set(k, (o.get(k) || 0) + n); for (const d of [7, 30, 90]) rentang[d] = { hours: Array(24).fill(0), countries: new Map(), devices: new Map(), languages: new Map(), bikes: new Map(), areas: new Map() };
-    const q = this.sql.exec('SELECT * FROM kunjung'), urut = () => { last.sort((x, y) => y.t1 - x.t1); last.length = Math.min(LIST, last.length); };
-    for (const r of q) {
-      const lalu = Math.max(0, h0 - r.hari); if (lalu >= KEEP) continue; const wil = Object.entries(isi(r.wil)), mot = Object.entries(isi(r.mot)); days[lalu][0]++; days[lalu][1].add(r.vid); last.push(r); if (last.length >= 2 * LIST) urut();
-      for (const d of [1, 7, 30, 90]) {
-        if (lalu >= d) continue; const T = total[d]; T.visits++; T.players.add(r.vid); T.seconds += r.s; T.metres += r.m; T.online += r.o; const R = rentang[d]; if (!R) continue;
-        for (let i = 0; i < 24; i++) if (r.jam >> i & 1) R.hours[i]++; put(R.countries, r.c, 1); put(R.devices, r.d, 1); put(R.languages, r.l, 1); for (const [k, n] of wil) put(R.areas, k, n); for (const [k, n] of mot) put(R.bikes, k, n);
-      }
-    }
-    urut(); const lama = this.sql.exec('SELECT COUNT(*) d, SUM(v) v, SUM(s) s, SUM(m) m FROM ringkas'), L = lama.toArray()[0]; j.baca += q.rowsRead + lama.rowsRead; this.simpan();
-    for (const T of Object.values(total)) T.players = T.players.size; for (const R of Object.values(rentang)) for (const k in R) if (R[k] instanceof Map) R[k] = [...R[k]].sort((x, y) => y[1] - x[1]).slice(0, 40);
-    return this.cek = { t: now, totals: { today: total[1], d7: total[7], d30: total[30], d90: total[90], all: { visits: total[90].visits + (L.v || 0), seconds: total[90].seconds + (L.s || 0), metres: total[90].metres + (L.m || 0) } },
-      days: days.map((x, i) => [tgl(h0 - i), x[0], x[1].size]).reverse(), ranges: rentang, top: this.papan().top,
+    const now = Date.now(), j = this.pakai(); if (this.cek && now - this.cek.t < (this.dev ? 1000 : 60000)) return this.cek; if (j.baca >= this.cap.baca) return this.cek || null;
+    const h0 = hariWib(now); this.kenal(); this.rapikan(h0); if (this.dev) this.lipat(); let baca = 0;
+    const jml = () => ({ visits: 0, players: 0, seconds: 0, metres: 0, online: 0 }), total = { 1: jml(), 7: jml(), 30: jml(), 90: jml() }, days = Array.from({ length: KEEP }, () => [0, 0]), rentang = {}, last = [];
+    for (const d of [7, 30, 90]) rentang[d] = { hours: Array(24).fill(0), countries: new Map(), devices: new Map(), languages: new Map(), bikes: new Map(), areas: new Map() };
+    const masuk = (lalu, A, p) => { // one day goes into every period that holds it
+      if (lalu < 0 || lalu >= KEEP) return; days[lalu] = [A.v, p];
+      for (const d of [1, 7, 30, 90]) { if (lalu >= d) continue; const T = total[d]; T.visits += A.v; T.seconds += A.s; T.metres += A.m; T.online += A.o; const R = rentang[d]; if (!R) continue; for (let i = 0; i < 24; i++) R.hours[i] += A.h?.[i] || 0; for (const [k, K] of BAGI) for (const [x, n] of A[k] || []) put(R[K], x, n); }
+    };
+    const urut = () => { last.sort((x, y) => y.t1 - x.t1); last.length = Math.min(LIST, last.length); }, hidup = [hariBaru(), hariBaru()];
+    let q = this.sql.exec('SELECT * FROM kunjung WHERE hari >= ?', h0 - 1); for (const r of q) { catat(hidup[r.hari < h0 ? 1 : 0], r); last.push(r); if (last.length >= 2 * LIST) urut(); } baca += q.rowsRead; urut(); hidup.forEach((A, i) => masuk(i, A, A.P.size));
+    if (last.length < LIST) { q = this.sql.exec('SELECT * FROM kunjung WHERE hari < ? AND hari > ? ORDER BY hari DESC LIMIT ?', h0 - 1, h0 - KEEP, LIST - last.length); for (const r of q) last.push(r); baca += q.rowsRead; urut(); } // a quiet week: older visits fill the table
+    q = this.sql.exec('SELECT hari, v, p, s, m, o, x FROM harian WHERE hari > ? AND hari < ?', h0 - KEEP, h0 - 1); for (const r of q) masuk(h0 - r.hari, { ...isi(r.x), v: r.v, s: r.s, m: r.m, o: r.o }, r.p); baca += q.rowsRead;
+    q = this.sql.exec('SELECT COUNT(*) d, SUM(v) v, SUM(s) s, SUM(m) m, MAX(hari) h FROM harian'); const L = q.toArray()[0]; baca += q.rowsRead;
+    q = this.sql.exec('SELECT COUNT(*) n, SUM(h1 >= ?) a, SUM(h1 >= ?) b, SUM(h1 >= ?) c, SUM(h1 >= ?) d FROM orang', h0, h0 - 6, h0 - 29, h0 - 89); const O = q.toArray()[0]; baca += q.rowsRead;
+    total[1].players = O.a || 0; total[7].players = O.b || 0; total[30].players = O.c || 0; total[90].players = O.d || 0; j.baca += baca; this.simpan();
+    for (const R of Object.values(rentang)) for (const k in R) if (R[k] instanceof Map) R[k] = [...R[k]].sort((x, y) => y[1] - x[1]).slice(0, 40);
+    const P = this.papan(), dua = hidup[0].v + hidup[1].v, ds = hidup[0].s + hidup[1].s, dm = hidup[0].m + hidup[1].m;
+    return this.cek = { t: now, totals: { today: total[1], d7: total[7], d30: total[30], d90: total[90], all: { visits: dua + (L.v || 0), players: O.n || 0, seconds: ds + (L.s || 0), metres: dm + (L.m || 0) } },
+      days: days.map((x, i) => [tgl(h0 - i), x[0], x[1]]).reverse(), ranges: rentang, top: P.top, topw: P.w.top, live: [tgl(h0 - 1), tgl(h0)], summed: L.h == null ? null : tgl(L.h), // summed: the newest day that has its row in harian
       last: last.map((r) => [r.t0, r.t1, r.n, r.c, r.k, r.d, r.w, r.l, r.b, r.a, r.s, r.m, r.f, r.o ? 1 : 0]) }; // the newest LIST visits, for the table that the page sorts and filters itself. One list per visit keeps the answer small: first, last, name, country, city, device, browser, language, bike, area, seconds, metres, places, online
   }
 
