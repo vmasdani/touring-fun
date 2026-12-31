@@ -13,7 +13,7 @@ export const JENIS = {
   klasik: ['Klasik', ['cb125', 'es2', 'rxk'], roda(14, 58, 33, 8.6, 2) + isi('M9 15q12-2.5 24 0l1 3.5H10z') + isi('M34 18q0-6 8-6.5 7 0 9 4-2 4-8 4.5z') + isi('M31 24h11l2 9-3 3H31z') + garis('M14 33l17-9M14 33l6-14M42 22l6-4M31 35L42 24', 1.8) + garis('M50 9l8 24M50 9l-7-3', 2.2) + '<circle cx="56" cy="14" r="4"/>' + garis('M40 37H8', 2.8)],
   naked: ['Sport naked', ['ninjar', 'mt', 'xsr', 'cb', 'naked'], roda(14, 58, 33, 8, 3.8) + isi('M7 9.5l14 4 10 4 4-6q7-4 12-1l4 6-4 6-3 9-7 5h-8l-5-9-10-7z') + garis('M15 33l15-3M49 11l9 22', 3) + garis('M50 9.5l-6-2', 2.4) + isi('M52 10l7 1 1 5-5 3-4-3z')],
   fairing: ['Sport fairing', ['r15', 'ninjarr', 'cbr', 'r3', 'zx6r'], roda(14, 58, 33, 8, 3.8) + isi('M4 7.5l17 5 10 5 5-6q6-3 10-2l6-6 5 5 6 7-3 4-5-.5-3 7-8 9H31l-6-9-9-9z') + garis('M15 33l14-3M55 19l3 14', 3)],
-  trail: ['Trail', ['bros', 'gs'], roda(13, 59, 32, 9.6, 2.2) + isi('M2 10l16 1 14 2.5 5-3q6-3 11-1l3 4-5 8-4 6-8 3h-6l-4-8-9-6z') + isi('M50 14q10-2 19 5l-1 1q-9-4-17-2z') + garis('M13 32l16-5M50 7l9 25M50 7l-7-3', 2.4) + isi('M50 6l5 2 1 6-5 0z')],
+  trail: ['Trail', ['bros', 'cb150x', 'gs'], roda(13, 59, 32, 9.6, 2.2) + isi('M2 10l16 1 14 2.5 5-3q6-3 11-1l3 4-5 8-4 6-8 3h-6l-4-8-9-6z') + isi('M50 14q10-2 19 5l-1 1q-9-4-17-2z') + garis('M13 32l16-5M50 7l9 25M50 7l-7-3', 2.4) + isi('M50 6l5 2 1 6-5 0z')],
 };
 const milik = {}; for (const [j, [, L]] of Object.entries(JENIS)) for (const k of L) milik[k] = j;
 export const jenis = (k) => milik[k] || 'harian', LISTRIK = JENIS.listrik[1]; // kind of a bike

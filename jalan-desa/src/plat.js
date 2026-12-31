@@ -22,6 +22,7 @@ Object.assign(PLAT, { omo: [0.4, -1.095, 0.244] }); Object.assign(DEPAN, { omo: 
 Object.assign(PLAT, { forza: [0.535, -1.052, 0.3] }); Object.assign(DEPAN, { forza: [0.6, 0.885, 0.1] });
 Object.assign(PLAT, { xmax: [0.535, -1.075, 0.5] }); Object.assign(DEPAN, { xmax: [0.674, 0.768, 0.12] });
 Object.assign(PLAT, { gs: [0.775, -1.118, 0.38] }); Object.assign(DEPAN, { gs: [0.763, 0.93, 0.12, 0.92] });
+Object.assign(PLAT, { cb150x: [0.725, -0.925, 0.7] }); Object.assign(DEPAN, { cb150x: [0.735, 0.652, 0.1] });
 Object.assign(PLAT, { ninjar: [0.67, -0.985, 0.55] }); Object.assign(DEPAN, { ninjar: [0.695, 0.715, 0.25] });
 Object.assign(PLAT, { ninjarr: [0.675, -0.962, 0.43] }); Object.assign(DEPAN, { ninjarr: [0.66, 0.752, 0.35] });
 let geo = null, mat = null;

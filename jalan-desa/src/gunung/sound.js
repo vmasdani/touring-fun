@@ -81,19 +81,19 @@ export class Sound extends AudioSys {
   // Until the recording is there, and offline, one oscillator plays the same tones (they are whole multiples of a sixth of the whistle) and a band of noise the whirr.
   motorListrik() {
     const c = this.ctx, G = (v) => { const g = c.createGain(); g.gain.value = v; return g; }, F = (type, f, q) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; }, M = (this.motor = { masuk: G(1), hp: F('highpass', 200, 0.6), lp: F('lowpass', 1500, 0.4), g: G(0), tiruan: G(1), osc: c.createOscillator(), desis: c.createBufferSource(), pita: F('bandpass', 700, 0.8), angin: G(0), rek: false, on: false, lepas: 0 });
-    const im = new Float32Array(13); im[3] = 0.1; im[4] = 0.05; im[6] = 0.3; im[12] = 0.07; M.osc.setPeriodicWave(c.createPeriodicWave(new Float32Array(13), im, { disableNormalization: true })); M.osc.frequency.value = 30;
+    const im = new Float32Array(13); im[3] = 0.2; im[4] = 0.1; im[6] = 0.1; im[12] = 0.012; M.osc.setPeriodicWave(c.createPeriodicWave(new Float32Array(13), im, { disableNormalization: true })); M.osc.frequency.value = 30;
     const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; M.desis.buffer = buf; M.desis.loop = true;
     M.osc.connect(M.tiruan); M.desis.connect(M.pita); M.pita.connect(M.angin); M.angin.connect(M.tiruan); M.tiruan.connect(M.masuk); M.masuk.connect(M.hp); M.hp.connect(M.lp); M.lp.connect(M.g); M.osc.start(); M.desis.start(); return M;
   }
-  // called every frame while an electric bike is shown. siul in the row of the bike: factor on the whistle, which reaches 2350 Hz at the top speed of every bike
+  // called every frame while an electric bike is shown. siul in the row of the bike: factor on the whistle, which reaches 1500 Hz at the top speed of every bike (2350 Hz was too piercing)
   listrik(bike, spec, diam, t) {
-    const M = this.motor || this.motorListrik(), v = Math.abs(bike.speed), k = Math.min(1.15, v / spec.top), thr = bike.throttle, f = 2350 * (0.07 + 0.93 * k) * (spec.siul || 1); if (M.on !== true) { if (!M.on) M.g.connect(this.master); M.on = true; }
+    const M = this.motor || this.motorListrik(), v = Math.abs(bike.speed), k = Math.min(1.15, v / spec.top), thr = bike.throttle, f = 1500 * (0.07 + 0.93 * k) * (spec.siul || 1); if (M.on !== true) { if (!M.on) M.g.connect(this.master); M.on = true; }
     if (this.kumpul) { const K = this.kumpul.listrik; if (!K?.pintu) this.muat('listrik'); else { if (!M.rek) { M.rek = true; M.lepas = t + 0.5; M.tiruan.gain.setTargetAtTime(0, t, 0.05); K.pintu.gain.setTargetAtTime(1, t, 0.05); } else if (M.lepas && t > M.lepas) { M.lepas = 0; M.tiruan.disconnect(); M.osc.stop(); M.desis.stop(); }
-      const s = K.L.siul[0], d = K.L.dengung[0]; s.s.playbackRate.setTargetAtTime(f / s.rpm, t, 0.04); d.s.playbackRate.setTargetAtTime(f / 2 / d.rpm, t, 0.04); /* the whirr one octave below the whistle */ s.g.gain.setTargetAtTime(0.5 + 0.5 * thr, t, 0.07); d.g.gain.setTargetAtTime(0.75 + 0.25 * thr, t, 0.1); } }
-    if (!M.rek || M.lepas) { M.osc.frequency.setTargetAtTime(f / 6, t, 0.04); M.pita.frequency.setTargetAtTime(f * 0.9, t, 0.05); M.angin.gain.setTargetAtTime(0.06, t, 0.1); if (!M.rek) M.tiruan.gain.setTargetAtTime(0.46 + 0.46 * thr, t, 0.07); }
+      const s = K.L.siul[0], d = K.L.dengung[0]; s.s.playbackRate.setTargetAtTime(f / s.rpm, t, 0.04); d.s.playbackRate.setTargetAtTime(f / 2 / d.rpm, t, 0.04); /* the whirr one octave below the whistle */ s.g.gain.setTargetAtTime(0.16 + 0.14 * thr, t, 0.07); /* the whistle well under the whirr: as loud as the whirr it was a piercing pure tone (user, 2026-12-31) */ d.g.gain.setTargetAtTime(0.75 + 0.25 * thr, t, 0.1); } }
+    if (!M.rek || M.lepas) { M.osc.frequency.setTargetAtTime(f / 6, t, 0.04); M.pita.frequency.setTargetAtTime(f * 0.9, t, 0.05); M.angin.gain.setTargetAtTime(0.06, t, 0.1); if (!M.rek) M.tiruan.gain.setTargetAtTime(0.31 + 0.31 * thr, t, 0.07); }
     // closed throttle: the motor brakes and feeds the battery, the lows and the octave go and a thin whistle is left that falls with the speed
-    const buka = Math.min(1, thr * 2.5); M.hp.frequency.setTargetAtTime(Math.max(200, f * (0.8 - 0.55 * buka)), t, 0.09); M.lp.frequency.setTargetAtTime(f * (1.3 + 1.5 * buka) + 400 + 1400 * buka, t, 0.09);
-    M.g.gain.setTargetAtTime(diam ? 0 : 0.088 * Math.min(1, v / 3.5) * (0.5 + 0.5 * Math.min(1, k)) * (0.4 + 0.6 * thr), t, 0.07);
+    const buka = Math.min(1, thr * 2.5); M.hp.frequency.setTargetAtTime(Math.max(200, f * (0.8 - 0.55 * buka)), t, 0.09); M.lp.frequency.setTargetAtTime(f * (1.15 + 0.5 * buka) + 300 + 500 * buka, t, 0.09);
+    M.g.gain.setTargetAtTime(diam ? 0 : 0.075 * Math.min(1, v / 3.5) * (0.5 + 0.5 * Math.min(1, k)) * (0.4 + 0.6 * thr), t, 0.07);
   }
   // a petrol bike took its place: the motor fades and comes off the graph half a second later, where it costs nothing
   lepasMotor(t) { const M = this.motor; if (M.on === true) { M.on = t + 0.5; M.g.gain.setTargetAtTime(0, t, 0.05); } else if (t > M.on) { M.on = false; M.g.disconnect(); } }

@@ -38,6 +38,7 @@ const KEY = 'jalan-gunung', KAMUS = {
   'Skuter maxi 250 cc, kaca depan elektrik': '250 cc maxi scooter with an electric windscreen',
   'Skuter maxi 250 cc, garpu model motor sport': '250 cc maxi scooter with a motorcycle-type fork',
   'Petualang 1.254 cc, mesin boxer dua silinder': 'A 1,254 cc adventure bike with a flat twin',
+  'Petualang 150 cc, kaca depan tinggi': 'A 150 cc adventure bike with a tall screen',
   'Dua tak 150 cc, setengah fairing': '150 cc two-stroke, half fairing',
   'Dua tak 150 cc, fairing penuh': '150 cc two-stroke, full fairing',
   'Neo retro 155 cc, lampu bulat': '155 cc neo-retro with a round headlamp',

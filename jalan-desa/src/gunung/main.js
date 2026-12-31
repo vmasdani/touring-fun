@@ -81,6 +81,7 @@ export const BIKES = {
   forza: { name: 'Forza 250', note: 'Skuter maxi 250 cc, kaca depan elektrik', top: 37.5, acc: 5.5, flick: 3.9, maxLean: 0.75, cvt: true, l: 2.14, tail: [0.8, -0.93], rak: -0.8, tunduk: 0.12, pitch: 1.0, calm: 0.88, tone: 0.72, body: 1.5, thin: 65, vol: 0.84 },
   xmax: { name: 'XMAX 250', note: 'Skuter maxi 250 cc, garpu model motor sport', top: 37, acc: 5.7, flick: 4.0, maxLean: 0.72, cvt: true, l: 2.18, tail: [0.845, -0.97], tunduk: 0.12, pitch: 1.02, calm: 0.82, tone: 0.74, body: 1.5, thin: 66, vol: 0.84 },
   gs: { name: 'R 1250 GS', note: 'Petualang 1.254 cc, mesin boxer dua silinder', top: 50, acc: 8.4, flick: 3.8, maxLean: 0.8, gears: 6, l: 2.24, tail: [0.955, -1.09], rak: -1.03, jok: [1.015, -0.58, -0.88, 0], tunduk: 0.1, pitch: 0.84, calm: 0.45, tone: 0.78, body: 4.5, thin: 55, vol: 0.96 },
+  cb150x: { name: 'CB150X', note: 'Petualang 150 cc, kaca depan tinggi', dive: 1.6, top: 36.5, acc: 6.3, flick: 4.6, maxLean: 0.81, gears: 6, l: 2.03, tail: [0.905, -0.92], rak: -0.78, tunduk: 0.1, pitch: 1.12, calm: 0.55, tone: 0.88, body: 1.5, thin: 66, vol: 0.88 },
   ninjar: { name: 'Ninja R', note: 'Dua tak 150 cc, setengah fairing', tak: 2, top: 43, acc: 7.5, flick: 4.7, maxLean: 0.86, gears: 6, l: 1.96, tail: [0.87, -0.955], rak: -0.8, tunduk: 0.16, pitch: 1.95, calm: 0.3, tone: 1.1, body: -2, thin: 110, vol: 0.76, cincin: 1.1, rekam: { pitch: 1.5, calm: 0, tone: 1.7, body: 0, thin: 45, vol: 0.62 } },
   ninjarr: { name: 'Ninja RR', note: 'Dua tak 150 cc, fairing penuh', tak: 2, dive: 1.6, top: 44.5, acc: 7.6, flick: 4.5, maxLean: 0.84, gears: 6, l: 1.93, tail: [0.89, -0.91], rak: -0.7, tunduk: 0.12, pitch: 1.95, calm: 0.3, tone: 1.1, body: -2, thin: 110, vol: 0.76, cincin: 1.1, rekam: { pitch: 1.5, calm: 0, tone: 1.7, body: 0, thin: 45, vol: 0.62 } },
 };
@@ -103,6 +104,7 @@ Object.assign(HEAD, { omo: [0.12, 0.655] });
 Object.assign(HEAD, { forza: [0.1, 0.735] });
 Object.assign(HEAD, { xmax: [0.12, 0.835] });
 Object.assign(HEAD, { gs: [0.058, 1.058] });
+Object.assign(HEAD, { cb150x: [0, 0.985] });
 Object.assign(HEAD, { ninjar: [0, 0.85] });
 Object.assign(HEAD, { ninjarr: [0.05, 0.8] });
 Object.assign(HEAD, { pcx: [0.13, 0.72], skywave: [0.14, 0.7], ybr: [0, 0.85], bros: [0, 0.95], siam: [0, 0.69], kurir: [0, 0.595], mxking: [0, 1.0] });

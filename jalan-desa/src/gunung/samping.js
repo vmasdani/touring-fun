@@ -25,6 +25,7 @@ Object.assign(SISI, { mio: [0.165, 0.455, -0.7] });
 Object.assign(SISI, { omo: [0.262, 0.43, -0.66] });
 Object.assign(SISI, { forza: [0.3, 0.5, -0.72] });
 Object.assign(SISI, { gs: [0.285, 0.56, -0.8] });
+Object.assign(SISI, { cb150x: [0.23, 0.6, -0.72] });
 Object.assign(SISI, { ninjar: [0.23, 0.59, -0.71] });
 Object.assign(SISI, { ninjarr: [0.23, 0.6, -0.71] });
 const W = 0.18, H = 0.27, L = 0.38; // one case

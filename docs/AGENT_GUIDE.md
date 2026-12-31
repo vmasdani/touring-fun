@@ -179,9 +179,9 @@ Everything about bikes in one place: the order of work, every entry a bike needs
 Ask the user first, all at once: which year or variant, the name (no maker's word, `CLAUDE.md`), the kind it is listed under, the colours, and whether they have photographs or you find them.
 
 Where the model comes from
-1. Search Sketchfab once ("Adding a downloaded model" below). Not usable: "Standard" and "Free Standard" licences, NC licences, scans, AI-made models with one `Geometry` and `texture_pbr_*` pictures (unless the user accepts one, as for `revo`), two uploads with the same triangle count, uploaders whose other models are cars of known games. Searched without a usable result, do not repeat: underbones of the Wave, Supra and Vega kind (2026-12-29), ZX-6R (2026-12-30), R 1250 GS, Omo X, Ninja 150 R and RR, Forza and XMAX (2026-12-31).
+1. Search Sketchfab once ("Adding a downloaded model" below). Not usable: "Standard" and "Free Standard" licences, NC licences, scans, AI-made models with one `Geometry` and `texture_pbr_*` pictures (unless the user accepts one, as for `revo`), two uploads with the same triangle count, uploaders whose other models are cars of known games. Searched without a usable result, do not repeat: underbones of the Wave, Supra and Vega kind (2026-12-29), ZX-6R (2026-12-30), R 1250 GS, Omo X, Ninja 150 R and RR, Forza, XMAX and CB150X (2026-12-31; the CB500X found there is another bike).
 2. A usable download is converted with `tools/kendaraan.py` (`xadv`, `revo`, `mxking` are the examples with a `susun` function).
-3. Otherwise the bike is built in code from photographs, with small parts taken whole from a bike the game already has. Bases so far: `naked` (levers, switches, grips, sprocket, caliper, tank cap) for `xsr`, `cbr`, `zx6r`, `ninjar`, `ninjarr`; `mxking` for `satria`; `vino` (engine, belt case, shock, stand, controls) for `mio`; `xadv` through `tools/srgt_donor.npz` (grips, switches, levers, fluid cups) for `srgt`, `xmax` and `gs`; `pcx` for `forza`; `ola` for `omo`. The mechanical parts of `nmax` are too coarse to reuse (their detail is only in the picture). The donor is named in `CREDITS.md`.
+3. Otherwise the bike is built in code from photographs, with small parts taken whole from a bike the game already has. Bases so far: `naked` (levers, switches, grips, sprocket, caliper, tank cap) for `xsr`, `cbr`, `zx6r`, `ninjar`, `ninjarr`; `mxking` for `satria`; `vino` (engine, belt case, shock, stand, controls) for `mio`; `xadv` through `tools/srgt_donor.npz` (grips, switches, levers, fluid cups) for `srgt`, `xmax`, `gs` and `cb150x`; `pcx` for `forza`; `ola` for `omo`. The mechanical parts of `nmax` are too coarse to reuse (their detail is only in the picture). The donor is named in `CREDITS.md`.
 
 Building from photographs, in this order
 1. Photographs: right side square-on, front three-quarter, rear three-quarter; left, front, rear and cockpit if they exist. Wikimedia Commons first, then a dealer's walkaround set or sales listings, image search only in a real browser. They go to `.work/foto-<key>` and never into the game.
@@ -198,7 +198,7 @@ Entries a bike needs. A missing one gives no error, only the fault named in brac
 - `bahasa.js`: the English text of the `note`, keyed by the Indonesian note letter for letter (the English game shows the Indonesian note).
 - `modif.js`: a row in `DUDUK` with `potong` (no Knalpot row in the Modifikasi tab), a row in `KOREKSI` (`tank` for a bike with a tank, `tembak` for a scooter), `KACA_ASLI` for a clear screen of its own, `cocok()` for parts that do not fit.
 - `bonceng.js`: a row in `DUDUK` with `helm` (the menu says "Motor ini tanpa jok penumpang"; without `helm` the helmets can meet).
-- `samping.js`: `SISI` (side cases). `plat.js`: `PLAT` and `DEPAN` (number plates).
+- `samping.js`: `SISI` (side cases). `jalan-desa/src/plat.js`: `PLAT` and `DEPAN` (number plates).
 - `server/stats_page.js`: the name in `var BIKES` (the statistics page shows the key). One long line: the main session edits it.
 - `jalan-desa/assets/models`: `p_<key>.glb`, `p_<key>.jpg`, `rl_<key>.glb`, `jk_balap_<key>.bin`. No entry in `sw.js`.
 - `jalan-desa/CREDITS.md`: a row that says what came from which model and what was built in code.
@@ -866,8 +866,9 @@ Merging
 ### Found while adding six bikes and the electric voice (2026-12-31)
 
 The electric voice (`sound.js`)
-- Every key in `JENIS.listrik` of `siluet.js` gets `listrik: true` in its `BIKES` row (a loop in `main.js`), and `update()` then plays `listrik()` in place of the engine: silent at a standstill, a whistle whose pitch follows road speed alone (2350 Hz times the optional `siul` of the row at the bike's own `top`), its octave as the inverter tone and a whirr an octave below; throttle sets loudness and brightness. `assets/sound/listrik.wav` (two loops) is fetched when such a bike is first shown with sound on; before that and offline one oscillator and a noise band play. In `listrik.json` the field `rpm` is the main tone in Hz.
-- Loudness is the `0.088` in `listrik()`. The path never reads `bike.racing`.
+- Every key in `JENIS.listrik` of `siluet.js` gets `listrik: true` in its `BIKES` row (a loop in `main.js`), and `update()` then plays `listrik()` in place of the engine: silent at a standstill, a whistle whose pitch follows road speed alone (1500 Hz times the optional `siul` of the row at the bike's own `top`), its octave as the inverter tone and a whirr an octave below; throttle sets loudness and brightness. `assets/sound/listrik.wav` (two loops) is fetched when such a bike is first shown with sound on; before that and offline one oscillator and a noise band play. In `listrik.json` the field `rpm` is the main tone in Hz.
+- Loudness is the `0.075` in `listrik()`, the share of the whistle the `0.16 + 0.14 * thr` on its loop. The path never reads `bike.racing`.
+- The first version (whistle to 2350 Hz, as loud as the whirr, total 0.088) measured 4 to 5 dB under the old petrol voice and the user still found it "too piercing, and too loud": at top speed it was a pure tone, 14 dB above wind and tyres, with nearly all its energy above 2 kHz. Now the motor is level with wind and tyres at top speed (-45.7 against -37.2 dBA on `ola`) and the tone is 10.7 dB lower. A pure tone between 2 and 4 kHz is loud to the ear at any level: judge a whine by how far its tone stands above the wind, not by dBA against the engine it replaces. `.work/tmp/listrik/lunak.py` (not in git) prints these numbers in a minute.
 - Loops cut from a part that speeds up or slows down pulse even after the pitch is straightened, because the fixed resonances then sweep: cut steady stretches only. A loop in one piece needs its tail folded back onto its start, or the seam clicks.
 - The low tones of a scooter motor (334 and 371 Hz) beat 37 times a second and sound like an engine: filter them down.
 - Two offline renders of the same file differ by up to 1e-5: compare a new version against a repeat of the old one, not for equality.
@@ -928,6 +929,19 @@ The portrait screen of a phone (`#putar`)
 - It lies over everything, also over the first loading screen, and `main.js` builds its menus (`build()`) late in loading, just before steps that hold the page for seconds. So `muat.js` now sets the body classes `touch` and `nofs` at once, owns the click of that one button (`main.js` skips it when it sets `.fs` buttons), and writes the loading line and bar a second time into `#putar` (`pMsg`, `pBar`, shown while the body has `memuat`). A press sets `.sibuk` (a ring that turns by a CSS animation); a refused full screen or turn sets `.tolak`, which asks to turn the phone.
 - A tap that arrives while a building step holds the page is answered only when the step ends: nothing but compositor animations (the bar, the ring once it is there) moves meanwhile.
 - A phone in a test: a Playwright context with `has_touch`, `is_mobile` and an Android user agent at 390 x 780 (`.work/tmp/putar/uji.py`, not in git). Headless Brave grants full screen and refuses `screen.orientation.lock`; replace `ScreenOrientation.prototype.lock` in an init script to see the state in between.
+
+### Found while adding the CB150X (2026-12-31)
+
+- Rebuild: `python -P tools/cb150x.py` (`--daftar`, `--potong`, `--miring`), `python -P tools/cat_motor.py cb150x`, `python -P tools/lengan.py bros cb150x --up -0.025 --back 0.05 --hand -0.016 0.025 0.003 --foot 0.022 0.090 -0.200`, then delete `jk_coklat_cb150x.bin`, `jk_kulit_cb150x.bin` and `r_cb150x.glb`. 41,944 triangles; grips, switches, cups and levers are those of `tools/srgt_donor.npz`, the engine is the block of `xsr.py`, narrowed. First to touch: the shield at the front of the silencer, right side, at 0.826 rad (`maxLean` 0.81). Time per picture as `gs` and `bros` (12.1 ms against 12.3 and 12.1 in one probe).
+- One agent, alone on the machine, took 50 minutes from the brief to the report; the merge was `git apply` of its diff, because nothing else had touched the same files.
+- Importing `xmax.py` sets the globals of `srgt.py` (`AD`, `AB`, `CAT`, `PELEK`, `SKALA`, `ZP`, `YP`) to the XMAX's: set your own after the import.
+- `aus()` in `gs.py` remaps the picture coordinates of every part it takes for plain. A part with a drawing of its own (a headlamp face) needs a material of its own, with its coordinates set after `aus()`.
+- Two silencer parts lying inside each other: `potong` takes one and the racing pipe shows the other as a dark disc behind it. Build the silencer as one closed part.
+- A side-projected livery smears on panels that face forward: leave those plain. Open grooves in a shroud show the gold fork through them: put a black sheet behind.
+- A front plate under a beak hangs in the air: the builder adds a small carrier.
+- `cek_roda.js` gives low shares for thin black spokes too (0.17 front, 0.08 rear) although the wheels turn: judge by the picture.
+- In a sheet of several bikes with `pandang=mata` the first cell is taken before the look has settled (it looks higher): list the bike twice and judge the last cell.
+- A ride at speed without waiting: `await g.setBike('<key>')`, `g.G.manual = true`, `g.G.auto = () => ({ x: 0, g: 1, b: 0 })`, 3,000 calls of `g.step(1 / 60)` at `suramadu`, counting `P.air` and `P.down`. At `kelok` the auto steer holds the bike to 69 km/h; on the bridge it reached 117 of its 131. The speed dial is not updated in manual mode.
 
 ## 9. Keeping this guide
 
