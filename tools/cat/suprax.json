@@ -1,0 +1,5 @@
+{
+  "pilih": "(np.abs(kasar - .30) < .004) & (np.abs(logam - .25) < .004)",
+  "gambar": 2,
+  "catatan": "the paint has a roughness and metalness of its own (tools/suprax.py: CAT, PERAK, OREN); the inner side of the leg shield stays silver"
+}

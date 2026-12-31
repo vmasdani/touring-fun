@@ -1,0 +1,1 @@
+{"pilih": "(np.abs(kasar - 0.27) < 0.004) & (np.abs(logam - 0.06) < 0.004)", "catatan": "tank, side covers, tail, front mudguard, frame and swinging arm: CAT in tools/bandit.py gives them roughness 0.27 and metalness 0.06, nothing else has that pair. The livery is in the picture, so no \"gambar\": a chosen colour covers the stripes, and the frame follows it"}
