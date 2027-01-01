@@ -46,18 +46,29 @@ export function spido(k, mesh, eye, tunduk, hitam, krom) {
   for (const [q, mat] of [[rangka, s === B ? krom : hitam], [kaca, layar]]) { const o = new THREE.Mesh(q, mat); o.matrixAutoUpdate = false; o.matrix.copy(M); o.receiveShadow = mat !== layar; o.name = 'spido'; mesh.add(o); }
   mesh.userData.spido = { s, pw, ph };
 }
-// the picture: speed, unit, gear, revs (0..1). The round one has its revs as an arc, like the dial of the HUD; the flat one as a row of bars
+// the two looks of the screen (terangSpido): light figures on black, or dark figures on a pale screen like an LCD in daylight. latar the screen, tinta the speed, redup unit and fuel sign, gigi the gear, mati and nyala the bars of the revs, merah the last of them
+const GELAP = { latar: '#070a0b', tinta: '#f2f5f1', redup: '#a9b6ac', gigi: '#f4b41a', mati: 'rgba(255,255,255,.14)', nyala: '#f4b41a', merah: '#ff5a3c' }, TERANG = { latar: '#ccd8d7', tinta: '#0f161b', redup: '#39474f', gigi: '#0f161b', mati: 'rgba(15,22,27,.13)', nyala: '#1b3553', merah: '#c2331f' }; let C = TERANG;
+export function terangSpido(on) { C = on ? TERANG : GELAP; kini = null; } // the choice of the menu (main.js setSpido); the next tunjuk() draws again
+// a fuel pump, h high with its middle at x, y: the flat screen was empty at the left of the speed. A sign only, as on a real dash; the game has no fuel to run out of, so it has no level and is never amber
+function pompa(x, y, h) {
+  g.save(); g.translate(x, y); g.scale(h, h); g.fillStyle = g.strokeStyle = C.redup; g.beginPath(); g.rect(-0.4, -0.5, 0.5, 0.92); g.rect(-0.47, 0.4, 0.64, 0.1); g.fill(); g.fillStyle = C.latar; g.fillRect(-0.31, -0.39, 0.32, 0.3);
+  g.lineWidth = 0.085; g.lineJoin = g.lineCap = 'round'; g.beginPath(); g.moveTo(0.1, 0); g.lineTo(0.22, 0); g.lineTo(0.22, 0.27); g.quadraticCurveTo(0.22, 0.37, 0.31, 0.37); g.quadraticCurveTo(0.4, 0.37, 0.4, 0.27); g.lineTo(0.4, -0.2); g.lineTo(0.25, -0.37); g.stroke(); g.restore();
+}
+// the picture: speed, unit, gear, revs (0..1). The round one has its revs as an arc, like the dial of the HUD. The flat one as a band of bars that climbs at the left, bends and runs along the top, as on the LCD of a small sport bike; the fuel sign stands left of the climb
 function gambar(u, laju, gigi, putar, satuan) {
-  const { s, pw: W, ph: H } = u; g.fillStyle = '#000'; g.fillRect(0, 0, LW, LH); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.fillStyle = '#070a0b'; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
-  if (s === B) { const c = W / 2, a0 = Math.PI * 0.78, a1 = Math.PI * 2.22; g.lineWidth = W * 0.055; g.strokeStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(c, c, W * 0.41, a0, a1); g.stroke(); if (putar > 0) { g.strokeStyle = putar > 0.86 ? '#ff5a3c' : '#f4b41a'; g.beginPath(); g.arc(c, c, W * 0.41, a0, a0 + (a1 - a0) * putar); g.stroke(); }
-    g.textAlign = 'center'; g.fillStyle = '#f2f5f1'; g.font = `700 ${W * 0.5}px ${HURUF}`; g.fillText(laju, c, c - W * 0.03); g.fillStyle = '#a9b6ac'; g.font = `600 ${W * 0.11}px ${HURUF}`; g.fillText(satuan, c, c + W * 0.23); g.fillStyle = '#f4b41a'; g.font = `700 ${W * 0.15}px ${HURUF}`; g.fillText(gigi, c, c + W * 0.36); }
-  else { const n = 14, x0 = W * 0.05, bw = (W * 0.9) / n, bh = Math.max(7, H * 0.1), y0 = H * 0.09; for (let i = 0; i < n; i++) { g.fillStyle = i < Math.round(putar * n) ? (i >= n - 2 ? '#ff5a3c' : '#f4b41a') : 'rgba(255,255,255,.14)'; g.fillRect(x0 + i * bw, y0, bw - 3, bh); }
-    const f = Math.min(H * 0.66, W * 0.4), y = H * 0.61; g.textAlign = 'right'; g.fillStyle = '#f2f5f1'; g.font = `700 ${f}px ${HURUF}`; g.fillText(laju, W * 0.66, y); g.textAlign = 'left'; g.fillStyle = '#a9b6ac'; g.font = `600 ${f * 0.26}px ${HURUF}`; g.fillText(satuan, W * 0.69, y + f * 0.27); g.fillStyle = '#f4b41a'; g.font = `700 ${f * 0.46}px ${HURUF}`; g.fillText(gigi, W * 0.69, y - f * 0.14); }
+  const { s, pw: W, ph: H } = u; g.fillStyle = '#000'; g.fillRect(0, 0, LW, LH); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.fillStyle = C.latar; g.fillRect(0, 0, W, H); g.textBaseline = 'middle';
+  if (s === B) { const c = W / 2, a0 = Math.PI * 0.78, a1 = Math.PI * 2.22; g.lineWidth = W * 0.055; g.strokeStyle = C.mati; g.beginPath(); g.arc(c, c, W * 0.41, a0, a1); g.stroke(); if (putar > 0) { g.strokeStyle = putar > 0.86 ? C.merah : C.nyala; g.beginPath(); g.arc(c, c, W * 0.41, a0, a0 + (a1 - a0) * putar); g.stroke(); }
+    g.textAlign = 'center'; g.fillStyle = C.tinta; g.font = `700 ${W * 0.5}px ${HURUF}`; g.fillText(laju, c, c - W * 0.03); g.fillStyle = C.redup; g.font = `600 ${W * 0.11}px ${HURUF}`; g.fillText(satuan, c, c + W * 0.23); g.fillStyle = C.gigi; g.font = `700 ${W * 0.15}px ${HURUF}`; g.fillText(gigi, c, c + W * 0.36); }
+  else { const n = 14, t = Math.max(8, H * 0.14), xl = W * 0.17 + t / 2, yt = H * 0.06 + t / 2, R = Math.max(t * 1.1, H * 0.24), yb = H * 0.95, xr = W * 0.96, panjang = yb - yt - R + (Math.PI * R) / 2 + xr - xl - R, ruas = panjang / n, nyala = Math.round(putar * n); // t: the band's width; xl, yt: the middle line of its climb and of its run along the top; R: the bend
+    g.lineWidth = t; g.lineCap = 'butt'; g.beginPath(); g.moveTo(xl, yb); g.lineTo(xl, yt + R); g.arc(xl + R, yt + R, R, Math.PI, Math.PI * 1.5); g.lineTo(xr, yt); for (let i = 0; i < n; i++) { g.setLineDash([ruas - Math.max(2, ruas * 0.2), panjang * 2]); g.lineDashOffset = -i * ruas; g.strokeStyle = i < nyala ? (i >= n - 2 ? C.merah : C.nyala) : C.mati; g.stroke(); } g.setLineDash([]); /* one bar is one dash of the same path, moved along it */
+    const kiri = xl + t / 2 + 3, kanan = W * 0.73, y = yt + t / 2 + (H - yt - t / 2) * 0.53; let f = Math.min(H * 0.58, W * 0.36); g.font = `700 ${f}px ${HURUF}`; const lebar = g.measureText('188').width; if (lebar > kanan - kiri) { f *= (kanan - kiri) / lebar; g.font = `700 ${f}px ${HURUF}`; } /* three digits stay clear of the climb */
+    g.textAlign = 'right'; g.fillStyle = C.tinta; g.fillText(laju, kanan, y); g.textAlign = 'left'; g.fillStyle = C.redup; g.font = `600 ${f * 0.26}px ${HURUF}`; g.fillText(satuan, kanan + W * 0.03, y + f * 0.27); g.fillStyle = C.gigi; g.font = `700 ${f * 0.46}px ${HURUF}`; g.fillText(gigi, kanan + W * 0.03, y - f * 0.14);
+    pompa(W * 0.085, y, Math.min(H * 0.3, W * 0.15)); }
   g.restore(); tex.needsUpdate = true;
 }
 // every picture of the game. hidup: first person on the bike. Draws only when what is shown has changed, ten times a second at most; with hidup false once, with 0.
 // laju km/h, gigi the gear as it is written, putar the revs 0..1, satuan the word for km/h, malam 0..1 dims the screen in the dark
 export function tunjuk(mesh, hidup, laju, gigi, putar, satuan, malam) {
   const u = mesh?.userData.spido; if (!u) return; const k = hidup ? Math.round(laju) + '|' + gigi + '|' + Math.round(putar * 14) + '|' + satuan : '0|' + satuan; if (u === kini && k === kunci) return; const t = performance.now(); if (u === kini && hidup && t - lalu < 100) return;
-  kini = u; kunci = k; lalu = t; layar.color.setScalar(1 - 0.4 * clamp(malam || 0, 0, 1)); if (hidup) gambar(u, Math.round(laju), gigi, putar, satuan); else gambar(u, 0, '', 0, satuan);
+  kini = u; kunci = k; lalu = t; layar.color.setScalar(1 - (C === TERANG ? 0.55 : 0.4) * clamp(malam || 0, 0, 1)); if (hidup) gambar(u, Math.round(laju), gigi, putar, satuan); else gambar(u, 0, '', 0, satuan);
 }
