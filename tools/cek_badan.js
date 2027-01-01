@@ -1,5 +1,5 @@
 /* The timing of the rider: head, body and bike into and out of a bend, the crouch against the throttle, and what the turned head costs.
-   python tools/shot.py --port 8101 --place sentul --path "/?motor=r3" --js @tools/cek_badan.js --load 120
+   python tools/shot.py --port 8101 --place sentul --path "/?motor=r3&laju=18" --js @tools/cek_badan.js --load 120   (laju: the speed of the bend in m/s, held)
    Steps the game by hand (G.manual, __g.step) with a made-up input (G.auto), so the numbers do not depend on the frame rate.
    masuk: seconds until head (toleh), body and lean are half way, and their peak; keluar: seconds after letting go until each is half way back. The order must be head, body, bike going in and bike, body coming out.
    tuck: per phase [least, most, last crouch, speed]. ms: time per picture with the head straight and turned, in turns. */
@@ -8,7 +8,7 @@ g.opt.steer = false; g.opt.cars = 0; await g.setBike(new URLSearchParams(locatio
 let I = { x: 0, g: 0, b: 0, y: 0 }; G.auto = () => ({ ...I });
 const run = (s, f) => { for (let t = 0; t < s; t += dt) { g.step(dt); if (f) f(); } }, r2 = (v) => +v.toFixed(2);
 // A: a bend to the right
-const s0 = P.s; P.v = 18; I = { x: 0, g: 0.5, b: 0, y: 0 }; run(1.5); const A = []; let t = 0; const rec = () => { t += dt; A.push([t, P.steer, P.toleh, P.body, P.lean / g.maxLean(), P.onRoad ? 1 : 0]); };
+const s0 = P.s, V = +(new URLSearchParams(location.search).get('laju') || 18); P.v = V; I = { x: 0, g: 0.5, b: 0, y: 0 }; run(1.5, () => { P.v = V; }); const A = []; let t = 0; const rec = () => { t += dt; P.v = V; A.push([t, P.steer, P.toleh, P.body, P.lean / g.maxLean(), P.onRoad ? 1 : 0]); };
 I.x = 1; run(1.0, rec); I.x = 0; run(1.5, rec);
 const naik = (k) => { const m = Math.max(...A.filter((a) => a[0] <= 1).map((a) => Math.abs(a[k]))); return [r2(A.find((a) => Math.abs(a[k]) >= m / 2)[0]), r2(m)]; }, turun = (k) => { const m = Math.abs(A.filter((a) => a[0] <= 1).pop()[k]); return r2(A.find((a) => a[0] > 1 && Math.abs(a[k]) <= m / 2)[0] - 1); };
 out.masuk = { toleh: naik(2), body: naik(3), lean: naik(4) }; out.keluar = { toleh: turun(2), lean: turun(4), body: turun(3) }; out.diJalan = A.every((a) => a[5]); out.baris = A.filter((_, i) => i % 6 === 5).map((a) => a.slice(0, 5).map(r2).join(' '));
