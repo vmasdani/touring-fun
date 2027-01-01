@@ -1384,6 +1384,12 @@ Medan, the 25th area
 - The game's traffic is `gunung/traffic.js`; `jalan-desa/src/traffic.js` belongs to the first small game. Something that moves like traffic but must not be part of it (the snatcher) needs only the fields `fleet.draw` takes, drawn between `fleet.begin` and `fleet.end`: timetable traffic, which players share, never knows of it.
 - `trunkHit` does not catch everything: a person ended up inside Bali's split gate until `solids` was checked too. `karier.sejak` is `Infinity` until the first jump. In casual mode do not call `tugas.sinkron()` after `tugas.bersih()`: it sets `badan` again. A map mark on a target within about 45 m covers the rider's own arrow on the small map.
 
+### Found while adding the second tow scene (2027-01-02)
+
+- Start a rescue in a probe from its button (`tools/cek_adegan.js` with `ubin=1`), not by calling the career's method: the pickup scene of cf28825 passed a probe that called `karier.tolong()` and never played for a player, because the button is pressed in the panel (state `karier`) and `jalankan` of `adegan.js` accepted only `play`. With an empty tank the bike rolls for more than 20 s from 29 km/h before the panel opens.
+- The riders on traffic motorcycles are fixed meshes and cannot be posed. `parkir_m_*` in `fleet.T` are the traffic motorcycles without a rider and can be drawn directly; `Pelanggan` (`bonceng.js`) with a small table of its own holds any pose per picture. In a scene set the matrices of bike and rider directly: `P` takes effect one picture later.
+- The pickup's side glass is six triangles at picture tile u < 1/16, v 0.5 to 0.57, with roughness below 0.25; its windows are opaque, so the scene has a second near model with the passenger's window down.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

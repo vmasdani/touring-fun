@@ -673,6 +673,7 @@ function raceHud() {
 
 // What is seen of the jobs of career mode: people, marks and lost things beside the road (tugas_rupa.js) and two short scenes (adegan.js). Nothing here knows a rule
 const rupaTugas = new Rupa(scene, people), adegan = new Adegan({ P, G, camera, scene, fleet, people, parkir, aku, bikeRoot, riderRoot, get Mx() { return Mx; }, show: (id) => show(id), pakaian: () => pakaian(), naik, sepeda: () => cache[opt.bike][0].geometry, lampu: () => world.weather.lamp, segar: () => { cam.init = false; look.x = look.y = 0; } });
+adegan.g.motor = () => opt.bike; adegan.g.lain = () => others(); // for the scene in which another rider pushes the bike: where its foot pegs are, and the vehicles in the way
 const orangDi = (...a) => rupaTugas.orangDi(...a), penanda = (...a) => rupaTugas.penanda(...a), barang = (...a) => rupaTugas.barang(...a);
 // ---------- drawing ----------
 const cam = { yaw: 0, y: 0, init: false, rev: 0, revT: 0, revOn: false, t: new THREE.Vector3() }, E = new THREE.Euler(0, 0, 0, 'YXZ'), Mx = new THREE.Matrix4(), Mb = new THREE.Matrix4(), Q = new THREE.Quaternion(), Qb = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), A = new THREE.Vector3(), F = new THREE.Vector3(), diff = (a) => Math.atan2(Math.sin(a), Math.cos(a));
