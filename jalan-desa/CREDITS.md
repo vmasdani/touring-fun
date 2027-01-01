@@ -132,6 +132,7 @@ This game is not affiliated with, sponsored by or endorsed by any vehicle maker.
 
 - three.js, MIT licence. Barlow Condensed, SIL Open Font License.
 - Caveat (the handwriting in the travel book) by The Caveat Project Authors (Impallari Type), SIL Open Font License 1.1, no reserved font name: https://github.com/googlefonts/caveat. The Latin part of the font is in `assets/font/Caveat-latin.woff2`, with the licence beside it (`Caveat-OFL.txt`).
+- Montserrat (headings, large buttons and tiles) by The Montserrat Project Authors (Julieta Ulanovsky and others), SIL Open Font License 1.1: https://github.com/JulietaUla/Montserrat. The Latin part of the font, weights 800 to 900, is in `assets/font/Montserrat-latin.woff2`, with the licence beside it (`Montserrat-OFL.txt`).
 
 - Site and app icons (`assets/ikon.svg`, `assets/ikon.png`, `assets/ikon-192.png`, `assets/ikon-512.png`, `assets/ikon-topeng.png`): the motorcycle of Noto Emoji by Google, https://github.com/googlefonts/noto-emoji (`2D/svg/emoji_u1f3cd.svg`). Its readme puts the image resources under the Apache License 2.0 and the fonts under the SIL Open Font License 1.1. Changed: the bike is moved to the middle of the square, and the PNG files have a green background.
 
@@ -208,6 +209,15 @@ Each was cut, filtered, made to loop and converted to Ogg Opus.
 | `assets/sound/tempat/burung.ogg` (field birds) | Morning Birds in a Quiet Urban Garden | WhisperingEarth | https://freesound.org/people/WhisperingEarth/sounds/798842/ | CC0 |
 | `assets/sound/tempat/serangga.ogg` (night insects) | Southern Summer Evening Ambience with Crickets 5 | RyanKingArt | https://freesound.org/people/RyanKingArt/sounds/746366/ | CC0 |
 | `assets/sound/tempat/ramai.ogg` (crowd murmur) | Walla Teatro | Mariayolanda511 | https://freesound.org/people/Mariayolanda511/sounds/850562/ | CC0 |
+
+## Menu sounds added on 2027-01-01 (Pixabay)
+
+Each was cut to the sound itself, mixed to one channel and set to one level. The Pixabay Content License allows use in the game without naming the author; it does not allow passing the sound on by itself.
+
+| In game | Original | Author | Link | Licence |
+|---|---|---|---|---|
+| `assets/sound/menu/pindah.wav` (selection moves) | Click Buttons - UI Menu Sounds Effects - Button 6 | skyscraper_seven | https://pixabay.com/sound-effects/film-special-effects-click-buttons-ui-menu-sounds-effects-button-6-203600/ | Pixabay Content License |
+| `assets/sound/menu/pilih.wav` (button pressed, back) | Click Buttons - UI Menu Sounds Effects - Button 7 | skyscraper_seven | https://pixabay.com/sound-effects/film-special-effects-click-buttons-ui-menu-sounds-effects-button-7-203601/ | Pixabay Content License |
 
 ## Map data
 

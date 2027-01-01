@@ -3,9 +3,11 @@
 const ua = navigator.userAgent, ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) /* an iPad says it is a Mac */;
 export const perangkat = ios ? 'ios' : /Android/.test(ua) ? 'android' : 'pc';
 // asked once, when the page starts: later the full screen button of the game gives the same answer in a browser tab
-export const terpasang = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
+export const terpasang = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches || document.referrer.startsWith('android-app://id.my.vmasdani.touringfun'); // the last: opened by the Android app (tools/apk), also when Chrome shows it with an address bar
+// The Android app is a small shell that opens this page full screen in Chrome (a Trusted Web Activity). Its file is a download of the repository's latest release; index.html has the address (#apkGo, #psgApk)
+export const apk = perangkat === 'android' && !terpasang;
 export const LANGKAH = { // steps by device; the last entry is a note below them. Names of menu entries differ a little between browser versions, so each step also says what to look for
-  android: ['Buka menu browser (tiga titik) di kanan atas.', 'Pilih “Tambahkan ke layar utama” atau “Instal aplikasi”.', 'Ketuk “Instal”. Touring Fun muncul di layar utama.', 'Paling lancar di Chrome.'],
+  android: ['Buka menu browser (tiga titik) di kanan atas.', 'Pilih “Tambahkan ke layar utama” atau “Instal aplikasi”.', 'Ketuk “Instal”. Touring Fun muncul di layar utama.', 'Paling lancar di Chrome. Atau Download APK: aplikasi kecil yang membuka game ini layar penuh lewat Chrome.'],
   ios: ['Buka halaman ini di Safari.', 'Ketuk tombol Bagikan: kotak dengan panah ke atas.', 'Pilih “Tambah ke Layar Utama”, lalu ketuk “Tambah”.', 'Di iPhone, hanya cara ini yang membuat game tampil layar penuh.'],
   pc: ['Buka halaman ini di Chrome atau Edge.', 'Klik ikon pasang di ujung kanan kolom alamat: layar dengan panah ke bawah. Tidak ada? Buka menu browser dan cari “Instal”.', 'Klik “Instal”. Touring Fun terbuka di jendela sendiri dan masuk daftar aplikasi.', 'Safari di Mac: menu File, lalu “Tambahkan ke Dock”.'],
 };

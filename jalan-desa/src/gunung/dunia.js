@@ -29,13 +29,13 @@ function shape(a) { const p = new Path2D(); for (let i = 0; i < a.length; i += 2
 function line(a) { const p = new Path2D(), n = a.length / 2, q = (i) => [px(a[i * 2]), py(a[i * 2 + 1])]; p.moveTo(...q(0)); for (let i = 1; i < n - 1; i++) { const [x, y] = q(i), [u, v] = q(i + 1), e = i === n - 2; p.quadraticCurveTo(x, y, e ? u : (x + u) / 2, e ? v : (y + v) / 2); } if (n === 2) p.lineTo(...q(1)); return p; }
 let base = null, baseB = '', KOTAK = {}; // the painted map, the language of the names in it, and the boxes of the labels as last drawn
 function paint() {
-  const c = document.createElement('canvas'); c.width = DW; c.height = DH; const g = c.getContext('2d'), land = DARAT.map(shape), jauh = JAUH.map(shape); g.fillStyle = '#1f4453'; g.fillRect(0, 0, DW, DH); g.lineJoin = 'round';
-  for (const [w, s] of [[38, '#234c5c'], [20, '#2a5767'], [8, '#356777']]) { g.lineWidth = w; g.strokeStyle = s; for (const p of [...land, ...jauh]) g.stroke(p); }
-  g.fillStyle = '#3d5749'; for (const p of jauh) g.fill(p);
-  g.fillStyle = '#587f4c'; for (const p of land) g.fill(p); g.save(); const semua = new Path2D(); for (const p of land) semua.addPath(p); g.clip(semua);
-  for (let i = 0; i < GUNUNG.length; i += 2) { const x = px(GUNUNG[i]), y = py(GUNUNG[i + 1]), r = g.createRadialGradient(x, y, 2, x, y, 36); r.addColorStop(0, 'rgba(44,74,44,.6)'); r.addColorStop(1, 'rgba(44,74,44,0)'); g.fillStyle = r; g.fillRect(x - 46, y - 46, 92, 92); }
-  g.restore(); g.lineWidth = 1.6; g.strokeStyle = '#d8cc98'; for (const p of land) g.stroke(p);
-  for (let i = 0; i < GUNUNG.length; i += 2) { const x = px(GUNUNG[i]), y = py(GUNUNG[i + 1]) - 3, k = 6.5; g.fillStyle = '#9db585'; g.beginPath(); g.moveTo(x - k * 1.5, y + k); g.lineTo(x, y - k); g.lineTo(x + k * 1.5, y + k); g.fill(); g.fillStyle = '#4b6b48'; g.beginPath(); g.moveTo(x, y - k); g.lineTo(x + k * 1.5, y + k); g.lineTo(x + 1, y + k); g.lineTo(x + 2.5, y + 1); g.fill(); }
+  const c = document.createElement('canvas'); c.width = DW; c.height = DH; const g = c.getContext('2d'), land = DARAT.map(shape), jauh = JAUH.map(shape); g.fillStyle = '#1c2f38'; g.fillRect(0, 0, DW, DH); g.lineJoin = 'round';
+  for (const [w, s] of [[38, '#20353f'], [20, '#253c47'], [8, '#2c4652']]) { g.lineWidth = w; g.strokeStyle = s; for (const p of [...land, ...jauh]) g.stroke(p); }
+  g.fillStyle = '#363f3b'; for (const p of jauh) g.fill(p);
+  g.fillStyle = '#56635b'; for (const p of land) g.fill(p); g.save(); const semua = new Path2D(); for (const p of land) semua.addPath(p); g.clip(semua);
+  for (let i = 0; i < GUNUNG.length; i += 2) { const x = px(GUNUNG[i]), y = py(GUNUNG[i + 1]), r = g.createRadialGradient(x, y, 2, x, y, 36); r.addColorStop(0, 'rgba(34,42,38,.6)'); r.addColorStop(1, 'rgba(34,42,38,0)'); g.fillStyle = r; g.fillRect(x - 46, y - 46, 92, 92); }
+  g.restore(); g.lineWidth = 1.6; g.strokeStyle = 'rgba(255,255,255,.5)'; for (const p of land) g.stroke(p);
+  for (let i = 0; i < GUNUNG.length; i += 2) { const x = px(GUNUNG[i]), y = py(GUNUNG[i + 1]) - 3, k = 6.5; g.fillStyle = '#98a39c'; g.beginPath(); g.moveTo(x - k * 1.5, y + k); g.lineTo(x, y - k); g.lineTo(x + k * 1.5, y + k); g.fill(); g.fillStyle = '#3d4742'; g.beginPath(); g.moveTo(x, y - k); g.lineTo(x + k * 1.5, y + k); g.lineTo(x + 1, y + k); g.lineTo(x + 2.5, y + 1); g.fill(); }
   g.fillStyle = 'rgba(214,232,236,.6)'; g.textAlign = 'center'; g.font = '600 28px ' + HURUF; g.fillText(kata('Laut Jawa'), px(113.1), py(-5.15)); g.fillText(kata('Samudra Hindia'), px(98.6), py(-4.6)); g.fillStyle = 'rgba(214,232,236,.34)'; g.fillText('Kalimantan', px(113.6), py(-1.2));
   g.fillStyle = 'rgba(214,232,236,.6)'; g.textAlign = 'left'; g.font = '500 24px ' + HURUF; g.fillText('© OpenStreetMap contributors', 18, DH - 18); return c; // the credit that the licence of the coastline (ODbL) asks for
 }

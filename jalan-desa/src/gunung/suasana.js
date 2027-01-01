@@ -3,7 +3,7 @@
 import { siteAt, shore, tea, terr, locate, PLACES, ZN, VIL, CITY, CITY0, WALL } from './terrain.js';
 import { smooth } from '../road.js';
 // gain: loudness at full weight (all files have the same level, -24 dB); len: seconds of the loop, which starts PAD seconds into the file
-export const BEDS = { ombak: { gain: 0.24, len: 34 }, angin: { gain: 0.23, len: 19 }, rimba: { gain: 0.15, len: 30 }, burung: { gain: 0.12, len: 34 }, serangga: { gain: 0.13, len: 24 }, ramai: { gain: 0.2, len: 28 } }; const PAD = 0.1, DIR = 'assets/sound/tempat/';
+export const BEDS = { ombak: { gain: 0.24, len: 34 }, angin: { gain: 0.23, len: 19 }, rimba: { gain: 0.15, len: 30 }, burung: { gain: 0.05, len: 34 } /* the field birds were too loud for the user (2027-01-01); forest and insects stay */, serangga: { gain: 0.13, len: 24 }, ramai: { gain: 0.2, len: 28 } }; const PAD = 0.1, DIR = 'assets/sound/tempat/';
 const BUSY = new Set(['warung', 'pantjoran', 'pik', 'hi', 'malioboro', 'tugu', 'bandung', 'subang', 'lembang', 'kuta', 'ubud', 'mataram', 'sade', 'borobudur', 'gilimanuk', 'wonosobo', 'tosari', 'banyuwangi', 'situbondo', 'ketapang', 'grandbatavia', 'cadaskukun', 'citorek']), WOODS = { subang: 0.9, dieng: 0.8, jogja: 0.7, bromo: 0.5, bali: 0.85, lombok: 0.4, banyuwangi: 0.8, banten: 0.8 };
 WOODS.malang = 0.8; for (const id of ['batu', 'tugumalang', 'jodipan', 'balekambang']) BUSY.add(id);
 WOODS.balitimur = 0.8; for (const k of ['tirtagangga', 'besakih', 'candidasa']) BUSY.add(k); // East Bali
