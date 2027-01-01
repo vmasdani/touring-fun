@@ -250,9 +250,10 @@ def kancing(p, n, r=.0052, t=.0026, S=8):  # a stud: a low dome at p, looking al
     P, I = np.array(P), np.array(I); return (P, I if nmuka(P, I)[0][-1] @ n > 0 else I[:, ::-1])
 
 
+# The shell of the classic is 24 cm wide, 26.2 high and 31.6 long. At 25 x 27.8 x 33.4 it was as wide as today's full face but a ball beside it: higher at the back and deeper at the chin (the user, 2027-01-02: too big).
 def klasik(src, K):
     P, I = las(*gltf(src)['Plane.003_Baked_Plane.003_Baked_0'], 1e-4); B = potongan(P, I); w = lambda m: m[0].max(0) - m[0].min(0); B.sort(key=lambda m: -np.prod(w(m))); cang, *sisa = B; ekor = max(sisa, key=lambda m: m[0][:, 2].max()); kaca = max((m for m in sisa if m is not ekor), key=lambda m: w(m)[1]); lubang = max((m for m in sisa if m[0][:, 2].max() < -.6), key=lambda m: w(m)[0])  # the vent in the chin; the other pieces are padding below and a latch
-    lo, hi = cang[0].min(0), cang[0].max(0); s = np.array([.25, .278, .334]) / (hi - lo); c = (lo + hi) / 2 * [-1, 1, -1]; f = letak(s, np.array([0, 1.612, .024]) - c * s, True); g = lambda m: (naik(f(m[0])), m[1])
+    lo, hi = cang[0].min(0), cang[0].max(0); s = np.array([.24, .262, .316]) / (hi - lo); c = (lo + hi) / 2 * [-1, 1, -1]; f = letak(s, np.array([0, 1.612, .024]) - c * s, True); g = lambda m: (naik(f(m[0])), m[1])
     X = f(cang[0]); y0 = X[:, 1].min(); garis = lambda a, b: tepi_luar(X[(X[:, 1] > y0 + a) & (X[:, 1] < y0 + b)], 60); atas, bawah = garis(.012, .019), garis(0, .008); tarik = lambda h, e, y: np.c_[h[:, 0] * (1 + e / .12), h[:, 1] * 0 + y0 + y, .024 + (h[:, 2] - .024) * (1 + e / .15)]
     q = cang[0][cang[1]]; cang = rapi(cang[0], cang[1][~((f(q.reshape(-1, 3))[:, 1].reshape(-1, 3) < y0 + .0125).all(1))])  # the lowest finger of the shell has lips and grooves no one sees: a plain band and a rubber edge stand for it
     pita = anyaman([tarik(atas, .0002, .0185), tarik(atas, .0008, .0165), tarik(atas, .0008, .013), tarik(bawah, .0006, .003)]); dalam = anyaman([tarik(bawah, -.004, .001), tarik(bawah, -.012, .004), tarik(bawah, -.014, .030)]); pipa_ = pipa(tarik(bawah, -.001, .0025), .0042); nk = lambda m: (naik(m[0]), m[1])
