@@ -1,5 +1,9 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
+// The id of the D1 database with the player accounts (README.md, "Accounts and saves"). Empty: no database is bound, the account routes answer 404 and everything else works. The variable AKUN_DB replaces it on a local run.
+declare const process: { env: Record<string, string | undefined> };
+const AKUN_DB = process.env.AKUN_DB ?? "dc26b1a5-4a1c-4dcf-98aa-b79ab4cf3da7";
+
 // Touring Fun multiplayer server (worker.js). Local run: npm run dev. Deploy: npm run deploy. Not needed to play offline.
 export default defineConfig({
 	worker: {
@@ -26,6 +30,10 @@ export default defineConfig({
 			STATS_WRITES: bindings.text("2000000"),
 			STATS_READS: bindings.text("1000000000"),
 			STATS_VISITS: bindings.text("50000"),
+			// accounts: new ones a day (UTC), and how fast a net worth may grow (rupiah an hour) before the account gets a quiet flag
+			AKUN_BARU: bindings.text("2000"),
+			HARTA_JAM: bindings.text("40000000"),
+			...(AKUN_DB ? { DB: bindings.d1({ name: "touring-fun-akun", id: AKUN_DB }) } : {}),
 			DUNIA: bindings.durableObject({ worker: "touring-fun-mp", exportName: "Dunia" }),
 		},
 		exports: { Dunia: exports.durableObject({ storage: "sqlite" }) },

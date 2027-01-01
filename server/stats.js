@@ -6,6 +6,9 @@ import { loginPage, dashPage } from './stats_page.js';
 const JAM = 3600000, HARI = 24 * JAM, KEEP = 90, LIST = 3000, TOP = 10, KUNCI = 300, ID = /^[a-z0-9]{12,40}$/, KEY = /^[\w.-]{1,24}$/, NAMA = /^[\p{L}\p{N} _.-]{1,16}$/u;
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), bulat = (v, max) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.max(0, Math.min(max, v))) : 0);
 const hariWib = (t) => Math.floor((t + 7 * JAM) / HARI), jamWib = (t) => Math.floor(((t + 7 * JAM) % HARI) / JAM), tgl = (h) => new Date(h * HARI).toISOString().slice(0, 10), senin = (h) => h - ((h + 3) % 7); // days are counted in WIB (UTC+7); senin: the Monday of the week of day h (day 0 was a Thursday)
+// the one form of a name: names that fold to the same text are the same name (README.md, "Names")
+export const lipatNama = (s) => String(s).normalize('NFKC').replace(/[\s_]+/gu, ' ').trim().toUpperCase().toLowerCase().normalize('NFKC');
+export { NAMA, batas, hex };
 const isi = (s) => { try { return JSON.parse(s) || {}; } catch { return {}; } };
 const put = (o, k, n) => o.set(k, (o.get(k) || 0) + n), BAGI = [['c', 'countries'], ['d', 'devices'], ['l', 'languages'], ['b', 'bikes'], ['a', 'areas']];
 // what a day adds up to: visits, players, seconds, metres, online, visits active per hour (h), and visits per country, device and language, seconds per bike and area
@@ -38,6 +41,22 @@ export class Statistik {
     this.sql.exec('CREATE TABLE IF NOT EXISTS jatah (k INTEGER PRIMARY KEY, hari TEXT, tulis INTEGER, baru INTEGER, baca INTEGER)'); // what the statistics used of the plan today (UTC); in storage because the memory is lost when the object sleeps
   }
 
+  // Who rode under which name: one row per name (folded) and player with the last day, for the sign-up of accounts. Without it that question would read every visit of 90 days.
+  // The first time it is filled from the visits that are there
+  daftarNama() {
+    if (this.adaNama) return; this.sql.exec('CREATE TABLE IF NOT EXISTS nama (n TEXT NOT NULL, vid TEXT NOT NULL, hari INTEGER NOT NULL, PRIMARY KEY (n, vid)) WITHOUT ROWID'); this.adaNama = true; if (this.sql.exec('SELECT 1 FROM nama LIMIT 1').toArray().length) return;
+    const q = this.sql.exec("SELECT n, vid, MAX(hari) h FROM kunjung WHERE n <> '' GROUP BY n, vid"), L = q.toArray(); this.j.baca += q.rowsRead; for (const r of L) this.catatNama(r.n, r.vid, r.h);
+  }
+
+  catatNama(n, vid, h) { this.j.tulis += this.sql.exec('INSERT INTO nama (n, vid, hari) VALUES (?, ?, ?) ON CONFLICT (n, vid) DO UPDATE SET hari = excluded.hari WHERE excluded.hari > hari', lipatNama(n), vid, h).rowsWritten; }
+
+  // has somebody else ridden under this name in the last KEEP days, and this player not? false also when today's rows are used up
+  orangLain(n, vid) {
+    const j = this.pakai(); if (j.baca >= this.cap.baca || j.tulis >= this.cap.tulis) return false; this.daftarNama(); const k = lipatNama(n), h = hariWib(Date.now()) - KEEP; let baca = 0;
+    const ada = (s, ...a) => { const q = this.sql.exec(s, ...a), x = q.toArray().length > 0; baca += q.rowsRead; return x; }, lain = !ada('SELECT 1 FROM nama WHERE n = ? AND vid = ? AND hari > ?', k, vid || '', h) && ada('SELECT 1 FROM nama WHERE n = ? AND hari > ? LIMIT 1', k, h);
+    j.baca += baca; this.simpan(); return lain;
+  }
+
   // today's use; the first message of a new UTC day also adds up the day that is finished and clears away old visits
   pakai() {
     const d = new Date().toISOString().slice(0, 10); this.j ||= this.sql.exec('SELECT hari, tulis, baru, baca FROM jatah WHERE k = 1').toArray()[0] || { hari: '', tulis: 0, baru: 0, baca: 0 };
@@ -63,7 +82,7 @@ export class Statistik {
 
   // visits older than KEEP days are cleared away, their day stays in harian; at most three days at a time, so that a long pause does not cost everything at once
   lipat() {
-    const batas = hariWib(Date.now()) - KEEP;
+    const batas = hariWib(Date.now()) - KEEP; this.daftarNama(); this.j.tulis += this.sql.exec('DELETE FROM nama WHERE hari <= ?', batas).rowsWritten;
     for (let i = 0; i < 3; i++) {
       const h = this.sql.exec('SELECT hari FROM kunjung ORDER BY hari LIMIT 1').toArray()[0]?.hari; if (h === undefined || h > batas || !this.sql.exec('SELECT 1 FROM harian WHERE hari = ?', h).toArray().length) return;
       this.j.tulis += this.sql.exec('DELETE FROM kunjung WHERE hari = ?', h).rowsWritten;
@@ -96,7 +115,7 @@ export class Statistik {
     const s = Math.max(r.s, bulat(m.s, Math.min(2 * HARI, Math.max(0, now - t0)) / 1000 + 60)), jarak = Math.max(r.m, bulat(m.m, s * 100 + 1000)), ds = s - r.s; // 100 m/s: faster than any bike of the game
     const A = typeof m.a === 'string' && KEY.test(m.a) ? m.a : r.a, B = typeof m.b === 'string' && KEY.test(m.b) ? m.b : r.b, n = typeof m.n === 'string' && NAMA.test(m.n.trim()) ? m.n.trim() : r.n;
     j.tulis += this.sql.exec('UPDATE kunjung SET t1 = MAX(t1, ?), n = ?, a = ?, b = ?, s = ?, m = ?, f = MAX(f, ?), o = MAX(o, ?), jam = jam | ?, wil = ?, mot = ? WHERE hari = ? AND sid = ?',
-      now, n, A, B, s, jarak, bulat(m.f, 2000), m.o === 1 || a.ol ? 1 : 0, 1 << jamWib(now), tambah(r.wil, A, ds), tambah(r.mot, B, ds), h, sid).rowsWritten; this.lama(h); this.simpan();
+      now, n, A, B, s, jarak, bulat(m.f, 2000), m.o === 1 || a.ol ? 1 : 0, 1 << jamWib(now), tambah(r.wil, A, ds), tambah(r.mot, B, ds), h, sid).rowsWritten; if (n !== r.n) { this.daftarNama(); this.catatNama(n, a.s[4], h); } this.lama(h); this.simpan();
   }
 
   // Today's distance of every player who has a name (the day is counted in WIB), the longest first; a player's visits of the day add up and the newest name counts. Each entry is [name, metres, bike].
@@ -146,7 +165,8 @@ export class Statistik {
 // ---------- in the Worker: the owner's page ----------
 export const STATS = '/touring-fun/stats';
 const te = new TextEncoder(), COOKIE = 'tf_stats', AGE = 30 * 86400, hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
-const kunci = (env) => crypto.subtle.importKey('raw', te.encode(env.STATS_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), tanda = async (env, s) => crypto.subtle.sign('HMAC', await kunci(env), te.encode(s));
+let darurat = ''; // the key of the counters on a server without STATS_KEY (accounts work without it): a random one for each isolate, so there they count in its memory only
+const kunci = (env) => crypto.subtle.importKey('raw', te.encode(env.STATS_KEY || (darurat ||= crypto.randomUUID())), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']), tanda = async (env, s) => crypto.subtle.sign('HMAC', await kunci(env), te.encode(s));
 const sama = async (env, x, y) => crypto.subtle.timingSafeEqual(await tanda(env, 'banding:' + x), await tanda(env, 'banding:' + y)); // equal lengths and constant time whatever comes in
 const HEAD = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
 const jawab = (body, status = 200, more = {}) => new Response(body, { status, headers: { ...HEAD, 'Content-Type': 'text/plain; charset=utf-8', ...more } }), json = (o, status = 200, more) => jawab(JSON.stringify(o), status, { 'Content-Type': 'application/json; charset=utf-8', ...more });
@@ -157,8 +177,8 @@ function html(page, status = 200, more = {}) {
 
 // Fixed windows, counted in this isolate's memory (exact) and in the Cache API (shared inside one Cloudflare data centre). The key is an HMAC of the address, so the address itself is written nowhere. Returns 0, or the seconds to wait
 const hitung = new Map();
-async function batas(request, env, jenis, max, detik) {
-  let ip = request.headers.get('CF-Connecting-IP') || 'lokal'; if (ip.includes(':')) { const [x, y] = ip.toLowerCase().split('::'), kiri = x.split(':').filter(Boolean), kanan = (y || '').split(':').filter(Boolean); ip = [...kiri, ...(y === undefined ? [] : Array(Math.max(0, 8 - kiri.length - kanan.length)).fill('0')), ...kanan].slice(0, 4).map((s) => s.replace(/^0+(?=.)/, '')).join(':'); } // one household has a whole /64
+async function batas(request, env, jenis, max, detik, siapa) { // siapa: count for this instead of the client's address
+  let ip = siapa || request.headers.get('CF-Connecting-IP') || 'lokal'; if (ip.includes(':')) { const [x, y] = ip.toLowerCase().split('::'), kiri = x.split(':').filter(Boolean), kanan = (y || '').split(':').filter(Boolean); ip = [...kiri, ...(y === undefined ? [] : Array(Math.max(0, 8 - kiri.length - kanan.length)).fill('0')), ...kanan].slice(0, 4).map((s) => s.replace(/^0+(?=.)/, '')).join(':'); } // one household has a whole /64
   const now = Date.now() / 1000, w = Math.floor(now / detik), tunggu = Math.max(1, Math.ceil((w + 1) * detik - now)), k = hex(await tanda(env, `batas:${jenis}:${w}:${ip}`)), url = new URL(`${STATS}/_batas/${k}`, request.url).href;
   let cache = null, n = 0; try { cache = await caches.open('touring-fun-stats'); const r = await cache.match(url); if (r) n = +(await r.text()) || 0; } catch { /* no cache here: the memory still counts */ }
   n = Math.max(n, hitung.get(k) || 0) + 1; hitung.delete(k); hitung.set(k, n); if (hitung.size > 5000) hitung.delete(hitung.keys().next().value);

@@ -73,6 +73,11 @@ export class Karier {
     if (!o.punya[o.motor]) o.motor = Object.keys(o.punya)[0]; o.uang = Number.isFinite(s.uang) ? Math.round(s.uang) : 0; o.tenaga = a01(s.tenaga, 1); o.dibayar = Object.fromEntries(Object.keys(BAYAR).map((k) => [k, L(s.dibayar?.[k])])); o.buku = L(s.buku); return o;
   }
   simpan(kini) { if (!this.s || !this.kotor || (!kini && performance.now() < this.simpanT)) return; this.kotor = false; this.simpanT = performance.now() + 5000; const s = this.s; s.tenaga = +s.tenaga.toFixed(4); for (const k in s.punya) s.punya[k].isi = +s.punya[k].isi.toFixed(4); this.g.store.set('karier', s); }
+  // takes in a fetched save (simpanan.js): s is the stored entry, or null for a player who never had a career. Everything that is kept about the old one is dropped. awal: the game is still loading, and main.js takes the bike from here itself
+  async muat(s, awal) {
+    const dulu = this.s?.motor; this.s = this.baca(s); this.kotor = false; this.antre.length = 0; this.petaL = null; this.nol(); this.g.store.set('karier', this.s); if (awal) { if (this.on && !this.s) this.on = false; return; } const on = this.on; if (on || !this.s) this.aktif(on && !!this.s); else this.menu(); if (!on || (this.on && this.s.motor === dulu)) return;
+    try { await this.g.motor(this.on ? this.s.motor : null); } catch { if (!this.on) return; if (this.punya(dulu)) this.pakai(dulu); else this.aktif(false); } // the model of its bike could not be fetched: the one on the screen, or casual
+  }
   get uang() { return this.s.uang; } get tenaga() { return this.s.tenaga; } get isi() { return this.s.punya[this.s.motor].isi; } get listrik() { return LISTRIK.includes(this.s.motor); }
   get mati() { return this.on && !this.sirkuit && this.isi <= 0; } // no drive
   // the one place where the balance changes

@@ -17,6 +17,7 @@
 // See README.md in this folder for the message format.
 import { DurableObject } from 'cloudflare:workers';
 import { STATS, Statistik, kenali, statsRoute } from './stats.js';
+import { AKUN, akunRoute } from './akun.js';
 
 const PATH = '/touring-fun-mp/ws', VERSION = '1', RIDERS = 250, KEEP = 30000; // KEEP: ms between two notes of a rider's last frame in the socket's attachment
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d);
@@ -31,6 +32,7 @@ function originOk(origin, env) {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname; if (path === STATS || path.startsWith(STATS + '/')) return statsRoute(request, env, path);
+    if (path.startsWith(AKUN)) return akunRoute(request, env, path.slice(AKUN.length), originOk); // player accounts and the cloud save (akun.js); does not wake the object, except once for a sign-up
     if (path !== PATH) return new Response('Touring Fun multiplayer\n', { status: 404 });
     if ((request.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('WebSocket only\n', { status: 426 });
     if (!originOk(request.headers.get('Origin'), env)) return new Response('Origin not allowed\n', { status: 403 }); // other sites cannot spend the quota
@@ -129,6 +131,9 @@ export class Dunia extends DurableObject {
     this.spend(20); const d = this.stat.baca(), all = this.ctx.getWebSockets().filter((w) => w.readyState === 1);
     return { ...(d || { error: 'budget' }), now: { t: Date.now(), open: all.length, online: this.live.size }, usage: { ...this.stat.jatah(), messages: [this.used, this.cap.budget] } };
   }
+
+  // for a sign-up: did another player ride under this name lately? false when today's messages are used up: nobody is then kept from signing up
+  namaOrang(nama, vid) { if (this.used >= this.cap.budget) return false; this.spend(20); return this.stat.orangLain(nama, vid); }
 
   join(ws, look) {
     const now = Date.now(), a = ws.deserializeAttachment() || {}; look = clean(look);

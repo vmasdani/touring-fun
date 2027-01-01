@@ -25,6 +25,9 @@ export class Buku {
   jalan(m) { this.m += m; if (this.m < 200) return; const a = this.di(), b = this.motor(), k = this.km; k[''] = (k[''] || 0) + this.m; k['a_' + a] = (k['a_' + a] || 0) + this.m; k['b_' + b] = (k['b_' + b] || 0) + this.m; this.tunda += this.m; this.m = 0; if (this.tunda > 2000) this.simpan(); }
   simpan() { if (!this.tunda) return; this.tunda = 0; for (const k in this.km) this.km[k] = Math.round(this.km[k]); this.store.set('km', this.km); }
   jarak(k = '') { return koma(((this.km[k] || 0) / 1000).toFixed((this.km[k] || 0) < 99950 ? 1 : 0)) + ' km'; }
+  // takes in a save that was fetched (simpanan.js): what is found, the days, links, circuits and distances are replaced, in storage too. kenal(link, circuit): does this version of the game have it?
+  kenal(k, id) { return id ? this.daerah.some((d) => d.sirkuit.some((s) => s.id === id)) : this.tautan.some(([a, b]) => kunci(a, b) === k); }
+  muat({ found, kapan, lewat, putar, km }) { this.found.clear(); for (const id of found) this.found.add(id); this.kapan = kapan; this.km = km; this.lewatS = new Set(lewat.filter((k) => this.kenal(k))); this.putarS = new Set(putar.filter((k) => this.kenal(null, k))); this.m = this.tunda = 0; this.tingkat = this.gelar().i; for (const [k, v] of [['found', [...this.found]], ['kapan', kapan], ['lewat', [...this.lewatS]], ['putar', [...this.putarS]], ['km', km]]) this.store.set(k, v); }
   // one line for the start menu and the map screen
   ringkas() { const g = this.gelar(); return ['{0}: {1} dari {2} ditemukan', g.nama, g.n, g.N]; }
   // ---------- the screen ----------

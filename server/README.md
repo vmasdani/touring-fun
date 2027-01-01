@@ -8,6 +8,7 @@ What it does:
 - A rider who switches to online is shown to the other online riders as a ghost: riders see each other but never collide. Each rider has a name, chosen in the game before going online; it travels in the look under the key `n` (spaces as `_`) and the game shows it above the bike and on the map. There is no chat.
 - It keeps visit statistics, which only the owner can see on a page of their own (chapter *Statistics*).
 - It tells every game page the leaderboard of the day and of the week: the kilometres ridden by the players who gave themselves a name, online or not.
+- It keeps player accounts (a name and a password) and one cloud save for each (chapter *Accounts and saves*). This part needs a D1 database; without one it is switched off and the rest works.
 
 ## Limits (Workers Paid plan)
 
@@ -36,7 +37,7 @@ There is no limit of riders and no limit of time. A rider is online until the ga
     npm install
     npm run dev          # ws://localhost:8787/touring-fun-mp/ws, pages on localhost may connect
 
-Open the game with `?mp=ws://localhost:8787/touring-fun-mp/ws` to use it. To run the test, start a fresh server with small limits and run `node test.mjs` (see the first lines of `test.mjs`). `stats_test.mjs` does the same for the statistics.
+Open the game with `?mp=ws://localhost:8787/touring-fun-mp/ws` to use it. To run the test, start a fresh server with small limits and run `node test.mjs` (see the first lines of `test.mjs`). `stats_test.mjs` does the same for the statistics, `akun_test.mjs` for the accounts.
 
 ## Deploy
 
@@ -69,7 +70,7 @@ The session is checked in the Worker, so a stranger never reaches the Durable Ob
 
 ### Daily summaries
 
-The page never reads the visits of 90 days. Three tables hold what it needs:
+The page never reads the visits of 90 days. Three tables hold what it needs (a fourth, `nama`, has one row for each name and player with the last day, and is only read at a sign-up, see *Accounts and saves*):
 
 | Table | One row per | Used for |
 | --- | --- | --- |
@@ -88,7 +89,110 @@ To see the page with sample data, run a local server with an empty database and 
 
 ### What is collected
 
-One row for each visit (each time the game is loaded): the first and the last time, country and city as Cloudflare reports them, device class (phone, tablet, computer), browser family, language, a random visitor id that the game keeps in the browser's local storage, the online name if one was set, area and bike with the time ridden in each, time and distance ridden, the number of places found, the hours of the day in which the page was active, and whether the player went online. IP addresses and the User-Agent text are not stored, and the game sets no cookies; only the owner's statistics page has one, for its login. All of this is seen by the owner only, with one exception: the name a player chose, the distance that player rode today and this week, and the bike ridden longest in that time are shown to every player, on the leaderboard. After 90 days the visits of a day are cleared away; its daily summary and the row of each player (a random id with the first and the last day) stay. This clearing happens when a game or the statistics page is next used on a new day, three days' worth at a time.
+One row for each visit (each time the game is loaded): the first and the last time, country and city as Cloudflare reports them, device class (phone, tablet, computer), browser family, language, a random visitor id that the game keeps in the browser's local storage, the online name if one was set, area and bike with the time ridden in each, time and distance ridden, the number of places found, the hours of the day in which the page was active, and whether the player went online. IP addresses and the User-Agent text are not stored, and the game sets no cookies; only the owner's statistics page has one, for its login. For 90 days it also keeps which visitor id rode under which name (the last day of each). All of this is seen by the owner only, with one exception: the name a player chose, the distance that player rode today and this week, and the bike ridden longest in that time are shown to every player, on the leaderboard. After 90 days the visits of a day are cleared away; its daily summary and the row of each player (a random id with the first and the last day) stay. This clearing happens when a game or the statistics page is next used on a new day, three days' worth at a time.
+
+A player who makes an account gives a name and a password; nobody has to. The account stores: the name; the password and the recovery code as salted hashes, never as they are; the day and time it was made and of the last use (written at most once a day); the random visitor ids of up to 20 devices that logged in, which connect the account to the visits above; the sessions (a hash of each token, with its times); the newest save as the game sent it, with the net worth and the kilometres in it; and whether the net worth once grew faster than riding allows, with a count. Older saves are overwritten; the D1 database itself can be put back to any minute of the last 30 days, so that is how long overwritten and deleted data can still be recovered by the owner. There is no email address, so there is no way back into an account for a player who has lost both the password and the recovery code. A player can delete the account in the game, and its saves, sessions and devices go with it. The IP address is used for the limits only as a keyed hash in a cache that lives for at most an hour. The game still sets no cookies.
+
+## Accounts and saves
+
+The code is in `akun.js`, the tables are in `migrations/0001_akun.sql`, and the game's side is `jalan-desa/src/gunung/akun.js`. The game stays fully playable without it: local storage is the truth and the save here is a copy that follows it. Money is single-player and never goes on a leaderboard. The routes run in the Worker and do not wake the Durable Object, with one exception at a sign-up (*Names*).
+
+All routes are under `/touring-fun-mp/akun/`, with JSON in and out. Those marked * need the header `Authorization: Bearer <token>`.
+
+| Route | Sends | Answer |
+| --- | --- | --- |
+| `POST daftar` | `{ nama, sandi, vid }` | makes an account: `{ token, nama, kode }`; `kode` is the recovery code, shown only now. `vid` is the visitor id of the statistics, or nothing |
+| `POST masuk` | `{ nama, sandi, vid }` | `{ token, nama }` |
+| `POST keluar` * | | `{}`; this session ends |
+| `GET saya` * | | `{ nama, dibuat }`: the name and the day the account was made (UTC) |
+| `GET nama?n=...` | | `{ bebas }`: true when no account has the name |
+| `GET simpan` * | | `{ rev, data, t }`, the newest save and its time (ms); `{ rev: 0, data: null, t: 0 }` when there is none |
+| `PUT simpan` * | `{ rev, data, harta, km }` | `{ rev }`, the new revision. `rev` in the request is the revision this save was made from, 0 for the first. `data` is text of at most 32 kB (32,768 bytes in UTF-8) that the server does not read; `harta` (rupiah, money and bikes) and `km` are numbers. When `rev` is not the stored one nothing is stored, and the answer is 409 with the stored `{ e: "konflik", rev, data, t }` |
+| `POST sandi` * | `{ lama, baru }` | `{}`; the password is changed and the other sessions end |
+| `POST pulih` | `{ nama, kode, baru }` | `{ kode }`, a new recovery code; all sessions end, so the player logs in again. Capital letters, spaces and dashes in the code do not matter |
+| `POST hapus` * | `{ sandi }` | `{}`; the account is deleted with its save, sessions and devices |
+
+An error is a code in `e`, never a sentence:
+
+| `e` | Status | Meaning |
+| --- | --- | --- |
+| `nama` | 400 | not a name an account can have |
+| `sandi` | 400 | the (new) password does not have 8 to 72 characters |
+| `isi` | 400 | not a JSON object, or a save with wrong fields |
+| `salah` | 401 | name, password or recovery code is not right (which of them is not said) |
+| `sesi` | 401 | no token, or a session that has ended |
+| `asal` | 403 | the page is not in `ORIGINS` |
+| `tiada` | 404 | this server has no account database |
+| `rute`, `cara` | 404, 405 | no such route; not with this method |
+| `dipakai` | 409 | the name is taken |
+| `konflik` | 409 | the save on the server is from another revision; it comes with the answer |
+| `besar` | 413 | the body or the save is too large |
+| `tunggu` | 429 | too many requests; `detik` and `Retry-After` say how long to wait |
+| `penuh` | 503 | no more new accounts today (until 00:00 UTC) |
+| `server` | 503 | the database did not answer |
+| `luring` | | made by the game's module, not by the server: no server, no network, or no answer |
+
+### Names
+
+The characters are those of the online names (letters and digits of any script, space, `_`, `.`, `-`), 3 to 16 of them. Two names are the same when they fold to the same text (`lipatNama` in `stats.js`): Unicode NFKC (so full-width letters are the ordinary ones), every run of spaces and `_` becomes one space, spaces at the ends go away, then upper case, lower case and NFKC again (so `ß` is `ss`). Accents count, and so do dots and dashes. Look-alikes of other scripts (a Cyrillic `а` for a Latin `a`) are not the same name.
+
+A name that players without accounts use goes to the first who registers it, with one protection: when another visitor id rode under it in the last 90 days and the caller's `vid` did not, the answer is `dipakai`. The Worker asks the Durable Object for this once in a sign-up, after the limits. When the object cannot be asked (the day's messages or statistics rows are used up), the sign-up goes through. `GET nama` does not know this rule, because it does not wake the object: a name it calls free can still be refused at the sign-up.
+
+Online mode does not enforce names. The game asks `GET nama` before a player without an account takes a name, but a page that does not ask can still ride under a registered name, and the leaderboard shows it. That is accepted.
+
+### Passwords and sessions
+
+Passwords and recovery codes are stored as `iterations$salt$hash`: PBKDF2-SHA256 with 100,000 iterations, the most that the Workers runtime accepts in one call (that is fewer than is recommended today, so a long password matters), and a random salt of 16 bytes each. The number is stored with the hash, so it can be raised later for new ones. An unknown name costs the same work as a wrong password and gets the same answer. A session token is 32 random bytes, stored only as its SHA-256; it ends 180 days after its last use, which is written at most once a day. An account keeps its newest 20 sessions. The recovery code has 16 characters without `0`, `O`, `1` and `I` and works once.
+
+### Limits
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `AKUN_BARU` | 2,000 | new accounts a day (UTC); deleted ones count |
+| `HARTA_JAM` | 40,000,000 | rupiah an hour that a net worth may grow between two saves, plus 5,000,000; above it the account gets a flag and a count (`tanda`, `tandaN`). The save is stored all the same, and nothing reads the flag yet. The allowance is given for each save, so many small steps are not noticed |
+| `AKUN_DAFTAR` | 20 | sign-ups an hour per client, refused ones included (not those with a bad name or password). High, because most players are on phones and a mobile network puts many of them behind one address |
+| `AKUN_MASUK` | 40 | passwords and recovery codes checked in 10 minutes per client: `masuk`, `pulih`, `sandi` and `hapus` together |
+| `AKUN_SIMPAN` | 20 | saves a minute per account |
+| `AKUN_NAMA` | 30 | name checks a minute per client |
+
+The last four are not in `cloudflare.config.ts`; the defaults are in the code. They use the counters of the statistics page, with the same weakness: they count per Cloudflare data centre. Players behind one address (a mobile network can put many behind one) share a limit. On a server without `STATS_KEY` they count only in the memory of each Worker instance.
+
+### First deploy
+
+In `server/`, with the login of the Cloudflare CLI:
+
+1. Create the database. The answer contains its id (`uuid`):
+
+       npx cf d1 create --name touring-fun-akun --primary-location-hint apac
+
+2. Put the id into `cloudflare.config.ts`: `const AKUN_DB = process.env.AKUN_DB ?? "<id>";`. It is no secret.
+3. Make the tables:
+
+       npx cf d1 migrations apply <id>
+
+4. Deploy: `npm run deploy`.
+5. Check: `curl "https://vmasdani.my.id/touring-fun-mp/akun/nama?n=Budi"` answers `{"bebas":true}`.
+
+The order matters little: without an id no database is bound, and with a database without tables the routes answer 404 `tiada` as well, so the game behaves as if there were no accounts. Nothing else of the server depends on it. Every deploy closes the open sockets once; the game connects again by itself. A later change of the tables is a new file in `migrations/`, applied before the deploy that needs it.
+
+For a local server use any UUID as the id, in the variable `AKUN_DB`, and apply the migration with `--local --persist-to <folder>` to the folder that `cf dev` gets; the first lines of `akun_test.mjs` have the commands.
+
+### What it costs
+
+Rows as D1 counts them (`meta.rows_read` and `rows_written`, measured on a local server):
+
+| Request | Rows read | Rows written |
+| --- | --- | --- |
+| sign-up | 6 | 6 |
+| login | 14 to 18, more with many sessions (at most 20 are kept) | 2, or 3 with a new device |
+| save | 4 | 1 |
+| conflict | 4 | 0 |
+| reading the save | 3 | 0 |
+| `saya` | 2 | 0 |
+
+The first use of a session in a day writes 2 rows more. The Workers Paid plan includes 25 billion rows read and 50 million rows written a month (then 0.001 and 1 dollar a million) and 5 GB. A thousand players who save every five minutes, all day and night, make 288,000 saves a day: 1.15 million rows read and 288,000 written. Thirty such days are 34.6 million rows read (0.14 % of what is included) and 8.6 million written (17 %). They are also 8.6 million Worker requests of the 10 million that the plan includes, so the requests would run out first (0.30 dollars a million after that). If each of them rides one hour a day it is 12,000 saves a day, a twenty-fourth of all this. Full saves of 32 kB fill the included 5 GB at about 150,000 accounts.
+
+A password hash took about 75 ms of processor time in a local run on the user's laptop; not measured on Cloudflare. A login is one hash, a sign-up and a change of password two, a recovery three. The plan includes 30 million ms a month, about 400,000 logins at that speed.
 
 ## Messages
 
