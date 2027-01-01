@@ -1284,6 +1284,7 @@ Medan, the 25th area
 - To compare speed below the 60 Hz limit, run old and new code alternately and time `draw()` plus `readPixels`; `frame ms` alone hides differences below 16.6.
 - To show colour proposals on the real helmet without editing the game, a probe can catch the tint uniform through `Color.prototype.set` while `setHelm()` runs.
 - `tools/gabung.py` did not come back on `main.js` once (stopped after three minutes). When everything the main folder changed since the agent's base is also in the agent's file (same lines, same count), copy the agent's file.
+- The camera behind the start menu and the bike selection: a drag on the free part turns it (`look.x`, `look.y`), the wheel brings it closer (`look.z`), the right stick does both, and it stays where it was put while a menu is open. `#menu` lies over the canvas and took every pointer before, so the drag that the camera code already knew never started there; `#pilih` has `pointer-events:none` and lets the pointer through to the canvas. Test: a Playwright script on the pattern of `tools/layar.py` that waits for `G.state === 'menu'`, drags with `page.mouse` and reads `__g.look`.
 - The mesh jacket's net lies in blades (`bilah()` in `jaket_cat.py`), and the striped leather one is dark brown with three tan stripes round each upper arm and a tan hem band: both the user's wish; they did not like boxes of net or lines across chest and back.
 
 ## 9. Keeping this guide
