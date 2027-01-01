@@ -497,6 +497,13 @@ The start menu chooses between Santai (the game as it always was: every bike, no
 - **In the world** (`duniaT` in `main.js`): the load or the customer on the bike, the person who gives or receives, a mark above them, the lost thing with its mark. They are made within about 400 m and released beyond.
 - Steady jobs inside one area bring about Rp 1.6 to 2.1 million an hour of play (measured by a simulated ride on the small starter bike); far parcels and the trade bring more (estimated, not ridden).
 
+### Random events
+
+- `kejadian.js`, career mode only. The first comes after 4 to 9 minutes of riding, the next 8 to 15 minutes after one ended or was ignored; never two at once. None starts at a standstill, on foot, on a circuit, during a rescue, with fuel or energy at 12 % or less, or during an ojek job or one with a clock. Ignoring one costs nothing, and none ever takes money.
+- **Jambret**: a person beside the road has a mark above them and a snatcher on a motorcycle pulls away (44 to 53 km/h, slower in bends, so the smallest bike can hold him). The player only follows: within 60 m for 40 seconds in all fills the bar in the HUD, then he stops and drops the bag; it is picked up by stopping beside it and brought back to its owner for Rp 150.000 to 250.000. More than 250 m behind for 15 seconds, or 3 km, and he is gone. Touching him ends the event without pay and shows one safety card. There is no ramming and no fight.
+- **Temuan**: a wallet at the roadside, brought to its owner some hundreds of metres on (Rp 50.000 to 100.000). **Tumpangan**: somebody asks for a lift of 1 to 2 km (Rp 40.000 to 120.000), only on a bike with a passenger seat that is free.
+- The snatcher is one more instance of a traffic motorcycle with its rider, an object of his own outside the traffic: he keeps to the left edge, slows behind what is in his way, and costs two draw calls.
+
 ### Dealers and the garage
 
 - In career mode bikes are bought and sold at a dealer in the world, not in a menu. The action prompt on a dealer's forecourt opens the bike screen with every bike and its price; buying takes one confirming press and the new bike is ridden away with a full tank, the old one stays in the garage. Selling gives 60 %, never the last bike. With an empty tank the help panel comes first.

@@ -1378,6 +1378,12 @@ Medan, the 25th area
 - In career mode the bike screen (`pilih.js`) has two modes: the garage from the start menu (owned bikes only) and the dealer (`karier.g.dealer`, every bike with its price). `tools/cek_karier.js` counts the bikes and expects three service marks in Bali: another service point there needs that check raised.
 - For a front picture of a building use `lihat:` with the building's centre and about 17 m; with the road point the camera faces the wrong way. In probes drive the bike with `G.manual` and `g.step(1/60)`, not by waiting: on a busy machine 2.2 s of waiting moved it 0 to 4 m. `karier.simpan(true)` writes only when `kotor` is set. Playwright's 30 s `goto` default is too short on a busy machine.
 
+### Found while adding the random events (2027-01-02)
+
+- Files: `kejadian.js` (the frame, the table `ACARA` with one entry per event, the numbers `ANGKA`), probe `tools/cek_kejadian.js` (views `?lihat=`, and `ukur=1`, `lalin=1`, `kejar=<bike>`). Only `karier.s.kejadian`, the number helped, is saved; a reload ends an event quietly.
+- The game's traffic is `gunung/traffic.js`; `jalan-desa/src/traffic.js` belongs to the first small game. Something that moves like traffic but must not be part of it (the snatcher) needs only the fields `fleet.draw` takes, drawn between `fleet.begin` and `fleet.end`: timetable traffic, which players share, never knows of it.
+- `trunkHit` does not catch everything: a person ended up inside Bali's split gate until `solids` was checked too. `karier.sejak` is `Infinity` until the first jump. In casual mode do not call `tugas.sinkron()` after `tugas.bersih()`: it sets `badan` again. A map mark on a target within about 45 m covers the rider's own arrow on the small map.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

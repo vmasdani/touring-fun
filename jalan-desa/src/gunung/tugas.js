@@ -105,7 +105,7 @@ export class Tugas {
     while (L.length) { let u = r() * L.reduce((a, n) => a + KERJA[n].bobot, 0), n = L[0]; for (const q of L) { n = q; if ((u -= KERJA[q].bobot) < 0) break; } const o = KERJA[n].buat(this, r, b, w); if (o && o.jarak < 3e4) return { jenis: n, w, slot, siapa, dari: b, tahap: 0, m: 0, ...o, upah: bulat(o.upah), sisa: o.batas || 0 }; L = L.filter((q) => q !== n); } return null;
   }
   kosongkan(a, lama) { const s = this.s, k = a.w + a.slot; s.no[k] = (s.no[k] || 0) + 1; s.tunda[k] = Date.now() + lama; }
-  penuh(o) { return !!(this.s.oleh && (KERJA[o.jenis].muatan || o.jenis === 'ojek')); } // the goods take the passenger seat
+  penuh(o) { return !!((this.s.oleh || this.kejadian?.penumpang != null) && (KERJA[o.jenis].muatan || o.jenis === 'ojek')); } // the goods take the passenger seat
   ambil(o) { if (this.aktif || this.penuh(o) || (o.harga || 0) > this.k.uang) return false; const s = this.s; s.aktif = JSON.parse(JSON.stringify(o)); this.sj = this.k.sejak; this.kilas = null; if (this.g.dunia.ojek && o.jenis === 'ojek' && !this.g.bisaOjek()) { s.aktif = null; return false; } this.kosongkan(o, SELESAI); this.segar(); this.simpan(); return true; }
   tolak(o) { this.kosongkan(o, TOLAK); this.segar(); this.simpan(); }
   batal() { if (!this.aktif) return; this.tutupJob(false); } // given up: costs nothing but the pay
@@ -133,19 +133,19 @@ export class Tugas {
   segar() { this.ajak = null; this.arahkan(); this.tandai(); this.sinkron(); this.tampil = ''; this.hud(); } // after a change of the job
   arahkan() { const a = this.aktif, L = this.langkah(a), q = L && L.ke(a), P = this.P; this.dalamL = !!L?.lingkar && hyp(q.x - P.x, q.z - P.z) < LINGKAR; this.arah.tuju(!q || this.dalamL ? null : L.lingkar ? { x: q.jx, z: q.jz } : q); } // inside the search circle there is no line any more
   bantu() { const a = this.aktif, st = siteAt(this.P.x, this.P.z), q = this.k.peta(st).filter((m) => m.l === 1 || m.l === 2).pop(), pakai = q && (q.l === 2 || !a); this.tolong.tuju(pakai ? q : null, pakai ? WARNA[q.l] : BIRU); } // petrol or food: amber without a job, red always
-  get pandu() { return this.tolong.G ? this.tolong : this.arah; } // the guide that is drawn
+  get pandu() { const q = !this.aktif && this.kejadian?.arah; if (q && q.G && !(this.tolong.G && this.tolong.warna === WARNA[2])) return q; /* an event without a job (kejadian.js): before petrol in amber, after red */ return this.tolong.G ? this.tolong : this.arah; } // the guide that is drawn
 
   // ---------- marks ----------
   tandai() { // what the two maps show of the jobs, which karier.js draws with its own
     const a = this.aktif, T = []; if (a) { const L = this.langkah(a), q = L.ke(a); T.push({ st: siteAt(q.x, q.z)?.id || 'puncak', L: [L.tanda], x: q.x, z: q.z, l: 3 }); if (this.arah.lewat[0]) { const u = this.arah.ujung; T.push({ st: this.arah.di, L: ['tujuan'], x: u.x, z: u.z, l: 3 }); } } else if (this.w && this.s) { const id = this.situs(this.w)?.id || 'puncak'; for (const w of id === 'puncak' ? ['puncak', 'jakarta'] : [id]) for (const o of this.tawaran(w)) if (o) T.push({ st: id, L: [o.jenis], x: o.dari.x, z: o.dari.z, l: 0 }); }
-    this.tanda = T;
+    if (this.kejadian) T.push(...this.kejadian.tanda()); this.tanda = T;
   }
   sinkron() { // people, marks above their heads, the lost thing and the load: only what is near, and only what changed
     const { P } = this, D = this.g.dunia, a = this.aktif, ingin = new Map(), orang = (n, q, siapa, tanda) => { if (hyp(q.x - P.x, q.z - P.z) < (this.hidup.has(n) ? 450 : 350)) ingin.set(n, () => { const y = groundAt(q.x, q.z); return [D.orang(q.x, q.z, q.yaw ?? 0, siapa), D.penanda(tanda, q.x, y + 2.35, q.z)]; }); };
     if (a) { const L = this.langkah(a), q = L.ke(a); if (L === LANGKAH.antar || L === LANGKAH.kembali) orang('ke' + q.x + L.tanda, q, L === LANGKAH.kembali ? a.siapa : (a.siapa + 5) % 12, L.tanda); else if (L === LANGKAH.foto && hyp(q.x - P.x, q.z - P.z) < 350) ingin.set('foto' + q.x, () => [D.penanda('foto', q.x, groundAt(q.x, q.z) + 2.6, q.z)]); else if (L === LANGKAH.cari && hyp(q.x - P.x, q.z - P.z) < 400) ingin.set('barang' + q.x, () => [D.barang(a.barang.jenis, a.barang.x, a.barang.z)]); if (a.jenis === 'tolong' && L === LANGKAH.toko) orang('ke' + a.dari.x + 'seru', a.dari, a.siapa, 'seru'); }
     else if (this.k.on && this.w && this.s) for (const o of this.tawaran(this.w)) if (o) orang('dari' + o.dari.x + o.jenis, o.dari, o.siapa, o.jenis);
     for (const [n, H] of this.hidup) if (!ingin.has(n)) { for (const h of H) h?.lepas?.(); this.hidup.delete(n); } for (const [n, f] of ingin) if (!this.hidup.has(n)) this.hidup.set(n, f());
-    const beban = !this.k.on ? null : a && KERJA[a.jenis].muatan ? KERJA[a.jenis].muatan : this.s?.oleh ? 'oleh' : null, pen = a?.jenis === 'ojek' ? a.siapa : null, b = beban + '|' + pen + '|' + this.g.motor(); if (b !== this.badan) { this.badan = b; D.muatan(beban); if (D.ojek(pen) === false && pen !== null) this.gagal('Motor ini tanpa jok penumpang'); }
+    const beban = !this.k.on ? null : a && KERJA[a.jenis].muatan ? KERJA[a.jenis].muatan : this.s?.oleh ? 'oleh' : null, pen = a?.jenis === 'ojek' ? a.siapa : this.k.on ? this.kejadian?.penumpang ?? null : null, b = beban + '|' + pen + '|' + this.g.motor(); if (b !== this.badan) { this.badan = b; D.muatan(beban); if (D.ojek(pen) === false && pen !== null) { if (a?.jenis === 'ojek') this.gagal('Motor ini tanpa jok penumpang'); else this.kejadian.habis('gagal'); } }
   }
   bersih() { this.ada = false; this.ajak = null; for (const H of this.hidup.values()) for (const h of H) h?.lepas?.(); this.hidup.clear(); this.tanda = []; this.arah.tuju(null); this.tolong.tuju(null); if (this.badan) { this.g.dunia.muatan(null); this.g.dunia.ojek(null); } this.badan = ''; this.w = null; this.lagi = true; this.tampil = ''; } // casual mode: as if none of this were there
 
@@ -177,7 +177,7 @@ export class Tugas {
   get muatan() { return this.s?.oleh || null; }
   tokoDi(id) { return this.k.titik(this.situs(id)).find((q) => q.jenis === 'mart') || null; }
   hargaOleh(asal, di, m = Infinity) { const [, h] = OLEH[asal]; if (asal === di) return bulat(h * 0.8); const a = this.tokoDi(asal), b = this.tokoDi(di); return a && b ? bulat(h + Math.min(this.jauh(a, b), m / 0.8) * UNTUNG) : 0; } // what one box fetches in area di; m: metres ridden with it
-  bisaMuat() { const a = this.aktif; return !(a && (KERJA[a.jenis].muatan || a.jenis === 'ojek')); } // the seat is free
+  bisaMuat() { const a = this.aktif; return !(a && (KERJA[a.jenis].muatan || a.jenis === 'ojek')) && this.kejadian?.penumpang == null; } // the seat is free
   beliOleh(id) { const s = this.s, h = OLEH[id][1]; if (this.k.uang < h || !this.bisaMuat() || (s.oleh && (s.oleh.asal !== id || s.oleh.n >= muat(this.g.motor())))) return false; this.k.ubah(-h, 'oleh'); s.oleh ||= { asal: id, n: 0, m: 0 }; s.oleh.m = (s.oleh.m * s.oleh.n) / (s.oleh.n + 1); s.oleh.n++; this.sinkron(); this.simpan(); return true; }
   jualOleh(id) { const s = this.s, o = s.oleh; if (!o) return 0; const n = this.hargaOleh(o.asal, id, o.m) * o.n; s.oleh = null; this.k.ubah(n, 'oleh'); this.k.g.bunyi(); this.sinkron(); this.simpan(); return n; }
 
