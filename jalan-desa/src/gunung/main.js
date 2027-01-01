@@ -6,6 +6,7 @@ import { BAGS, makeBag, seat, warnaTas, bentukTas } from './tas.js';
 import { SIDES, LAMA, makeSides, bentukSamping, warnaSamping } from './samping.js';
 import { siku, ikut } from './siku.js';
 import { mata, KEPALA, BACK } from './kokpit.js';
+import { spido, tunjuk } from './spido.js';
 import { SOSOK, TANPA, DIRI, BONCENG, kataAwak } from './awak.js';
 import { pengendara } from './wanita.js';
 import { Bonceng, bisaBonceng, batasBoks, mundurSamping } from './bonceng.js';
@@ -334,7 +335,7 @@ function fitMods() { // colour and parts of the bike that is shown; on the circu
 function setModif(k, o, simpan = true) { opt.modif = { ...opt.modif, [k]: utuh({ ...opt.modif[k], ...o }, k, jenis(k)) }; if (simpan) store.set('modif', opt.modif); if (k === opt.bike) fitMods(); } // simpan false: only tried in the bike selection
 const bikeFiles = {}, files = (k) => (bikeFiles[k] ||= Promise.all([loadModel('p_' + k), loadModel('rl_' + k, 'rl_cub')]).then((a) => { siku(a[1].L[0]); /* shape 10: elbows in */ mata(a[1].L[0]); /* eyes for first person */ return a; }).catch((e) => { delete bikeFiles[k]; throw e; })); // bike and rider, shared by the player, the race opponents and the riders of online mode
 async function setBike(k, simpan = true) { // simpan false: only looked at in the bike selection
-  opt.bike = k; if (simpan) store.set('bike', k); if (!cache[k]) { const [b, r] = await files(k); r.mat.userData.base = r.mat.onBeforeCompile; helmetMaterial(r.mat); catMaterial(b.mat, catU); r.mat.map = jackets[world.site?.st.kind === 'track' ? 'suit' : opt.jaket] || jackets.pelindung; cache[k] = [b, r].map((m) => { const o = new THREE.Mesh(m.L[0], m.mat); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; return o; }); findLamp(k, b.L[0]); mirrors(k, cache[k][0], mata(r.L[0])); pelat(k, cache[k][0]); }
+  opt.bike = k; if (simpan) store.set('bike', k); if (!cache[k]) { const [b, r] = await files(k); r.mat.userData.base = r.mat.onBeforeCompile; helmetMaterial(r.mat); catMaterial(b.mat, catU); r.mat.map = jackets[world.site?.st.kind === 'track' ? 'suit' : opt.jaket] || jackets.pelindung; cache[k] = [b, r].map((m) => { const o = new THREE.Mesh(m.L[0], m.mat); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; return o; }); findLamp(k, b.L[0]); mirrors(k, cache[k][0], mata(r.L[0])); spido(k, cache[k][0], mata(r.L[0]), BIKES[k].tunduk || 0, mirrorMat[0], mirrorMat[2]); pelat(k, cache[k][0]); }
   if (opt.bike !== k) return; bikeRoot.clear(); riderRoot.clear(); bikeRoot.add(cache[k][0]); riderRoot.add((rider = cache[k][1])); coat = null; await dress();
 }
 
@@ -574,7 +575,7 @@ function raceHud() {
 const cam = { yaw: 0, y: 0, init: false, rev: 0, revT: 0, revOn: false, t: new THREE.Vector3() }, E = new THREE.Euler(0, 0, 0, 'YXZ'), Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), A = new THREE.Vector3(), F = new THREE.Vector3(), diff = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function draw(dt) {
   waktu.daring(net.mode === 'on'); /* the same hour and weather for every rider online */ waktu.update(dt, G.state === 'play', race.list.length > 0, P); // the clock stands still during a race: the same light and grip for all laps
-  const W = world.weather, B = BIKES[opt.bike], menu = diMenu() || G.state === 'load', v = Math.abs(P.v), q = v / 40; if (!cam.init) { cam.yaw = P.yaw; cam.y = P.y; cam.init = true; cam.rev = cam.revT = 0; cam.revOn = false; } if (look.pad != null) { look.x += diff(look.pad - look.x) * ease(9, dt); look.y *= Math.exp(-6 * dt); } else if (look.t > 0) look.t -= dt; else if (look.id === null) { look.x *= Math.exp(-4 * dt); look.y *= Math.exp(-4 * dt); }
+  const W = world.weather, B = BIKES[opt.bike], menu = diMenu() || G.state === 'load', v = Math.abs(P.v), q = v / 40; tunjuk(cache[opt.bike]?.[0], G.view === 2 && !menu && !parkir.on && !foto.on, v * 3.6, B.cvt ? 'D' : P.gear, clamp(P.rpm / 9600, 0, 1), UNIT.kmj, W.night); /* the speedometer on the bike (spido.js): alive in first person only */ if (!cam.init) { cam.yaw = P.yaw; cam.y = P.y; cam.init = true; cam.rev = cam.revT = 0; cam.revOn = false; } if (look.pad != null) { look.x += diff(look.pad - look.x) * ease(9, dt); look.y *= Math.exp(-6 * dt); } else if (look.t > 0) look.t -= dt; else if (look.id === null) { look.x *= Math.exp(-4 * dt); look.y *= Math.exp(-4 * dt); }
   if (menu) { G.t += dt; const a = P.yaw + 2.55 + Math.sin(G.t * 0.14) * 0.35 + look.x, narrow = innerWidth < 760; camera.fov = 44; camera.position.set(P.x + Math.sin(a) * 4.3, P.y + 1.15, P.z + Math.cos(a) * 4.3); camera.lookAt(P.x, P.y + 0.8, P.z); if (narrow) camera.translateY(-1); else camera.translateX(-1.05); }
   else {
     // the camera swings round to face backwards while the bike is walked back, and returns shortly after it stops or at once on throttle
