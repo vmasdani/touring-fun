@@ -213,6 +213,15 @@ Each was cut, filtered, made to loop and converted to Ogg Opus.
 | `assets/sound/tempat/serangga.ogg` (night insects) | Southern Summer Evening Ambience with Crickets 5 | RyanKingArt | https://freesound.org/people/RyanKingArt/sounds/746366/ | CC0 |
 | `assets/sound/tempat/ramai.ogg` (crowd murmur) | Walla Teatro | Mariayolanda511 | https://freesound.org/people/Mariayolanda511/sounds/850562/ | CC0 |
 
+## Sound of a fall added on 2027-01-02 (Freesound)
+
+`assets/sound/jatuh.wav` holds two pieces cut from the high quality previews of two recordings (`tools/suara_jatuh.py`): the hit, and the dragging with everything below 900 Hz taken out.
+
+| In game | Original | Author | Link | Licence |
+|---|---|---|---|---|
+| The bike hitting the road | Scooter_Fall_Over_Impact_Fiberglass_Asphalt.wav | AslakHostaker | https://freesound.org/people/AslakHostaker/sounds/395040/ | CC0 |
+| The bike sliding, and a brush along a barrier | Metal pipe along concrete 3.wav | a deleted Freesound user | https://freesound.org/s/164676/ | CC0 |
+
 ## Menu sounds added on 2027-01-01 (Pixabay)
 
 Each was cut to the sound itself, mixed to one channel and set to one level. The Pixabay Content License allows use in the game without naming the author; it does not allow passing the sound on by itself.
