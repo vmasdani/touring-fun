@@ -4,6 +4,7 @@
 // The rows of a bike are written when it is first shown with a passenger. The same picture holds the standing clip for the time the rider is on foot.
 import * as THREE from 'three';
 import { material } from '../fleet.js';
+import { pejalan } from './orang.js';
 import { skinned } from './people.js';
 import { SKALA, sosokBerdiri } from './wanita.js';
 import { helmUntuk, idHelm } from './helm.js';
@@ -79,6 +80,10 @@ const LIPAT_SIKU = V(-0.684, -0.715, -0.144), LIPAT_LUTUT = V(0.961, 0.04, -0.27
 const HELM = V(0, 1.635, 0.038); // the middle of the helmet; its front is 0.16 before that
 const TELAPAK = V(0.13, 0, 0.045); // the point of the sole that stands on the foot rest
 
+// The same joints of the four models of the people: how far each lies from model 2's (solved in the same way from the clips); hands and feet are turned as in model 2. Used by the passenger of a job (Pelanggan below)
+const geser = (p, q) => p.clone().add(V(...q)), SENDI = [[0, 0.018, 0.021, 0.021, 0.028, 0.03, [0.001, 0.026, -0.001], [0.004, 0.027, -0.001], [-0.007, 0.007, -0.004], [0.011, 0.02, 0.002], [0.002, 0.017, 0], [0, 0.009, 0.001], [0.002, 0.002, 0]], null, [0, 0.036, 0.042, 0.043, 0.057, 0.059, [0.002, 0.053, -0.001], [0.008, 0.054, -0.001], [-0.014, 0.015, -0.007], [0.022, 0.04, 0.004], [0.004, 0.033, 0], [0, 0.019, 0.002], [0.004, 0.004, 0]], [0, -0.013, -0.014, -0.015, -0.019, -0.02, [-0.001, -0.018, 0], [-0.002, -0.018, 0], [0.005, -0.005, 0.002], [-0.008, -0.013, -0.001], [-0.001, -0.011, 0], [0, -0.006, 0], [-0.001, -0.001, 0]]].map((d) => {
+  const [, a, b, c, l, k, sl, bh, sk, pg, ph, lt, mk] = d || [0, 0, 0, 0, 0, 0, [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]; return { PANGGUL: geser(PANGGUL, [0, ph[1], 0]), PUNGGUNG: PUNGGUNG.map((p, i) => geser(p, [0, [a, b, c][i], 0])), LEHER: geser(LEHER, [0, l, 0]), KEPALA: geser(KEPALA, [0, k, 0]), SELANGKA: geser(SELANGKA, sl), BAHU: geser(BAHU, bh), SIKU: geser(SIKU, sk), PERGELANGAN: geser(PERGELANGAN, pg), PAHA: geser(PAHA, ph), LUTUT: geser(LUTUT, lt), MATAKAKI: geser(MATAKAKI, mk), GENGGAM: geser(GENGGAM, pg), HELM: geser(HELM, [0, k, 0]), naik: k };
+});
 const putar = (at, axis, a) => M4().makeTranslation(at.x, at.y, at.z).multiply(M4().makeRotationAxis(axis, a)).multiply(M4().makeTranslation(-at.x, -at.y, -at.z)), SX = V(1, 0, 0);
 const bingkai = (d, n) => { const a = d.clone().normalize(), c = n.clone().addScaledVector(a, -n.dot(a)).normalize(); return M4().makeBasis(a, c, a.clone().cross(c)); }; // axes along d and as near to n as a right angle allows
 const alih = (at, ke, d0, n0, d1, n1) => M4().makeTranslation(ke.x, ke.y, ke.z).multiply(bingkai(d1, n1).multiply(bingkai(d0, n0).transpose())).multiply(M4().makeTranslation(-at.x, -at.y, -at.z)); // the turn that takes direction d0 and side n0 to d1 and n1, with the joint `at` landing on `ke`
@@ -87,7 +92,7 @@ function tengah(A, B, a, b, kutub) { const d = B.clone().sub(A), L = d.length(),
 const cermin = (m) => { const e = m.clone().elements; for (const i of [1, 2, 4, 8, 12]) e[i] = -e[i]; return M4().fromArray(e); }; // the same turn on the other side of the body
 
 // The bone matrices of a seated passenger. T: a row of DUDUK, s: size of the figure, rebah: how far the upper body leans back (rad). Works in the space of the figure, so all places are divided by its size.
-function pose(T, s, rebah) {
+function pose(T, s, rebah, J = SENDI[1]) { const { PANGGUL, PUNGGUNG, LEHER, KEPALA, SELANGKA, BAHU, SIKU, PERGELANGAN, PAHA, LUTUT, MATAKAKI, GENGGAM, HELM } = J; // J: the joints of the figure
   const S = [], bagi = ([x, y, z]) => V(x, y, z).divideScalar(s), H = V(0, T.jok[0] / s + 0.098, T.jok[1] / s), dasar = M4().makeTranslation(H.x - PANGGUL.x, H.y - PANGGUL.y, H.z - PANGGUL.z), P = (m, p) => p.clone().applyMatrix4(m);
   S[0] = dasar.clone().multiply(putar(PANGGUL, SX, -rebah * 0.45)); let m = S[0]; PUNGGUNG.forEach((p, i) => { m = m.clone().multiply(putar(p, SX, -rebah * [0.3, 0.25, 0][i] + [0.03, 0.06, 0.03][i])); S[i + 1] = m; }); // the back is a little round
   S[4] = S[3].clone().multiply(putar(LEHER, SX, rebah * 0.45 + 0.02)); S[5] = S[4].clone().multiply(putar(KEPALA, SX, rebah * 0.55 - 0.08)); // the head stays level
@@ -98,11 +103,12 @@ function pose(T, s, rebah) {
   { const u = lengan.t.clone().sub(bahu), w = lengan.ujung.clone().sub(lengan.t), k = u.clone().cross(w); if (k.lengthSq() < 1e-6) k.set(-1, 0, 0); S[7] = alih(BAHU, bahu, SIKU.clone().sub(BAHU), LIPAT_SIKU, u, k); S[8] = alih(SIKU, lengan.t, PERGELANGAN.clone().sub(SIKU), LIPAT_SIKU, w, k); const q = P(tangan, PERGELANGAN); S[9] = M4().makeTranslation(lengan.ujung.x - q.x, lengan.ujung.y - q.y, lengan.ujung.z - q.z).multiply(tangan); }
   for (let i = 6; i < 14; i++) S[i + 8] = cermin(S[i]); for (const q of bagian(T)) S.push(M4().makeScale(1 / s, 1 / s, 1 / s).multiply(q)); return { S, kurang: Math.max(lengan.kurang, kaki.kurang), muka: (P(S[5], HELM).z + 0.16) * s - (T.helm ?? 9), lutut: kaki.t, tangan: lengan.kurang * s, kaki: kaki.kurang * s };
 }
+export { pose as poseDuduk }; // also the rider who is carried on somebody's back (adegan.js)
 const NIHIL = M4().makeScale(0, 0, 0);
 function bagian(T) { const p = T.pijak, L = p ? [1, -1].map((s) => M4().makeTranslation(s * p[0], T.kaki[1] - 0.013, T.kaki[2]).multiply(M4().makeScale(s * (p[1] - p[0]), 1, 1))) : [NIHIL, NIHIL], b = T.bantal; return [b ? M4().makeTranslation(0, b[0], b[1]).multiply(M4().makeScale(1, 1, b[2])) : NIHIL, ...L]; } // pad and pegs, in the space of the bike
 
 // The figure made ready to sit: fingers closed round the rail, and the pad and the two pegs added as bones 22, 23 and 24, so that all is one draw call
-function siapkan(g) {
+function siapkan(g, { PERGELANGAN } = SENDI[1]) {
   const p = g.attributes.position, nn = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, q = V(0, 0, 0), n = V(0, 0, 0), sisi = JARI.clone().cross(PUNGGUNG_TANGAN), L = 0.075, K = 2.1 / L;
   for (let i = 0; i < p.count; i++) { let b = si.getX(i), w = sw.getX(i); if (sw.getY(i) > w) b = si.getY(i); if (b !== 9 && b !== 17) continue; const s = b === 9 ? 1 : -1; q.fromBufferAttribute(p, i); q.x *= s; q.sub(PERGELANGAN); n.fromBufferAttribute(nn, i); n.x *= s; const f = q.dot(JARI) - 0.078, h = q.dot(PUNGGUNG_TANGAN), a = q.dot(sisi); if (f <= 0) continue;
     const t = Math.min(f, L), o = K * t, r = f - t, c = Math.cos(o), e = Math.sin(o), F = 0.078 + e / K + r * c + h * e, N = -(1 - c) / K - r * e + h * c, nf = n.dot(JARI), nh = n.dot(PUNGGUNG_TANGAN), na = n.dot(sisi); // bent like a strip towards the palm
@@ -132,8 +138,8 @@ export class Bonceng {
   }
   helmnya(o) { const p = this.people; return helmUntuk(o.helmJ, o.kind, p.helm, p.asal[1].L[0]); } // the helmet of passenger o (o.helmJ: a key of HELM, helm.js); the full face while the other is on its way
   bentuk(kind, H) { const p = this.people; return (this.geo[kind + idHelm(H)] ||= siapkan(H ? sosokBerdiri(p.asal[1].L[0], H, kind) : p.asal[1].L[0].clone())); }
-  buat(kind, H, map, n, tajam) {
-    const g = this.bentuk(kind, H), o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3)); o.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+  buat(kind, H, map, n, tajam, g = this.bentuk(kind, H)) {
+    const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3)); o.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
     const pal = this.tabel(), m = skinned(material(map, this.people.asal[1].side), pal, 'people'); if (tajam) m.defines = { ...m.defines, SHARP: 1 }; /* left out of the motion blur, like the bike it sits on */ const q = new THREE.InstancedMesh(o, m, n); q.customDepthMaterial = skinned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), pal, 'people-depth'); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.count = 0; this.scene.add(q); return q;
   }
   // leaning back on throttle, forward on the brake: follows how fast the speed changes. o: the state { v, a } of one rider. Returns the frame between the three rows
@@ -155,6 +161,31 @@ export class Bonceng {
   milik(o, r) {
     const H = this.helmnya(o), id = o.kind + idHelm(H) + o.jaket; let q = this.teman.get(id); if (!q) this.teman.set(id, (q = this.buat(o.kind, H, o.map(), TEMAN, false))); if (q.count >= TEMAN) return; const t = performance.now(), g = (r.goyang ||= { v: r.v, a: 0, t }), dt = (t - g.t) / 1000; g.t = t; this.pasang(q, q.count, o.mat, SKALA[o.kind], o.warna, this.baris(o.k, o.kind), 3, this.ayun(g, r.v, dt));
   }
+}
+// The passenger of a job (setOjek in main.js): one of the six people of people.js in the clothes of their own picture, with a helmet on. Everything else is the passenger above: the same seat, hands, feet and sway, one instanced mesh of one.
+// The pictures of the people have no white pixel for helmet, pegs and pad as the rider's has: those corners get u = -1, which the shader takes as white. So no picture is copied.
+const PUTIH_GLSL = '#ifdef USE_MAP\nvec4 sampledDiffuseColor=vMapUv.x<-.5?vec4(1.):texture2D(map,vMapUv); diffuseColor*=sampledDiffuseColor;\n#endif', ASAL = [0, 1, 2, 3, 3, 1]; // ASAL: the model each kind is made of (TURUNAN in orang.js)
+const diDalam = (y, z, buka) => y > (buka ? (z > 0.06 ? 1.66 : 1.6) : 1.5); // what of the head the helmet hides: hair of another cut would stand through the shell. Under an open helmet the face stays
+export const PELANGGAN = [0, 1, 2, 3, 4, 5]; // the kinds a customer can be
+export class Pelanggan extends Bonceng {
+  ke(sosok, warna, jenis = 'penuh') { this.sosok = sosok; this.warnaH = warna; this.jenisH = jenis; this.parkir = ''; }
+  get asli() { return ASAL[this.sosok]; }
+  // one small picture of bone matrices of its own for each model: the standing clip, then the three rows of the bike of the moment
+  tabel() { const a = this.asli, T = (this.tabel1 ||= {}), c = (this.diri = this.people.clips.idle); if (!T[a]) { const im = this.people.asal[a].pal.image, B = im.width, rows = c.n + 3, data = new Float32Array(LEBAR * rows * 4); for (let r = 0; r < c.n; r++) data.set(im.data.subarray((c.row + r) * B * 4, (c.row + r + 1) * B * 4), r * LEBAR * 4); const t = new THREE.DataTexture(data, LEBAR, rows, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; T[a] = { data, t, k: '' }; } this.data = T[a].data; return (this.pal = T[a].t); }
+  baris(k) {
+    this.tabel(); const row = this.diri.n, t = this.tabel1[this.asli]; if (t.k === k) return row; t.k = k; const J = SENDI[this.asli]; let T = DUDUK[k], R = T.condong ?? -0.14; while (R < 0.3 && pose(T, 1, R, J).muka > -0.04) R += 0.02; if (pose(T, 1, R, J).tangan > 0.012) { if (T.condong) T = { ...T, paha: 1 }; else while (R < 0.3 && pose(T, 1, R, J).tangan > 0.012) R += 0.02; } // as in the class above
+    [0.12, 0, -0.07].forEach((d, i) => { let p = pose(T, 1, R + d, J), n = 0; while (d && (p.tangan > 0.012 || (d < 0 && p.muka > -0.005)) && n++ < 6) p = pose(T, 1, R + (d *= 0.6), J); p.S.forEach((m, b) => this.tulis(row + i, b, m)); if (i === 1) this.ukuran = { k, sosok: this.sosok, rebah: +R.toFixed(2), muka: +p.muka.toFixed(3), tangan: p.tangan, kaki: p.kaki }; }); this.pal.needsUpdate = true; return row;
+  }
+  orangnya(H0) {
+    const G = (this.geo1 ||= {}), id = this.sosok + idHelm(H0); if (G[id]) return G[id]; const p = this.people, L = p.kinds[this.sosok][0].geometry, A = L.attributes, J = SENDI[this.asli], n = A.position.count, B = new THREE.BufferGeometry(); for (const k in A) if (k[0] !== 'a') B.setAttribute(k, A[k]); B.setIndex(L.index); let g = B; // without the instance attributes
+    if (H0) { const P = H0.p.slice(), tutup = new Uint8Array(n); for (let i = 1; i < P.length; i += 3) P[i] += J.naik; for (let i = 0; i < n; i++) tutup[i] = A.skinIndex.getX(i) === 5 && A.skinWeight.getX(i) > 0.95 && diDalam(A.position.getY(i) - J.naik, A.position.getZ(i), H0.buka) ? 1 : 0; g = pejalan(B, { ...H0, p: P, buka: true, tutup }); } else g = B.clone();
+    g = siapkan(g, J); const uv = g.attributes.uv; for (let i = n; i < uv.count; i++) uv.setXY(i, -1, -1); return (G[id] = g);
+  }
+  punyaku() { // the mesh of this figure, made when it is first wanted
+    const p = this.people, H = helmUntuk(this.jenisH, 'pria', p.helm, p.asal[1].L[0]), M = (this.punya1 ||= {}), id = this.sosok + idHelm(H); if (M[id]) return M[id]; const q = this.buat('pria', null, p.kinds[this.sosok][0].material.map, 1, true, this.orangnya(H)), m = q.material, base = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { base.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', PUTIH_GLSL); }; m.customProgramCacheKey = () => 'people-ojek'; return (M[id] = q);
+  }
+  contoh() { if (this.sosok === undefined) this.ke(0, new THREE.Color(1, 1, 1), 'half'); return this.punyaku(); } // the first figure, to make its shader ahead of time
+  gambar(o, dt, berdiri) { o.kind = 'pria'; o.map = this.people.kinds[this.sosok][0].material.map; o.warna = this.warnaH; berdiri ? this.berdiri(o, dt) : this.sendiri(o, dt); }
 }
 // How far back a top box has to stand so that the back of the passenger is clear of it (z of the middle of the box)
 export const batasBoks = (k) => DUDUK[k].jok[1] - 0.36;

@@ -140,10 +140,10 @@ export class Karier {
   putar(id) { if (!this.on || this.s.dibayar.putar.includes(id)) return; this.s.dibayar.putar.push(id); this.terima(BAYAR.putar, 'sirkuit'); }
   // ---- emergencies ----
   tempatkan(q) { const [a, b] = PARKIR[q.jenis] || [0, 0], s = Math.sin(q.yaw), c = Math.cos(q.yaw); return PARKIR[q.jenis] ? { x: q.x + c * a + s * b, z: q.z - s * a + c * b, yaw: q.yaw } : { x: q.x, z: q.z }; } // without a yaw: at the edge of the road beside it
-  // The three rescues. Each takes dari (where the bike stands: x, z, yaw), ke (where it ends: x, z, yaw or none) and hitam, which must be called exactly once while the screen is black: it books the bill and the clock, and returns what to do when the picture is back (the card). Now each is only the dark screen; a scene can be played here before it. this.adegan is true from the start until hitam has run
-  adeganDerek(dari, ke, hitam) { this.g.gelap('Diderek…', hitam, ke); }
+  // The three rescues. Each takes dari (where the bike stands: x, z, yaw), ke (where it ends: x, z, yaw or none) and hitam, which must be called exactly once while the screen is black: it books the bill and the clock, and returns what to do when the picture is back (the card). The tow and the passing out are short scenes of adegan.js when main.js hands one over (g.adegan), the push is the dark screen. this.adegan is true from the start until hitam has run
+  adeganDerek(dari, ke, hitam) { (this.g.adegan || ((n, t, f, d, k) => this.g.gelap(t, f, k)))('derek', 'Diderek…', hitam, dari, ke); } // a pickup takes the bike (adegan.js)
   adeganDorong(dari, ke, hitam) { this.g.gelap('Mendorong motor…', hitam, ke); }
-  adeganPingsan(dari, ke, hitam) { this.g.gelap('Pingsan…', hitam, ke); }
+  adeganPingsan(dari, ke, hitam) { (this.g.adegan || ((n, t, f, d, k) => this.g.gelap(t, f, k)))('tolong', 'Pingsan…', hitam, dari, ke); } // people of the place help the rider
   tolong(nama, q, hitam) { if (this.adegan || this.g.sibuk()) return; this.adegan = true; const { x, z, yaw } = this.g.rangka(); this[nama]({ x, z, yaw }, q && this.tempatkan(q), () => { this.adegan = false; this.nol(); this.lompat(); const f = hitam(); this.kotor = true; this.simpan(true); return f; }); }
   pingsan() { const q = this.terdekat(['mart', 'warung']) || this.terdekat(['spbu']); this.tolong('adeganPingsan', q, () => { const n = this.darurat(PINGSAN); this.ubah(-n, 'pingsan'); this.s.tenaga = 0.6; this.warna[1] = 0; this.g.maju(2); return () => this.buka('pesan', { ikon: 'mangkuk', teks: 'Capek atau ngantuk? Minggir dulu, minum air, tidur sejenak, baru lanjutkan perjalanan.', harga: n }); }); }
   antar(nama, q, harga, jam) { // the bike is pushed or towed to q
