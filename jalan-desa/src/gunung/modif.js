@@ -161,13 +161,15 @@ const KOREKSI = {
 
 // The parts for bike k with the choice m (see DASAR). u: { bike: geometry of the bike, rider: geometry of its rider with all shapes, lens: [x, y, z] of the headlamp, spec: its row of BIKES, jenis: its kind }
 // Returns { parts: objects to add to the bike (in the bike's space, +z forward, +x left), lamps: [[x, y, z], ...] places of the extra lamps that shine }. Parts are kept, so a call with the same choice is cheap.
+// u.ikut(geometry) says whether a part sits on the front end, which steers (setir.js): those parts come as a mesh of their own with userData.setir 1, and lamps.putar says it for the extra lamps.
 const jadi = {}, kit = {}; export function makeMods(k, m, u) {
-  const parts = [], lamps = [], L = [], bikin = (n, f) => (jadi[k + n] ||= f(k, u, ukur(k, u))); let s = null;
+  const parts = [], lamps = [], L = [], bikin = (n, f) => (jadi[k + n] ||= f(k, u, ukur(k, u))), ikut = (n) => n !== 'knalpot' && n !== 'rak' && (jadi[k + n].putar ??= !!u.ikut?.(jadi[k + n].g)); let s = null;
   if (m.kaca !== 'tanpa') { s = bikin('kaca', kaca); L.push('kaca'); } if (m.guard) { warnaPerisai(m.warnaGuard); bikin('guard', guard); L.push('guard'); } if (m.tembak) { lamps.push(...bikin('tembak', tembak).lamps); L.push('tembak'); } if (m.knalpot === 'racing') { jadi[k + 'knalpot'] ||= knalpot(k); /* measures nothing */ L.push('knalpot'); }
   const rakD = m.tank && VESPA.includes(k) ? (L.push('rak'), bikin('rak', rak)) : null;
-  if (L.length) parts.push((kit[k + L] ||= jala(L.length > 1 ? mergeGeometries(L.map((n) => jadi[k + n].g)) : jadi[k + L[0]].g, padat))); // all solid parts in one mesh
-  if (rakD) parts.push((kit[k + 'tank'] ||= jala(rakD.tas, kain))); else if (m.tank) parts.push((kit[k + 'tank'] ||= jala(bikin('tank', tank).g, kain))); if (s) parts.push((kit[k + m.kaca] ||= Object.assign(new THREE.Mesh(s.lembar, kacaMat[m.kaca]), { renderOrder: 2 })));
-  if (KACA_ASLI[k]) parts.push((kit[k + 'asli'] ||= Object.assign(new THREE.Mesh(kacaAsli(KACA_ASLI[k]), kacaMat[KACA_ASLI[k].warna || 'bening']), { renderOrder: 2 }))); // the bike's own screen, clear when its row names no colour
+  for (const p of [0, 1]) { const Lp = L.filter((n) => ikut(n) === !!p); if (Lp.length) parts.push(Object.assign((kit[k + Lp + p] ||= jala(Lp.length > 1 ? mergeGeometries(Lp.map((n) => jadi[k + n].g)) : jadi[k + Lp[0]].g, padat)).userData, { setir: p }) && kit[k + Lp + p]); } // all solid parts in one mesh, or in two: what stays and what steers
+  if (m.tembak) lamps.putar = ikut('tembak');
+  if (rakD) parts.push((kit[k + 'tank'] ||= jala(rakD.tas, kain))); else if (m.tank) parts.push((kit[k + 'tank'] ||= jala(bikin('tank', tank).g, kain))); if (s) { const o = (kit[k + m.kaca] ||= Object.assign(new THREE.Mesh(s.lembar, kacaMat[m.kaca]), { renderOrder: 2 })); o.userData.setir = ikut('kaca') ? 1 : 0; /* the sheet goes with its rods */ parts.push(o); }
+  if (KACA_ASLI[k]) { const o = (kit[k + 'asli'] ||= Object.assign(new THREE.Mesh(kacaAsli(KACA_ASLI[k]), kacaMat[KACA_ASLI[k].warna || 'bening']), { renderOrder: 2 })); o.userData.setir ??= u.ikut?.(o.geometry) ? 1 : 0; parts.push(o); } // the bike's own screen, clear when its row names no colour
   return { parts, lamps };
 }
 const jala = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; return o; };
