@@ -2,7 +2,7 @@
 #
 #   python -P tools/zx6r.py  and then  python -P tools/cat_motor.py zx6r
 #
-# The building blocks come from tools/xsr.py and tools/cbr.py. From the game's own "Neo Retro 900" (p_naked.glb, "Three Cylinder Naked Street Bike" by Jamie
+# The building blocks come from tools/xsr.py and tools/cbr.py. From the game's own "Max-Tor 09" (p_naked.glb, "Three Cylinder Naked Street Bike" by Jamie
 # Hamel-Smith, CC BY 4.0) it takes levers, switches, grips, rear sprocket, rear caliper and tank cap. All else is built here in metres (nose at +z, y = 0 at the
 # road, +x the left side). The cameras of seven photographs (both sides, front, rear, above, two slanted) were solved together from 24 points, errors 1 to 3 pixels.
 # Outlines are typed as they were read: f(X, Y, x) is a pixel of the photograph of the right side at the distance x from the middle, l() the same on the left side.

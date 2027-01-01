@@ -2,7 +2,7 @@
 #
 #   python -P tools/cb.py  and then  python -P tools/cat_motor.py cb        (--daftar: triangles per part, --potong: points on the exhaust for modif.js, --miring: what touches the road first)
 #
-# From the game's own "Neo Retro 900" (p_naked.glb, "Three Cylinder Naked Street Bike" by Jamie Hamel-Smith, CC BY 4.0) it takes the levers, switches and the cores of the grips. All else is
+# From the game's own "Max-Tor 09" (p_naked.glb, "Three Cylinder Naked Street Bike" by Jamie Hamel-Smith, CC BY 4.0) it takes the levers, switches and the cores of the grips. All else is
 # built here in metres (nose at +z, y = 0 at the road, +x the left side) with the blocks of tools/xsr.py, zx6r.py and wing.py.
 # The cameras of five studio photographs (right side, front and rear three-quarter, from above, lamp from the front) were solved together from 27 points and the outlines of both tyres, errors
 # 1 to 5 pixels. Outlines are typed as they were read: s(X, Y, x) takes a pixel of the right side view (2019 x 1209) at the distance x from the middle, r(X, Y, x) one of the rear three-quarter

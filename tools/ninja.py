@@ -4,7 +4,7 @@
 #   python -P tools/ninja.py  and then  python -P tools/cat_motor.py ninjar  and  python -P tools/cat_motor.py ninjarr
 #   --potong prints the points for DUDUK in modif.js, --miring the parts that touch the road first, --daftar the triangles per part (all three also write the models)
 #
-# The building blocks come from tools/xsr.py, tools/cbr.py and tools/zx6r.py. From the game's own "Neo Retro 900" (p_naked.glb, "Three Cylinder Naked Street Bike"
+# The building blocks come from tools/xsr.py, tools/cbr.py and tools/zx6r.py. From the game's own "Max-Tor 09" (p_naked.glb, "Three Cylinder Naked Street Bike"
 # by Jamie Hamel-Smith, CC BY 4.0) come levers, switches, grips, rear sprocket, rear caliper and tank cap. All else is built here in metres (nose at +z, y = 0 at the
 # road, +x the left side). Wheels, fork, brakes, engine, radiator, expansion chamber, silencer, swing arm and the way tank and seat are made are shared; cowl, fairing,
 # lamps, frame covers, tail and livery are each bike's own. The cameras of five photographs were solved together; outlines are typed as pixels of the two side

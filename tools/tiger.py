@@ -1,5 +1,5 @@
 # Builds the "Macan 2000" (jalan-desa/assets/models/p_tiger.glb and .jpg): an Indonesian 200 cc sport tourer of the 1990s, after photographs. The levers, switches and grips are those of
-# the game's own "Neo Retro 900" (p_naked.glb, CC BY 4.0); every other part is built here. The building blocks come from tools/xsr.py, es2.py, satria.py and win.py.
+# the game's own "Max-Tor 09" (p_naked.glb, CC BY 4.0); every other part is built here. The building blocks come from tools/xsr.py, es2.py, satria.py and win.py.
 #
 #   python -P tools/tiger.py  and then  python -P tools/cat_motor.py tiger        (--daftar: triangles per part, --potong: corners of the exhaust for modif.js, --miring: what touches the road first)
 #

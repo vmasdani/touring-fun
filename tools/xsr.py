@@ -1,4 +1,4 @@
-# Builds the Yamaha XSR 155 (jalan-desa/assets/models/p_xsr.glb and .jpg) after three photographs, starting from the game's own "Neo Retro 900":
+# Builds the Yamaha XSR 155 (jalan-desa/assets/models/p_xsr.glb and .jpg) after three photographs, starting from the game's own "Max-Tor 09":
 # p_naked.glb, "Three Cylinder Naked Street Bike" by Jamie Hamel-Smith (CC BY 4.0). Needs nothing outside the repository.
 #
 #   python -P tools/xsr.py  and then  python -P tools/cat_motor.py xsr

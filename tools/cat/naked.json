@@ -1,1 +1,1 @@
-{"pilih": "B(15) | (B(2) & K(2))", "catatan": "grey tank with the black recess in its side, tail panels, front fender. Left out: tank cap, black air scoops in front of the tank, black plastic under the seat"}
+{"pilih": "(np.abs(kasar - .36) < .004) | (K(2) & (y > 0))", "catatan": "light grey tank with the black recess in its side, tail panels, front fender (the roughness .36 is CAT of tools/naked.py). Left out: wheels and stripe (cyan), the new headlamp (black plastic), tank cap, black air scoops, black plastic under the seat"}

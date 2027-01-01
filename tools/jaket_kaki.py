@@ -1,5 +1,5 @@
 # Bakes the pictures of the jackets for the rider on foot (walk mode): jalan-desa/assets/models/kaki_<jacket>.jpg.
-#   python -P tools/jaket_kaki.py [--res 1024] [--lembar .work/tmp/kaki.png]
+#   python -P tools/jaket_kaki.py [--res 1024] [--lembar .work/tmp/kaki.png] [--jaket pink adv ...]   (without --jaket: all)
 # The jackets are models of their own with their own picture layout (jk_<name>.jpg on the shape jk_balap_<bike>.bin) and
 # fit only a sitting rider. The walker is a figure of the people, which uses the picture layout of the rider. So the picture
 # of each jacket is carried over to that layout: every pixel of the rider's coat lies at a point of the sitting rider
@@ -14,8 +14,9 @@ from scipy.spatial import cKDTree
 from scipy import ndimage
 
 DIR = 'jalan-desa/assets/models/'
+WALKER = 'h2.glb'  # the pedestrian the walker is made from
 BIKE, BASE = 'vino', 'rl_cub.jpg'  # an upright rider and its jacket; the picture that gives trousers, boots and gloves
-JAKET = ['pelindung', 'biasa', 'balap', 'kulit', 'coklat']
+JAKET = ['pelindung', 'biasa', 'balap', 'kulit', 'coklat', 'pink', 'adv', 'jala', 'terang', 'denim', 'flanel', 'kanvas', 'balapm', 'balapb', 'balapp', 'garis']
 STEP = 0.0015  # metres between the points taken on the jacket
 
 
@@ -23,8 +24,8 @@ def in_coat(x, y):  # inCoat() of main.js: the coat in the rider's picture of 20
     return ((x < 296) & (y > 436) & (y < 846)) | ((x > 728) & (y > 436) & (y < 846) & ~((x < 768) & (y > 740))) | ((x >= 296) & (x <= 728) & (y < 834) & ~((x < 300) & (y > 745))) | ((y >= 834) & (y < 900) & (x > 345) & (x < 700))
 
 
-def rider():
-    b = open(DIR + 'rl_%s.glb' % BIKE, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); bin0 = 20 + n + 8
+def rider(f='rl_%s.glb' % BIKE):
+    b = open(DIR + f, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); bin0 = 20 + n + 8
 
     def acc(i):
         a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; t = {5126: 'f4', 5123: 'u2', 5125: 'u4'}[a['componentType']]; c = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]
@@ -79,14 +80,22 @@ def sample(im, uv):  # colours of a picture at places 0 to 1, between the pixels
     return im[y0, x0] * (1 - fx) * (1 - fy) + im[y0, x0 + 1] * fx * (1 - fy) + im[y0 + 1, x0] * (1 - fx) * fy + im[y0 + 1, x0 + 1] * fx * fy
 
 
+def dada(wp, wn, wh, R, tree, tri, JP, JUV, JI):
+    # The front of the chest. There the two figures do not match: the rider's picture shows an open coat over a shirt, on the walker (WALKER) it is one closed chest, and the same pixel lies up to
+    # 11 cm higher than on the rider, so that a stripe broke beside the zip. Both stand equally tall in the body, so the walker's own place is used: a ray from the middle of his body through his chest, moved to the middle of the jacket.
+    yy, xx = np.mgrid[0:R, 0:R]; y = wp[..., 1]; m = wh & (xx > 0.355 * R) & (xx < 0.645 * R) & (yy > 0.47 * R) & (yy < 0.82 * R) & (wp[..., 2] > 0) & (wn[..., 2] > 0) & (y < 1.40) & (y > 0.79)
+    q = wp[m].astype('f8'); z = q[:, 2] - (0.005 - 0.055 * (q[:, 1] - 1.27)); d = np.c_[q[:, 0], 0 * z, np.maximum(z, 0.01)]; l = np.linalg.norm(d, axis=1)[:, None]; d /= l; o = np.c_[q[:, 0], q[:, 1], -0.185 - 0.10 * (q[:, 1] - 1.1) + z]
+    uv, got = rays(o, d, tree, tri, JP, JUV, JI, -0.06, 0.09, 0.02); m[m] = got; print('chest: %d pixels, %.1f %% met the jacket' % (len(q), got.mean() * 100)); return m, uv[got]
+
+
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--res', type=int, default=1024); ap.add_argument('--lembar'); a = ap.parse_args(); R = a.res
+    ap = argparse.ArgumentParser(); ap.add_argument('--res', type=int, default=1024); ap.add_argument('--lembar'); ap.add_argument('--jaket', nargs='*', help='only these'); a = ap.parse_args(); R = a.res
     P, N, UV, I = rider(); JP, JUV, JI = jacket(); pts, uvs, tri = points(JP, JUV, JI); print('rider %d corners, jacket %d corners, %d points on the jacket' % (len(P), len(JP), len(pts)))
     pos, nor, hit = raster(P, N, UV, I, R); yy, xx = np.mgrid[0:R, 0:R]; coat = in_coat((xx + 0.5) * 1024 / R, (yy + 0.5) * 1024 / R); m = coat & hit; print('coat pixels %d, on the rider %d' % (coat.sum(), m.sum()))
     q = pos[m].astype('f8'); qn = nor[m].astype('f8'); qn /= np.linalg.norm(qn, axis=1)[:, None] + 1e-9; tree = cKDTree(pts); ruv, got = rays(q, qn, tree, tri, JP, JUV, JI); d, k = tree.query(q); ruv[~got] = uvs[k[~got]]; print('rays that met the jacket: %.1f %%; nearest point for the rest, median %.1f mm away' % (got.mean() * 100, np.median(d[~got]) * 1000 if (~got).any() else 0))
-    juv = np.zeros((R, R, 2)); juv[m] = ruv; idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True); juv = juv[idx[0], idx[1]]  # pixels of the coat that no triangle covers take the nearest one
+    juv = np.zeros((R, R, 2)); juv[m] = ruv; md, duv = dada(*raster(*rider(WALKER), R), R, tree, tri, JP, JUV, JI); juv[md] = duv; m = m | md; idx = ndimage.distance_transform_edt(~m, return_distances=False, return_indices=True); juv = juv[idx[0], idx[1]]  # pixels of the coat that no triangle covers take the nearest one
     base = np.asarray(Image.open(DIR + BASE).convert('RGB')); h = base.shape[0] // 2; base = np.asarray(Image.fromarray(base[:h, :h]).resize((R, R), Image.LANCZOS)).astype('f4'); soft = ndimage.gaussian_filter(coat.astype('f4'), 0.7)[..., None]; out = []
-    for name in JAKET:
+    for name in a.jaket or JAKET:
         J = np.asarray(Image.open(DIR + 'jk_%s.jpg' % name).convert('RGB')).astype('f4'); c = sample(J, juv.reshape(-1, 2)).reshape(R, R, 3); im = Image.fromarray(np.clip(base * (1 - soft) + c * soft, 0, 255).astype('u1')); im.save(DIR + 'kaki_%s.jpg' % name, quality=88, optimize=True); out.append(im); print('kaki_%s.jpg' % name)
     if a.lembar: s = Image.new('RGB', (512 * len(out), 512)); [s.paste(im.resize((512, 512)), (512 * i, 0)) for i, im in enumerate(out)]; s.save(a.lembar); print(a.lembar)
 

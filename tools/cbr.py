@@ -2,7 +2,7 @@
 #
 #   python -P tools/cbr.py  and then  python -P tools/cat_motor.py cbr
 #
-# The building blocks and the picture of tyres, chain and discs come from tools/xsr.py. From the game's own "Neo Retro 900" (p_naked.glb, "Three Cylinder Naked
+# The building blocks and the picture of tyres, chain and discs come from tools/xsr.py. From the game's own "Max-Tor 09" (p_naked.glb, "Three Cylinder Naked
 # Street Bike" by Jamie Hamel-Smith, CC BY 4.0) it takes levers, switches, grips, rear caliper, rear sprocket and tank cap. All else is built here in metres
 # (nose at +z, y = 0 at the road, +x the left side). The positions were found with one camera fit over all six photographs (33 points seen in two to seven of
 # them), the outlines in z and y were read off the two side photographs after laying them on the plane of the panels. No maker's name is on the bike.

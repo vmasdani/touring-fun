@@ -35,6 +35,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); MOD = os.path.join(ROOT, 'jalan-desa', 'assets', 'models'); ATUR = os.path.join(ROOT, 'tools', 'cat'); KERJA = os.path.join(ROOT, '.work', 'cat'); ASLI = os.path.join(KERJA, 'asli')
 T = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; N = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
+DONOR = {'naked': os.path.join(ROOT, 'tools', 'naked_asal.glb')}  # a bike that has been rebuilt since others took parts from it: its model as it was then. Motor(k) of a builder reads this one, so the numbers of the parts stay; this tool itself reads the game's file
 UJI = (1.0, 0.0, 0.86)  # the colour of the marked triangles in the pictures
 SKALA = 400; PANDANG = None  # pixels per metre and the views to draw (--skala, --pandang)
 VIEWS = [('kiri', 90, 0), ('kanan', -90, 0), ('serong', 38, 16), ('serong2', -142, 16), ('depan', 0, 0), ('belakang', 180, 0), ('atas', 90, 90)]  # name, where the camera stands (degrees round the bike, 0 = in front), how high
@@ -63,8 +64,8 @@ def tulis(path, j, A):
     with open(path, 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(s) + len(blob)) + struct.pack('<II', len(s), 0x4E4F534A) + s + struct.pack('<II', len(blob), 0x004E4942) + bytes(blob))
 
 
-def buka(k):  # the model as it was before any mark: simpan() notes in the file which corners it added (scene extras `cat`), and they are taken out again here
-    j, A = baca(os.path.join(MOD, f'p_{k}.glb')); p = j['meshes'][0]['primitives'][0]; c = (j['scenes'][0].get('extras') or {}).pop('cat', None)
+def buka(k, donor=False):  # the model as it was before any mark: simpan() notes in the file which corners it added (scene extras `cat`), and they are taken out again here
+    j, A = baca(DONOR[k] if donor and k in DONOR else os.path.join(MOD, f'p_{k}.glb')); p = j['meshes'][0]['primitives'][0]; c = (j['scenes'][0].get('extras') or {}).pop('cat', None)
     if c:
         n, d = c['n'], np.array(c['d'], np.int64); F = A[p['indices']].astype(np.int64); baru = F >= n; F[baru] = d[F[baru] - n]; A[p['indices']] = F
         for i in p['attributes'].values(): A[i] = A[i][:n]
@@ -78,8 +79,8 @@ def srgb(c): c = np.clip(c, 0, 1); return np.where(c <= 0.0031308, c * 12.92, 1.
 
 
 class Motor:
-    def __init__(self, k):
-        self.k = k; self.j, self.A = buka(k); p = self.j['meshes'][0]['primitives'][0]; self.p = p; at = p['attributes']; A = self.A; assert len(self.j['meshes']) == 1 and len(self.j['meshes'][0]['primitives']) == 1
+    def __init__(self, k, donor=True):
+        self.k = k; self.j, self.A = buka(k, donor); p = self.j['meshes'][0]['primitives'][0]; self.p = p; at = p['attributes']; A = self.A; assert len(self.j['meshes']) == 1 and len(self.j['meshes'][0]['primitives']) == 1
         V = A[at['POSITION']].astype(np.float64); UV = A[at['TEXCOORD_0']].astype(np.float64); C = A[at['COLOR_0']]; C[:, 3] = 1; RM = A[at['TEXCOORD_1']]; WH = A[at['_WHEEL']]; F = A[p['indices']].reshape(-1, 3).astype(np.int64); self.V, self.F, self.C = V, F, C
         P = V[F]; n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); L = np.linalg.norm(n, axis=1); self.ada = L > 1e-10; self.luas = L / 2; self.n = n / np.maximum(L, 1e-12)[:, None]; self.cen = P.mean(1)
         im = np.asarray(Image.open(os.path.join(MOD, f'p_{k}.jpg')).convert('RGB'), np.float64) / 255; H, W = im.shape[:2]; self.im = im; tex = np.zeros((len(F), 3)); uvt = UV[F]
@@ -191,7 +192,7 @@ if __name__ == '__main__':
     names = sorted(f[:-5] for f in os.listdir(ATUR) if f.endswith('.json')) if a.semua else a.names
     if a.titik: names, a.titik = [a.titik[0]], a.titik[1:]
     for k in names:
-        m = Motor(k)
+        m = Motor(k, donor=False)
         if a.info: m.info(); continue
         if a.bagian is not None: m.bagian([int(q) for q in a.bagian.split(',')] if a.bagian else None); continue
         if a.titik:

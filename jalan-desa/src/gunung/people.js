@@ -4,6 +4,7 @@ import { H } from './hemat.js';
 import { kecil } from './tekstur.js';
 import { loadModel, material } from '../fleet.js';
 import { TURUNAN, helm } from './orang.js';
+import { helmUntuk, idHelm } from './helm.js';
 import { SKALA, sosokBerdiri } from './wanita.js';
 import { PLACES, M, DS, ZN, VIL, CITY, DK, SH, pos, head, halfW, groundAt, locate, wrap, mod, crossing } from './terrain.js';
 const DIR = 'assets/models/', MAX = 40, SKIN = `
@@ -26,6 +27,7 @@ const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)), _m = new THREE.Matrix4
 export class People {
   constructor(scene) { this.scene = scene; this.list = []; this.t = 0; }
   siap = new Promise((r) => (this.sudah = r)); // done when the models of the people are there: wanita.js measures the rider with model 2
+  jenisHelm = 'penuh'; // the kind of the helmet on foot (a key of HELM, helm.js), set by main.js like the next one
   sosok = 'pria'; // the kind of the player on foot (a key of SOSOK, set by main.js before pakaian())
   async load() {
     const [meta, bin, hb] = await Promise.all([fetch(DIR + 'people.json').then((r) => r.json()), fetch(DIR + 'people.bin').then((r) => r.arrayBuffer()), fetch(DIR + 'w_helm.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]); this.clips = meta.clips; this.helm = hb && helm(hb); const n = meta.bones * 12 * meta.rows, { data, rows } = seated(new Float32Array(bin), meta, n), n1 = meta.bones * 12 * rows;
@@ -60,7 +62,7 @@ export class People {
     for (const [s0, s1, side] of walks) { const clip = r() < 0.5 ? 'walk1' : 'walk2', dir = r() < 0.5 ? 1 : -1, s = s0 + r() * (s1 - s0); add({ walk: clip, clip, s0, s1, side, dir, s, off: 0, yaw: head(s) + (dir < 0 ? Math.PI : 0), x: 0, z: 0, y: 0 }); }
   }
   // the figure of the player on foot, made once per kind (wanita.js)
-  tubuh(kind) { return ((this.tubuhnya ||= {})[kind] ||= (() => { const geo = sosokBerdiri(this.asal[1].L[0], this.helm, kind); geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3)); geo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(4), 4).setUsage(THREE.DynamicDrawUsage)); return geo; })()); }
+  tubuh(kind) { const H = helmUntuk(this.jenisHelm, kind, this.helm, this.asal[1].L[0]); return ((this.tubuhnya ||= {})[kind + idHelm(H)] ||= (() => { const geo = sosokBerdiri(this.asal[1].L[0], H, kind); geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(3).fill(1), 3)); geo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(4), 4).setUsage(THREE.DynamicDrawUsage)); return geo; })()); }
   // The player on foot (walk mode of main.js): one more figure, model 2 with the rider's helmet (orang.js) and the rider's own picture. gambar: a canvas in the picture layout of the rider (drawn again by main.js when the clothes change), warna: the helmet colour.
   // It is drawn while this.aku = { x, y, z, yaw, clip, f } is set.
   pakaian(gambar, warna) {

@@ -2,7 +2,7 @@
 #
 #   python -P tools/mt.py  and then  python -P tools/cat_motor.py mt       (--daftar: triangles per part, --potong: points on the exhaust for modif.js, --miring: what touches the road first)
 #
-# The building blocks come from tools/xsr.py, cbr.py, zx6r.py and wing.py (licin: panels of pressed sheet through measured corners). From the game's own "Neo Retro 900" (p_naked.glb,
+# The building blocks come from tools/xsr.py, cbr.py, zx6r.py and wing.py (licin: panels of pressed sheet through measured corners). From the game's own "Max-Tor 09" (p_naked.glb,
 # "Three Cylinder Naked Street Bike" by Jamie Hamel-Smith, CC BY 4.0) it takes the rear sprocket. All else is built here in metres (nose at +z, y = 0 at the road, +x the left side).
 # The camera of a studio set of seven views (both sides, four slanted ones, the rear) was solved from 31 points, errors 1 to 3 pixels of 700. Outlines are typed as they were read:
 # f(u, v, x) takes a pixel of the view of the right side at the distance x from the middle and gives z, y; g() the same for the left side. Corners of panels were triangulated.

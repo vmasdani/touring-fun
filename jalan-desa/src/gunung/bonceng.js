@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { material } from '../fleet.js';
 import { skinned } from './people.js';
 import { SKALA, sosokBerdiri } from './wanita.js';
+import { helmUntuk, idHelm } from './helm.js';
 // The place on each bike, in the bike's space (+z forward, +x left, metres). A bike without a row carries no passenger: the delivery scooter `kurir` has a saddle for one and a load basket.
 // jok: [height, z] of the seat under the hips; kaki: [x, y, z] of the foot rest under the middle of the sole; tangan: [x, y, z] of what the hand holds;
 // helm: z of the back of the rider's helmet on this bike (tools/cek_kepala.js measures it); condong: how far forward the passenger would lean at rest (rad, negative; -0.14 without it), taken only as far as the helmets stay apart and the hands still reach;
@@ -129,28 +130,30 @@ export class Bonceng {
     let T = DUDUK[k], R = T.condong ?? -0.14; while (R < 0.3 && pose(T, s, R).muka > -0.04) R += 0.02; /* forward, but the helmet stays 4 cm behind the rider's */ if (pose(T, s, R).tangan > 0.012) { if (T.condong) T = { ...T, paha: 1 }; else while (R < 0.3 && pose(T, s, R).tangan > 0.012) R += 0.02; } /* the rail is out of reach that far forward: on a bike made for leaning the hands go to the thighs, on the others the passenger sits up */
     [0.12, 0, -0.07].forEach((d, i) => { let p = pose(T, s, R + d), t = 0; while (d && (p.tangan > 0.012 || (d < 0 && p.muka > -0.005)) && t++ < 6) p = pose(T, s, R + (d *= 0.6)); /* no farther than the arms reach, and not into the rider's helmet */ p.S.forEach((m, b) => this.tulis(row + i, b, m)); if (i === 1) this.ukuran = { k, kind, paha: !!T.paha, rebah: +R.toFixed(2), muka: +p.muka.toFixed(3), tangan: p.tangan, kaki: p.kaki, lutut: p.lutut.toArray() }; }); this.pal.needsUpdate = true; return row;
   }
-  bentuk(kind) { const p = this.people; return (this.geo[kind] ||= siapkan(p.helm ? sosokBerdiri(p.asal[1].L[0], p.helm, kind) : p.asal[1].L[0].clone())); }
-  buat(kind, map, n, tajam) {
-    const g = this.bentuk(kind), o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3)); o.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+  helmnya(o) { const p = this.people; return helmUntuk(o.helmJ, o.kind, p.helm, p.asal[1].L[0]); } // the helmet of passenger o (o.helmJ: a key of HELM, helm.js); the full face while the other is on its way
+  bentuk(kind, H) { const p = this.people; return (this.geo[kind + idHelm(H)] ||= siapkan(H ? sosokBerdiri(p.asal[1].L[0], H, kind) : p.asal[1].L[0].clone())); }
+  buat(kind, H, map, n, tajam) {
+    const g = this.bentuk(kind, H), o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3)); o.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
     const pal = this.tabel(), m = skinned(material(map, this.people.asal[1].side), pal, 'people'); if (tajam) m.defines = { ...m.defines, SHARP: 1 }; /* left out of the motion blur, like the bike it sits on */ const q = new THREE.InstancedMesh(o, m, n); q.customDepthMaterial = skinned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), pal, 'people-depth'); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.count = 0; this.scene.add(q); return q;
   }
   // leaning back on throttle, forward on the brake: follows how fast the speed changes. o: the state { v, a } of one rider. Returns the frame between the three rows
   ayun(o, v, dt) { if (dt > 0) { const a = jepit((v - o.v) / dt, -9, 9); o.v = v; o.a += (jepit(-a / (a > 0 ? 5 : 7), -1, 1) - o.a) * (1 - Math.exp(-3.2 * Math.min(dt, 0.1))); } return jepit(1 + o.a, 0, 1.999); }
   pasang(q, i, mat, s, c, row, n, f) { q.setMatrixAt(i, _m.multiplyMatrices(mat, _s.makeScale(s, s, s))); const A = q.geometry.attributes; A.aA.setXYZW(i, row, n, f, 0); A.aA.needsUpdate = true; A.aTint.setXYZ(i, c.r, c.g, c.b); A.aTint.needsUpdate = true; q.instanceMatrix.needsUpdate = true; q.count = Math.max(q.count, i + 1); }
   mulai() { if (this.kini) this.kini.count = 0; for (const q of this.teman.values()) q.count = 0; } // once per picture, before the two below
-  // the player's own passenger. o: { k bike, kind, map picture of the clothes, warna helmet, mat matrix of the seat, v speed, tutup: not in the picture, only its shadow (first person) }
+  punyaku(o) { const H = this.helmnya(o); return (this.punya[o.kind + idHelm(H)] ||= this.buat(o.kind, H, o.map, 1, true)); }
+  // the player's own passenger. o: { k bike, kind, helmJ kind of helmet, map picture of the clothes, warna helmet, mat matrix of the seat, v speed, tutup: not in the picture, only its shadow (first person) }
   sendiri(o, dt) {
-    const q = (this.kini = this.punya[o.kind] ||= this.buat(o.kind, o.map, 1, true)), m = q.material; if (m.map !== o.map) m.map = o.map; m.colorWrite = m.depthWrite = !o.tutup; this.parkir = ''; this.pasang(q, 0, o.mat, SKALA[o.kind], o.warna, this.baris(o.k, o.kind), 3, this.ayun(this.goyang, o.v, dt));
+    const q = (this.kini = this.punyaku(o)), m = q.material; if (m.map !== o.map) m.map = o.map; m.colorWrite = m.depthWrite = !o.tutup; this.parkir = ''; this.pasang(q, 0, o.mat, SKALA[o.kind], o.warna, this.baris(o.k, o.kind), 3, this.ayun(this.goyang, o.v, dt));
   }
   // off the bike, beside it: mat is the place of the feet, motor the matrix of the parked bike, on which pad and pegs stay
   berdiri(o, dt) {
-    const q = (this.kini = this.punya[o.kind] ||= this.buat(o.kind, o.map, 1, true)), m = q.material, s = SKALA[o.kind], c = (this.tabel(), this.diri); if (m.map !== o.map) m.map = o.map; m.colorWrite = m.depthWrite = true; const id = o.k + o.kind + o.mat.elements[12].toFixed(2) + o.mat.elements[14].toFixed(2);
+    const q = (this.kini = this.punyaku(o)), m = q.material, s = SKALA[o.kind], c = (this.tabel(), this.diri); if (m.map !== o.map) m.map = o.map; m.colorWrite = m.depthWrite = true; const id = o.k + o.kind + o.mat.elements[12].toFixed(2) + o.mat.elements[14].toFixed(2);
     if (id !== this.parkir) { this.parkir = id; _b.multiplyMatrices(o.mat, _s.makeScale(s, s, s)).invert().multiply(o.motor); bagian(DUDUK[o.k]).forEach((p, i) => { _m.multiplyMatrices(_b, p); for (let r = 0; r < c.n; r++) this.tulis(r, 22 + i, _m); }); this.pal.needsUpdate = true; }
     this.goyang.v = this.goyang.a = 0; this.f = (this.f + dt * c.fps * 0.93) % c.n; this.pasang(q, 0, o.mat, s, o.warna, 0, c.n, this.f);
   }
-  // the passenger of another rider: one mesh for each kind and jacket among them. r keeps the sway
+  // the passenger of another rider: one mesh for each kind, helmet and jacket among them. r keeps the sway
   milik(o, r) {
-    const id = o.kind + o.jaket; let q = this.teman.get(id); if (!q) this.teman.set(id, (q = this.buat(o.kind, o.map(), TEMAN, false))); if (q.count >= TEMAN) return; const t = performance.now(), g = (r.goyang ||= { v: r.v, a: 0, t }), dt = (t - g.t) / 1000; g.t = t; this.pasang(q, q.count, o.mat, SKALA[o.kind], o.warna, this.baris(o.k, o.kind), 3, this.ayun(g, r.v, dt));
+    const H = this.helmnya(o), id = o.kind + idHelm(H) + o.jaket; let q = this.teman.get(id); if (!q) this.teman.set(id, (q = this.buat(o.kind, H, o.map(), TEMAN, false))); if (q.count >= TEMAN) return; const t = performance.now(), g = (r.goyang ||= { v: r.v, a: 0, t }), dt = (t - g.t) / 1000; g.t = t; this.pasang(q, q.count, o.mat, SKALA[o.kind], o.warna, this.baris(o.k, o.kind), 3, this.ayun(g, r.v, dt));
   }
 }
 // How far back a top box has to stand so that the back of the passenger is clear of it (z of the middle of the box)
