@@ -16,7 +16,7 @@ Third-party models were scaled, merged into one texture atlas each and simplifie
 | R-300 | yamaha yzf-r3 2017 | e-restrepo1114 | https://sketchfab.com/3d-models/e346487f74504cc780a4aa6b92c5ee24 |
 | Neo Retro 900 | Three Cylinder Naked Street Bike | Jamie Hamel-Smith (jamie3d) | https://sketchfab.com/3d-models/0897a975845647919728095d117a6255 |
 | Neo Retro 300 | Honda CB125R Low Poly | mostar15 | https://sketchfab.com/3d-models/450785278df149f6be5127fb2f911688 |
-| Max-Tor 15 | Motorcycle Yamaha - MT 07 2024 | Nell_A4 | https://sketchfab.com/3d-models/5dc9fd1a7d81449e853c12f4f8858972 |
+| Max-Tor 15 (rear sprocket taken from the model of the Neo Retro 900 and moved; frame, engine, radiator, exhaust, tank, covers, seat, tail, wheels, fork, brakes, bars with levers and switches, lamps, display, mirrors and all else built in code after photographs, `tools/mt.py`; livery of our own without words, no maker's badges; number plates added in code. Until 2027-01-01 this bike was the model "Motorcycle Yamaha - MT 07 2024" by Nell_A4, https://sketchfab.com/3d-models/5dc9fd1a7d81449e853c12f4f8858972, which is no longer in the game) | Three Cylinder Naked Street Bike | Jamie Hamel-Smith (jamie3d), CC BY 4.0 | https://sketchfab.com/3d-models/0897a975845647919728095d117a6255 |
 | R-150 | Yamaha R15 | Nieve5677 (@niev) | https://sketchfab.com/3d-models/4d15543f73334cf280fe1c2a42b3b428 |
 | King 135 2tak | YAMAHA RX KING 2 STROKE | haryaabima_visualgarage | https://sketchfab.com/3d-models/fa9bad342a264ff4bd9974bce2e9521d |
 | Nyeni 125 (stood upright, side stand left out, triangles reduced, pictures packed into one; mirrors and number plates added in code) | Honda CB 125 1972ish (Custom Engine) | drcrazzie | https://sketchfab.com/3d-models/honda-cb-125-1972ish-custom-engine-f3b98e8cac7c4480b053f20160341fc7 |
@@ -152,7 +152,7 @@ This game is not affiliated with, sponsored by or endorsed by any vehicle maker.
 - Landmarks (Gedung Sate, Borobudur, Arjuna, Tugu Jogja, Prambanan, Pura Luhur Poten, Tanah Lot, Ulun Danu, GWK, Islamic Center Lombok, Sade) are simplified models built in code. The regions are free interpretations, not surveyed maps.
 - The race suit texture `assets/models/rl_suit.jpg` was painted over the Rocketbox rider texture (MIT licence, see above).
 - The surroundings of Gery Mang follow an aerial photo supplied by the owner of this project (not included).
-- Mirrors on the Neo Retro 300, Neo Retro 900, Max-Tor 15 and King 135 2tak were added in code (`mirrors` in `src/gunung/main.js`).
+- Mirrors on the Neo Retro 300, Neo Retro 900 and King 135 2tak were added in code (`mirrors` in `src/gunung/main.js`).
 - The rider on foot is a Rocketbox figure (see People) in the rider's picture, with the helmet of the rider ("Motor Helmet" above) in `assets/models/w_helm.bin`, made by `tools/helm.py`. Its coat is the picture of the chosen jacket ("Motorcycle Jacket" above, same licence) carried over to the figure's picture layout: `assets/models/kaki_<jacket>.jpg`, made by `tools/jaket_kaki.py`.
 - The first helmet above is still used by other traffic. Harbours, ferries, the PIK bridge and the world map were made in code; the bridge follows a photo by David Kusnadi linked by the owner of this project (not included).
 - Name signs, stone gates, the ESPEBEU petrol stations and the MAMPIRMART shops were made in code. ESPEBEU and MAMPIRMART are invented brands. The Dieng wall, the Dieng gate and Gedung Sate follow photos linked by the owner of this project (Gedung Sate: Rahmatdenas, Wikimedia Commons); no photo is included.
