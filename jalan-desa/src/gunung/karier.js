@@ -2,7 +2,7 @@
 // Everything of the career is one entry `karier` of the stored settings (see baru()). Every change of the balance goes through ubah(amount, reason), which also writes the ledger; nothing else may write it.
 // main.js calls jalan() in every step of the ride, hud() for every picture, aksi() for the action prompt, and temu(), lewat(), putar(), lompat() when a place, a link, a lap or a jump happened. The panels (screen #karier) have four views: awal (the free first bike), titik (services), kosong (empty tank), pesan (a card after a tow or after passing out).
 // What a place offers is the table TITIK of lists of LAYANAN: a later stage (jobs, events) adds a service there, with an icon, a name and what it costs and does.
-import { X, Z, siteAt } from './terrain.js';
+import { X, Z, siteAt, SITES, DEALER, parentOf } from './terrain.js';
 import { JENIS, jenis, siluet, LISTRIK } from './siluet.js';
 import { t, tulis, atribut, koma, saat } from './bahasa.js';
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c) e.className = c; e.append(...isi); return e; }, kata = (tag, c, x) => { const e = buat(tag, c); tulis(e, x); return e; };
@@ -30,11 +30,15 @@ const IKON = {
   gembok: '<path fill="currentColor" d="M5.500 11h13v9.500h-13z"/><path d="M8.500 11V7.500a3.500 3.500 0 0 1 7 0V11"/>', jual: '<path d="M3.500 3.500H11l9.500 9.500-7.500 7.500L3.500 11z"/><circle cx="7.700" cy="7.700" r="1.300"/>',
 };
 export const tambahIkon = (o) => Object.assign(IKON, o); // more icons, from tugas.js
+Object.assign(IKON, { // the dealer, the garage
+  dealer: '<path d="M2.500 9.500L5 4h14l2.500 5.500M4 9.500v11h16v-11"/><circle cx="8.300" cy="16.500" r="1.700"/><circle cx="15.700" cy="16.500" r="1.700"/><path d="M8.300 16.500l2.200-3h3l2.200 3M13.500 13.500l-.8-2.200h-1.500"/>', garasi: '<path d="M2.500 10L12 3.500 21.500 10M4.500 9v11.500h15V9M7.500 20.500V12h9v8.500M7.500 15h9M7.500 18h9"/>',
+});
 export const ikon = (n, c = '') => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); for (const [a, v] of Object.entries({ class: 'ik ' + c, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(a, v); s.innerHTML = IKON[n]; return s; };
 
 // ---------- marks on the maps ---------- small plates with a light shape, for the small map of the HUD and the large map. One entry per kind of mark: what is filled and what is a line, in a box of 24, few and thick parts because they are read at 12 to 16 px; kata: the word in the legend. A new kind (a parcel, a passenger) is one more entry here, and its places go into Karier.tandaLain
 export const TANDA = {
   pompa: { kata: 'Bensin', isi: 'M4 3.500h10.500V20.500H4zM6.700 6.300v4h5v-4z', garis: 'M14.500 11.500h2v5.500q0 1.500 1.700 1.500t1.700-1.500V8.500L17 5.500' }, colok: { kata: 'Cas', isi: 'M5 8h14v4a7 6 0 0 1-14 0z', garis: 'M9 3.500v5M15 3.500v5M12 17v4.500' },
+  dealer: { kata: 'Dealer', isi: 'M1.500 8h7l2.500 2h3l1-3.500h-2.500V4h5.500l3 9-3.500.500-3 4h-5L7 13 1.500 12.500z', garis: 'M9.300 17.800a3.400 3.400 0 1 1-6.800 0a3.400 3.400 0 1 1 6.800 0M21.800 17.800a3.400 3.400 0 1 1-6.800 0a3.400 3.400 0 1 1 6.800 0' },
   toko: { kata: 'Toko', isi: 'M4 3.500h16l2.500 7.500h-21zM4 13h16v8h-4.500v-5.500h-5V21H4z' }, mangkuk: { kata: 'Warung', isi: 'M2.500 11.500h19a9.500 8 0 0 1-19 0zM8 20h8v2H8z', garis: 'M9 8.500q2-2.300 0-5M15 8.500q2-2.300 0-5' },
   // jobs (tugas.js): one mark for each kind, then where the next point of the job is, and the sign to turn round
   paket: { kata: 'Paket', isi: 'M2 4h20v4.500H2zM3.500 10h17v10.500h-17zM9 12v2.500h6V12z' }, makanan: { kata: 'Antar makanan', isi: 'M3 16a9 9 0 0 1 18 0zM2 17.800h20v2.700H2zM10.300 3.300h3.400v3.200h-3.400z' }, ojek: { kata: 'Ojek', isi: 'M2.500 14a9.500 9.500 0 0 1 19-1v3.500h-8.500l-1.500 4H6a3.500 3.500 0 0 1-3.500-3.500zM12.500 9.500v3.500h6q-.7-3.200-3.200-3.500z' },
@@ -59,8 +63,8 @@ const LAYANAN = {
   nasi: makan('nasi', 'Nasi bungkus', 15e3, 1), roti: makan('roti', 'Roti', 8e3, 0.4), air: makan('air', 'Air minum', 4e3, 0.15), kopi: makan('kopi', 'Kopi', 5e3, 0.2),
   istirahat: { ikon: 'rehat', nama: 'Istirahat', hitung: (k) => ({ ukur: 'tenaga', ke: Math.max(k.tenaga, Math.min(0.5, k.tenaga + 0.25)), harga: 0, bisa: k.tenaga < 0.495, lama: 0.7 }), gelap: 0.5 }, // gelap: a dark screen, and the clock goes on by so many hours. Rest alone never lifts the energy above one half
 };
-export const TITIK = { spbu: ['bensin', 'cas', 'istirahat'], mart: ['eceran', 'tukar', 'nasi', 'roti', 'air', 'kopi', 'istirahat'], warung: ['eceran', 'nasi', 'roti', 'air', 'kopi', 'istirahat'] };
-export const NAMA = { spbu: 'ESPEBEU', mart: 'MAMPIRMART', warung: 'Warpat Puncak' }, PARKIR = { spbu: [3.5, 1.5], mart: [2.6, 4.6] }; // PARKIR: where the bike is put down, metres to the side and to the front of the middle of the forecourt
+export const TITIK = { spbu: ['bensin', 'cas', 'istirahat'], mart: ['eceran', 'tukar', 'nasi', 'roti', 'air', 'kopi', 'istirahat'], warung: ['eceran', 'nasi', 'roti', 'air', 'kopi', 'istirahat'], dealer: [] };
+export const NAMA = { dealer: 'Dealer motor', spbu: 'ESPEBEU', mart: 'MAMPIRMART', warung: 'Warpat Puncak' }, PARKIR = { spbu: [3.5, 1.5], mart: [2.6, 4.6], dealer: [2.6, 3.6] }; // PARKIR: where the bike is put down, metres to the side and to the front of the middle of the forecourt
 
 const geser = (q, min) => { const d = q.yaw == null ? 0 : Math.max(0, min - 19); return [q.x - Math.sin(q.yaw || 0) * d, q.z - Math.cos(q.yaw || 0) * d]; }; // a service point for the maps: at least min metres from the road (it lies about 19 m from its middle), clear of the dot of the place there
 
@@ -95,6 +99,11 @@ export class Karier {
   beli(k) { const h = this.harga(k); if (!h || this.punya(k) || this.uang < h) return false; this.ubah(-h, 'beli'); this.s.punya[k] = { isi: 1 }; this.simpan(true); return true; }
   jual(k) { const h = this.hargaJual(k); if (!h) return false; delete this.s.punya[k]; if (this.s.motor === k) { this.s.motor = Object.keys(this.s.punya)[0]; this.nol(); } this.ubah(h, 'jual'); this.simpan(true); return true; }
   pakai(k) { if (!this.punya(k) || this.s.motor === k) return; this.s.motor = k; this.nol(); this.kotor = true; this.simpan(true); } // the bike in use; one that is only looked at does not change it
+  // the way to a dealer, for the garage: { d } metres when this area has one, or { nama } of the area with the fewest links to it
+  keDealer() {
+    const r = this.g.rangka(), st = siteAt(r.x, r.z), q = this.terdekat(['dealer']), ada = (id) => this.titik(SITES.find((s) => s.id === id)).some((t) => t.jenis === 'dealer'); if (q) return { d: q.d }; const L = [st?.kind === 'track' ? parentOf(st.id) : st?.id || 'puncak'], T = this.g.buku.tautan;
+    for (let i = 0; i < L.length; i++) { if (ada(L[i])) return { nama: this.g.buku.daerah.find((d) => d.id === L[i])?.nama }; for (const [a, b] of T) for (const n of a === L[i] ? [b] : b === L[i] ? [a] : []) if (!L.includes(n)) L.push(n); } return null;
+  }
   // ---- mode ----
   async pilihMode(m) { // the row in the start menu
     if ((m === 'karier') === this.on) return; if (m === 'karier' && !this.s) return this.buka('awal'); const dulu = this.on; this.aktif(!dulu); try { await this.g.motor(this.on ? this.s.motor : null); } catch { this.aktif(dulu); this.g.motor(dulu ? this.s.motor : null)?.catch?.(() => {}); } // the model could not be fetched: as it was
@@ -122,18 +131,18 @@ export class Karier {
   arah(J) { const q = this.terdekat(J); return q ? ['{0}, {1}', NAMA[q.jenis], this.jauh(q.d)] : ''; } jauh(d) { return d < 950 ? Math.round(d / 10) * 10 + ' m' : koma((d / 1000).toFixed(1)) + ' km'; }
   // ---- service points ---- all of the area st, from the data the world is built from: { jenis, x, z, pad, yaw, layanan, s }
   titik(st) {
-    const id = st?.id || 'puncak'; if (!this.daftar.has(id)) this.daftar.set(id, st ? (st.spots || []).filter((q) => q.kind === 'spbu' || q.kind === 'mart').map((q) => ({ jenis: q.kind, x: q.x, z: q.z, pad: q.pad, yaw: q.yaw, layanan: TITIK[q.kind] })) : this.g.places.filter((p) => !p.site && (p.shop || p.id === 'warung')).map((p) => { const j = p.shop || 'warung'; return { jenis: j, x: p.x, z: p.z, pad: p.r, yaw: Math.atan2(X[p.i] - p.x, Z[p.i] - p.z), layanan: TITIK[j] }; })); return this.daftar.get(id);
+    const id = st?.id || 'puncak'; if (!this.daftar.has(id)) this.daftar.set(id, st ? (st.spots || []).filter((q) => q.kind === 'spbu' || q.kind === 'mart' || q.kind === 'dealer').map((q) => ({ jenis: q.kind, x: q.x, z: q.z, pad: q.pad, yaw: q.yaw, layanan: TITIK[q.kind] })) : [...this.g.places, ...DEALER].filter((p) => !p.site && (p.shop || p.id === 'warung')).map((p) => { const j = p.shop || 'warung'; return { jenis: j, x: p.x, z: p.z, pad: p.r, yaw: Math.atan2(X[p.i] - p.x, Z[p.i] - p.z), layanan: TITIK[j] }; })); return this.daftar.get(id);
   }
   terdekat(J) { const { x, z } = this.g.rangka(); let b = null; for (const q of this.titik(siteAt(x, z))) { const d = Math.hypot(q.x - x, q.z - z); if (J.includes(q.jenis) && (!b || d < b.d)) b = { ...q, d }; } return b; }
-  sini() { const q = this.terdekat(['spbu', 'mart', 'warung']); return q && q.d < q.pad + DEKAT ? q : null; }
+  sini() { const q = this.terdekat(['spbu', 'mart', 'warung', 'dealer']); return q && q.d < q.pad + DEKAT ? q : null; }
   bisaIsi(q) { return q.layanan.some((l) => LAYANAN[l].untuk?.(spek(this.s.motor))); }
   aksi() { // for the action prompt
-    const { P } = this.g; if (!this.on || this.sirkuit || Math.abs(P.v) > 2.5 || P.down > 0) return null; const q = this.sini(); if (q && Math.hypot(P.x - q.x, P.z - q.z) < q.pad + DEKAT) return { tombol: 'pakai', text: NAMA[q.jenis], run: () => this.buka('titik', q) }; return this.mati && this.diam > 0.7 ? { tombol: 'pakai', text: 'untuk cari bantuan', run: () => this.buka('kosong') } : null;
+    const { P } = this.g; if (!this.on || this.sirkuit || Math.abs(P.v) > 2.5 || P.down > 0) return null; const q = this.sini(); if (q && Math.hypot(P.x - q.x, P.z - q.z) < q.pad + DEKAT && !(q.jenis === 'dealer' && this.mati) /* an empty tank needs help first */) return { tombol: 'pakai', text: NAMA[q.jenis], run: () => (q.jenis === 'dealer' ? this.g.dealer(q) : this.buka('titik', q)) }; return this.mati && this.diam > 0.7 ? { tombol: 'pakai', text: 'untuk cari bantuan', run: () => this.buka('kosong') } : null;
   }
   bantuan() { const q = this.sini(); if (q && this.bisaIsi(q)) this.buka('titik', q); else this.buka('kosong'); }
   // the marks of the area st for the maps: [{ L: keys of TANDA, x, z, l, yaw }], worked out again twice a second. While a gauge is amber or red, the nearest place that helps is marked in its colour (the last in the list, so that it lies on top)
   peta(st) {
-    const now = performance.now(), id = st?.id || 'puncak'; if (this.petaL && id === this.petaI && now < this.petaT) return this.petaL; this.petaT = now + 500; this.petaI = id; const r = this.g.rangka(), sini = (siteAt(r.x, r.z)?.id || 'puncak') === id, Q = this.titik(st), L = Q.map((q) => ({ L: q.jenis === 'spbu' ? (this.listrik ? ['pompa', 'colok'] : ['pompa']) : [q.jenis === 'mart' ? 'toko' : 'mangkuk'], x: q.x, z: q.z, yaw: q.yaw, l: 0 }));
+    const now = performance.now(), id = st?.id || 'puncak'; if (this.petaL && id === this.petaI && now < this.petaT) return this.petaL; this.petaT = now + 500; this.petaI = id; const r = this.g.rangka(), sini = (siteAt(r.x, r.z)?.id || 'puncak') === id, Q = this.titik(st), L = Q.map((q) => ({ L: q.jenis === 'spbu' ? (this.listrik ? ['pompa', 'colok'] : ['pompa']) : [{ mart: 'toko', dealer: 'dealer' }[q.jenis] || 'mangkuk'], x: q.x, z: q.z, yaw: q.yaw, l: 0 }));
     if (sini && !this.sirkuit) for (const [v, f] of [[this.isi, (q) => this.bisaIsi(q)], [this.tenaga, (q) => q.layanan.includes('nasi')]]) { const l = tingkat(v); if (!l) continue; let b = -1, d = 1e9; Q.forEach((q, i) => { const e = Math.hypot(q.x - r.x, q.z - r.z); if (f(q) && e < d) { d = e; b = i; } }); if (b >= 0) L[b].l = Math.max(L[b].l, l); }
     for (const q of this.tandaLain) if (q.st === id) L.push(q); return (this.petaL = L.sort((a, b) => a.l - b.l));
   }

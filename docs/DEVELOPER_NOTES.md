@@ -497,6 +497,13 @@ The start menu chooses between Santai (the game as it always was: every bike, no
 - **In the world** (`duniaT` in `main.js`): the load or the customer on the bike, the person who gives or receives, a mark above them, the lost thing with its mark. They are made within about 400 m and released beyond.
 - Steady jobs inside one area bring about Rp 1.6 to 2.1 million an hour of play (measured by a simulated ride on the small starter bike); far parcels and the trade bring more (estimated, not ridden).
 
+### Dealers and the garage
+
+- In career mode bikes are bought and sold at a dealer in the world, not in a menu. The action prompt on a dealer's forecourt opens the bike screen with every bike and its price; buying takes one confirming press and the new bike is ridden away with a full tank, the old one stays in the garage. Selling gives 60 %, never the last bike. With an empty tank the help panel comes first.
+- The bike button of the start menu is the garage: only owned bikes, with colours, modifications and luggage, and one line with the dealer icon that gives the distance to this area's dealer or names the nearest area that has one.
+- Casual mode knows neither: its bike screen shows every bike as always and a dealer gives no prompt.
+- The switch Santai / Karier stands at the right of the start menu by the coffee button, two halves with an icon each, with the balance in career.
+
 ## 11. Accounts and the cloud save
 
 An account is a name and a password, and exists only to carry a career from one device to another. The game never needs one: local storage stays the truth, nothing waits for the server, and without an account the game asks the server nothing.

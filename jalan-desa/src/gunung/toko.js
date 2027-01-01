@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { Geo, stoneMesh } from './landmarks.js';
 import { letters } from './tanda.js';
+import { night } from './city.js';
 import { pos, halfW, terr, SH } from './terrain.js';
+import { JENIS } from './siluet.js';
 const c3 = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, WHITE = c3('#f1f0ea'), RED = c3('#c8242b'), GREY = c3('#8e9091'), DARK = c3('#23272a'), CONC = c3('#a7a49b'), STEEL = c3('#c4c8ca');
 // m = { x, y, z, yaw }: level ground, front toward the road (+z)
 function site(m, host) {
@@ -49,6 +51,39 @@ export function mart(host, m) {
   g.box(12.4, 0.08, 1.7, 0, 3, 0.2, c3('#5d6a6e')); for (const x of [-6, 6]) g.cyl(0.06, 0.06, 3, x, 0, 0.95, STEEL, 6); g.box(1.1, 0.8, 0.4, 5.2, 4.5, -2, STEEL); for (const x of [-4.4, 0, 4.4]) solid(x, -4.2, 3.4);
   g.cyl(0.09, 0.11, 5.4, 7.6, -0.2, 6.6, STEEL, 8); g.box(2.3, 1.2, 0.3, 6.6, 3.9, 6.6, TEAL); g.box(2.34, 0.24, 0.34, 6.6, 3.7, 6.6, ORANGE); solid(7.6, 6.6, 0.3);
   text('MAMPIRMART', 0, 3.6, -0.48, 0, { h: 0.66, max: 9, col: '#ffffff', depth: 0.08 }); for (const f of [0, Math.PI]) text('MAMPIRMART', 6.6, 4.35, 6.6 + (f ? -0.17 : 0.17), f, { h: 0.4, max: 2.1, col: '#ffffff', depth: 0.03 }); text('BUKA 24 JAM', -3.4, 2.38, -0.62, 0, { h: 0.24, max: 1.7, col: '#b3161d', depth: 0.02 }); tukarBaterai(L, 7.45, -1.2); eceran(L, -7.5, 5.4); done(g);
+}
+
+// ---------- motorcycle dealer ---------- (career mode sells its bikes here, karier.js; the building stands in every mode)
+const pathKe = (d) => { // the points of an outline of siluet.js: M L H V Q and Z, large and small letters, as its drawings use them
+  const T = d.match(/[a-zA-Z]|-?(?:\d*\.\d+|\d+)/g), P = []; let i = 0, c = 'M', x = 0, y = 0; const n = () => +T[i++]; while (i < T.length) { if (/[a-zA-Z]/.test(T[i])) c = T[i++]; const k = c.toLowerCase(), r = c === k; if (k === 'z') continue; if (k === 'h') x = n() + (r ? x : 0); else if (k === 'v') y = n() + (r ? y : 0); else { let a, b; if (k === 'q') { a = n() + (r ? x : 0); b = n() + (r ? y : 0); } const u = n() + (r ? x : 0), v = n() + (r ? y : 0); if (k === 'q') for (const t of [0.33, 0.67]) P.push([(1 - t) ** 2 * x + 2 * t * (1 - t) * a + t * t * u, (1 - t) ** 2 * y + 2 * t * (1 - t) * b + t * t * v]); x = u; y = v; if (k === 'm') c = r ? 'l' : 'L'; } P.push([x, y]); } return P;
+};
+const BENTUK = {}; // kind → parts of the drawing, read once: wheels, filled outlines, lines
+const bentuk = (j) => (BENTUK[j] ||= (() => { const s = JENIS[j][2], R = [], I = [], G = []; for (const [, a] of s.matchAll(/<circle([^>]*)>/g)) { const v = (n) => +a.match(new RegExp(` ${n}="([^"]+)"`))[1]; if (v('cy') > 28) { if (R.length < 2) R.push([v('cx'), v('cy'), v('r')]); } else I.push([0, 1, 2, 3, 4, 5, 6, 7].map((k) => [v('cx') + Math.cos(k * 0.785) * v('r'), v('cy') + Math.sin(k * 0.785) * v('r')])); } for (const [, a] of s.matchAll(/<path([^>]*)>/g)) { if (a.includes('--kilat')) continue; const P = pathKe(a.match(/ d="([^"]+)"/)[1]); a.includes('fill="none"') ? G.push([P, +(a.match(/stroke-width="([^"]+)"/)?.[1] || 2.4)]) : I.push(P); } return { R, I, G, y0: Math.max(...R.map((r) => r[1] + r[2])) + 1.4, jok: I.length > 1 && j !== 'trail' && j !== 'naked' ? 0 : -1 }; })());
+// a motorcycle out of the drawing of its kind (siluet.js), cut out and given a width: nose toward +x, standing on y; k: metres per unit of the drawing (0 thickness t: a flat emblem in one colour)
+function motorT(g, j, x, y, z, ry, col, { k = 0.0285, t = 0 } = {}) {
+  const b = bentuk(j), M = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z), taruh = (G, c) => g.add(G, M, c), X = (u) => (u - 36) * k, Y = (v) => (b.y0 - v) * k, tebal = (P, w, c) => taruh(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([u, v]) => new THREE.Vector2(X(u), Y(v)))), { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2), c);
+  const HITAM = t ? col : c3('#1f2325'), ABU = t ? col : c3('#8f9698'); for (const [u, v, r] of b.R) { const q = new THREE.TorusGeometry((r - 0.3) * k, 1.7 * k, 5, 14); if (t) q.scale(1, 1, t / (3.4 * k)); taruh(q.translate(X(u), Y(v), 0), HITAM); if (!t) taruh(new THREE.CylinderGeometry(r * 0.42 * k, r * 0.42 * k, 0.09, 8).rotateX(Math.PI / 2).translate(X(u), Y(v), 0), ABU); }
+  b.I.forEach((P, i) => tebal(P, t || (i === b.jok ? 0.21 : i > 1 ? 0.15 : 0.25), i === b.jok ? HITAM : i > 1 && !t ? ABU : col)); let bar = null; for (const [P, w] of b.G) for (let i = 1; i < P.length; i++) { const [a, c] = P[i - 1], [d, e] = P[i], l = Math.hypot(d - a, e - c) * k; taruh(new THREE.BoxGeometry(l + w * k * 0.6, w * k, t || 0.07).rotateZ(-Math.atan2(e - c, d - a)).translate((X(a) + X(d)) / 2, (Y(c) + Y(e)) / 2, 0), i === 1 && !t ? ABU : HITAM); if (a > 40 && (!bar || e < bar[1])) bar = [d, e]; }
+  if (bar && !t) taruh(new THREE.BoxGeometry(0.07, 0.05, 0.62).translate(X(bar[0]), Y(bar[1]), 0), HITAM);
+}
+// What lies in the light of the showroom has 4 added to its colour: the material of the building takes it off again and lets these corners glow, a little by day and clearly at night. One mesh, no lamp
+const NYALA = (c, s = 1) => c.map((v) => 4 + v * s); let etalase = null;
+const kaca = (m) => (etalase ||= (() => { const n = m.clone(), dasar = m.onBeforeCompile; n.onBeforeCompile = (s, r) => { dasar.call(n, s, r); s.uniforms.uMalam = night; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMalam;').replace('#include <color_fragment>', 'float nyala=step(3.5,vColor.r); diffuseColor.rgb*=vColor.rgb-4.*nyala;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.8)*nyala*(.16+.62*uMalam);'); }; n.customProgramCacheKey = () => 'etalase'; return n; })());
+export function dealer(host, m) {
+  const { g, text, solid, done } = site(m, { solid: (...a) => host.solid(...a), add: (o, far) => { if (o.material?.vertexColors) o.material = kaca(o.material); return host.add(o, far); } }), BIRU = c3('#566072'), BIRU2 = c3('#3c434f'), PASIR = c3('#d8b877'), W3 = c3('#e9e5da'), LANTAI = NYALA(c3('#b9b5aa')), DIND = NYALA(c3('#d9d3c4')), CAT = ['#8c3b35', '#d3cfc4', '#43627e', '#5b7350'].map(c3);
+  g.box(17, 0.3, 14, 0, -0.3, 2, CONC); g.box(14, 0.14, 8.6, 0, 0, -5, W3); g.box(13.5, 0.02, 8, 0, 0.14, -5, LANTAI); for (const k of [-0.9, 0.9]) g.box(0.08, 0.012, 5.6, 2.6 + k, 0, 3.6, W3); /* a painted bay for the rider */
+  // shell: a back wall, half of each side closed, the rest is glass, of which only the frames are built
+  g.box(14, 4, 0.25, 0, 0, -9.1, W3); g.box(13.5, 3.5, 0.05, 0, 0.15, -8.95, DIND); for (const k of [-1, 1]) { g.box(0.25, 4, 4.4, k * 6.88, 0, -7, W3); g.box(0.05, 3.5, 4.3, k * 6.73, 0.15, -7, DIND); for (const z of [-4.75, -2.8]) g.box(0.1, 3.6, 0.1, k * 6.9, 0.1, z, BIRU2); g.box(0.1, 0.1, 4, k * 6.9, 2.95, -2.8, BIRU2); g.box(0.12, 0.25, 4, k * 6.9, 0.1, -2.8, BIRU2); }
+  g.box(14, 0.06, 8.4, 0, 3.58, -5, DIND); g.box(14.6, 0.35, 9.2, 0, 3.64, -5, W3); for (const x of [-4.6, 0, 4.6]) g.box(0.22, 0.05, 6.4, x, 3.53, -4.8, NYALA([1, 1, 1], 1.7)); // ceiling with three strips of light
+  for (const x of [-6.9, -4.35, -1.8, 0.75, 3.3, 5.1, 6.9]) g.box(0.11, 3.5, 0.13, x, 0.1, -0.8, BIRU2); g.box(13.9, 0.11, 0.12, 0, 2.95, -0.8, BIRU2); g.box(10.2, 0.25, 0.12, -1.8, 0.1, -0.8, BIRU2); g.box(0.06, 0.9, 0.06, 4.35, 0.9, -0.72, STEEL); // the door is the narrow bay at the right
+  g.box(14.9, 1.3, 0.55, 0, 3.55, -0.7, BIRU); g.box(14.95, 0.14, 0.6, 0, 3.5, -0.7, PASIR); for (const k of [-1, 1]) { g.box(0.45, 1.3, 8.6, k * 7.22, 3.55, -5, BIRU); g.box(0.5, 0.14, 8.6, k * 7.22, 3.5, -5, PASIR); } g.box(13.4, 0.1, 1.7, 0, 3.42, 0.3, BIRU2);
+  // inside: a low platform with four bikes of different kinds, each with its price on a stand, helmets on two shelves, a counter
+  g.box(10, 0.3, 2.7, -1.7, 0.15, -2.9, NYALA(c3('#6d7485'))); g.box(10.05, 0.05, 2.75, -1.7, 0.42, -2.9, NYALA(PASIR)); ['bebek', 'skuter', 'fairing', 'trail'].forEach((j, i) => { const x = -5.3 + i * 2.45; motorT(g, j, x, 0.47, -2.9, -0.5, NYALA(CAT[i])); g.box(0.03, 0.75, 0.03, x + 0.98, 0.47, -1.85, STEEL); g.box(0.34, 0.24, 0.03, x + 0.98, 1.2, -1.84, NYALA(c3('#f3f0e6')), 0, -0.25); });
+  for (const y of [1.5, 2.25]) { g.box(6, 0.06, 0.4, -3.2, y, -8.75, NYALA(c3('#7d6a52'))); for (let i = 0; i < 9; i++) g.add(new THREE.SphereGeometry(0.16, 7, 5), new THREE.Matrix4().setPosition(-5.9 + i * 0.68, y + 0.2, -8.72), NYALA(c3(['#c9c5ba', '#3c4046', '#8a4a42', '#4d6b84', '#b39a5e'][(i * 2 + (y > 2 ? 3 : 0)) % 5])), false); } motorT(g, 'klasik', 3.4, 1.45, -8.9, 0, NYALA(BIRU), { k: 0.055, t: 0.08 }); g.box(2.6, 1.05, 0.7, 4.6, 0.15, -6.6, NYALA(c3('#7d6a52'))); g.box(2.75, 0.07, 0.85, 4.6, 1.2, -6.6, NYALA(W3)); g.box(0.5, 0.34, 0.05, 4.9, 1.34, -6.6, DARK);
+  // outside: two bikes for a test ride, and a bike as the emblem on a post beside the way in
+  motorT(g, 'skuter', -5.6, 0, 3, -1.3, c3('#43627e')); motorT(g, 'naked', -4.2, 0, 3, -1.3, c3('#a9853f')); solid(-5.6, 3, 0.75); solid(-4.2, 3, 0.75); for (const x of [-5.4, -2, 2, 5.4]) solid(x, -4.3, 3.5); solid(7.6, 5.4, 0.35);
+  g.box(0.3, 5.6, 0.3, 7.6, -0.2, 5.4, BIRU2); g.box(2.7, 1.9, 0.24, 6.7, 3.9, 5.4, BIRU); g.box(2.74, 0.1, 0.28, 6.7, 3.82, 5.4, PASIR); for (const f of [0, 1]) motorT(g, 'klasik', 6.7, 4.2, 5.4 + (f ? -0.15 : 0.15), f * Math.PI, NYALA(c3('#e6dcc0')), { k: 0.032, t: 0.07 });
+  text('DEALER MOTOR', 0, 3.86, -0.38, 0, { h: 0.68, max: 9, col: '#ece3cb', depth: 0.08 }); done(g);
 }
 
 // Food stalls and small shops from Sketchfab (see CREDITS.md): width along the road and depth, in metres

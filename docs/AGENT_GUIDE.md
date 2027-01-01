@@ -1371,6 +1371,13 @@ Medan, the 25th area
 - The first offers on the main map take about 200 ms together: they are drawn one per quarter second while riding. The place reward (Rp 25.000) spoils sums in probes; `cek_tugas.js` filters it out.
 - Two agents that both add lines at the same spot (an import, the block before the travel book, the line after `__g`) make `tools/gabung.py` report FAIL for the second one's insertions. They are pure insertions: place them before the line that follows them in the agent's file (`.work/tmp/karier/tambal.py` did that) and compare the applied diff with the agent's diff.
 
+### Found while adding the dealers and the garage (2027-01-02)
+
+- A dealer is the shop kind `dealer`: in a region an entry `['dealer', [e, n], side]` in `st.shops` (`sites.js`), on the main map an entry of `DEALER` in `terrain.js`. It is built by `dealer(host, m)` in `toko.js`, is a service point of the career (`TITIK.dealer`, `TANDA.dealer`) and is not in the travel book. Eight stand today: Cikidang, jogja, bali, lombok, banten, suramadu, sumbar, medan.
+- A new kind in `st.shops` must also be added to the skip test in `bigMap()` (or it gets a star on the map) and to the shop kinds in `spur()` (so side roads keep clear of it); `world.js` keeps stalls and village houses off it. The road table of `jalan.mjs` stayed byte-identical.
+- In career mode the bike screen (`pilih.js`) has two modes: the garage from the start menu (owned bikes only) and the dealer (`karier.g.dealer`, every bike with its price). `tools/cek_karier.js` counts the bikes and expects three service marks in Bali: another service point there needs that check raised.
+- For a front picture of a building use `lihat:` with the building's centre and about 17 m; with the road point the camera faces the wrong way. In probes drive the bike with `G.manual` and `g.step(1/60)`, not by waiting: on a busy machine 2.2 s of waiting moved it 0 to 4 m. `karier.simpan(true)` writes only when `kotor` is set. Playwright's 30 s `goto` default is too short on a busy machine.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.
