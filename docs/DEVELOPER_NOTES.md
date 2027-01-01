@@ -11,6 +11,7 @@ How six parts of Touring Fun work, what they save, and which older games they bo
 - [7. Making the pictures again](#7-making-the-pictures-again)
 - [8. Online mode](#8-online-mode)
 - [9. The travel book](#9-the-travel-book)
+- [10. Career mode](#10-career-mode)
 
 Before you read:
 
@@ -470,3 +471,18 @@ The game has no goals and locks nothing. The travel book (`buku.js`, screen `#bu
 - Where it shows: the start menu (a button with the title and the count), the map screen (button Buku perjalanan; a thin bar under every region button, a tick at found places, `n/N` beside the name on the large map, a rim on the dots of the world map), and the toast `Tempat baru: n dari N di <area>`.
 - The screen works with a gamepad: up and down walk the areas, left and right scroll the page of an area, B closes. A place not yet found is listed as `???`; its note stays hidden.
 - The screen looks like a school exercise book (all of it CSS in `index.html`, no pictures loaded): a cover of brown wrapping paper with a name label (the rider's name and the title), paper slips for the numbers and a small drawn picture; a left page with the areas and a right page for one area, both ruled, with a red margin line. What the rider wrote is in handwriting (Caveat, `assets/font/Caveat-latin.woff2`, loaded from the game's own folder so that it is there offline). Found things are in ink with a tick, the rest in pencil; the area on show is marked with a highlighter; a complete area has a red rubber stamp. Every line of text is one rule high (`--r`), so the writing sits on the rules.
+
+## 10. Career mode
+
+The start menu chooses between Santai (the game as it always was: every bike, no money, nothing to run out of) and Karier. All of the career is in `karier.js`; `main.js` only calls into it, and nothing in that file does anything in casual mode.
+
+- What is kept: one entry `karier` of the stored settings (`localStorage`, key `jalan-gunung`), with a version number: the balance, the bikes owned with the fuel or charge of each, the bike in use, the rider's energy, what has been paid, and a ledger of the newest 50 changes of the balance. The travel book is shared with casual mode; the casual choice of bike is not touched.
+- Money: whole rupiah. `ubah(amount, reason)` is the only thing that writes the balance. The career starts with one of three free bikes (`grand`, `mio`, `volta`) and Rp 500.000. Prices of all bikes are `HARGA` (juta rupiah); a bike is sold back for 60 %. The bike selection shows every bike, with a lock and the price on those not owned.
+- Income so far: a place reached by riding Rp 25.000 (not by a jump on the map, and only after 150 m ridden since a jump), the first ride through a link between two areas Rp 50.000, the first lap of a circuit Rp 100.000, the stamp of a complete area Rp 250.000. The career keeps its own record of what was paid, so a place pays also when the shared book already had it.
+- Fuel: the clock runs 60 times real time but distances are 1:1, so tanks have their real size and a made-up range (`TANGKI` by kind of bike, `KHUSUS` for single bikes): a full tank lasts about half an hour on a petrol bike and a quarter of an hour on an electric one. Nothing is used in casual mode, on a circuit or standing. With an empty tank the engine gives no drive (`karier.mati`), and once the bike stands a panel offers a push to a shop within 400 m or the tow truck to the area's petrol station.
+- Energy: one gauge for hunger and tiredness, empty after about 28 minutes of riding. Food fills it; a rest at a service point is free, adds a quarter and never lifts it above half. At zero the rider passes out and wakes at the nearest shop with a bill. It only shows (gauge, a vignette that closes in); it never touches steering or lean.
+- Never a dead end: the tow and the bill after passing out can take the balance down to Rp -200.000, below that the help is free; with a red gauge and too little money the cheapest fuel or food is given on credit to the same floor.
+- Service points come from the world's own data: the spots `spbu` and `mart` of every region and the places of the main map with `shop`, plus the warung of Puncak. `TITIK` says what each kind offers as a list of `LAYANAN` (icon, name, price, effect), so a later stage adds a service there. ESPEBEU: petrol, charging, rest. MAMPIRMART and the warung: food, petrol by the bottle, battery swap, rest.
+- What the rider sees: a strip of three gauges in the HUD (wallet, fuel, energy), quiet when all is well, amber below a quarter, red and blinking below a tenth; panels of large buttons with an icon, a bar and a price; marks on the small and the large map (`TANDA`, drawn by `capTanda()`), where the nearest point that helps is drawn larger in the gauge's colour while a gauge is amber or red. Icons are inline SVG paths in `karier.js`.
+- The rescues (`adeganDerek`, `adeganDorong`, `adeganPingsan`) are a fade to black today; each takes the start, the end and a function to run while the screen is black, so a scene can be played there later.
+- The clock is moved on by a rescue or a rest only offline; online it is everybody's (chapter 8).

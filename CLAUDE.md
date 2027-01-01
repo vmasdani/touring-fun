@@ -24,6 +24,8 @@ A free motorcycle touring game in the browser (three.js, plain ES modules, no bu
 - Every menu must work with a gamepad. Menus stay compact: choose the kind first, then the variation.
 - Lean comes only from the rider's input. Full riding gear is always shown. Rain and wind sounds stay subtle.
 - The game must stay fully playable offline.
+- Two modes: casual is the game without goals, with nothing locked and nothing to run out of, and must stay exactly that. Career adds money (rupiah), fuel and the rider's energy. Money is single-player and never goes on a leaderboard. The career can never reach a dead end: help is always there, on credit if need be. Every bike needs a price in `HARGA` (`karier.js`), approved by the user.
+- New HUD parts, panels and prompts show an icon with a bar or a number and colour states (quiet, amber, red), with at most a label or a price in words: most players are on phones.
 
 ## Working
 

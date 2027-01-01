@@ -8,6 +8,7 @@ import { WARNA, LAPIS, KACA, GUARD, KNALPOT, VESPA } from './modif.js';
 import { KINDS } from './boks.js';
 import { bisaBonceng } from './bonceng.js';
 import { TANPA } from './awak.js';
+import { ikon, rupiah, spek } from './karier.js';
 const $ = (id) => document.getElementById(id), JK = Object.keys(JENIS), DIAM = 220; // ms of rest before a model is loaded
 const garis = (v) => { const e = document.createElement('i'); e.style.setProperty('--v', v); return e; };
 const PAKAI = { 0: ['Tanpa'], 1: ['Pakai'] }, SUDUT = { warna: 0.95, modif: 0.5, bagasi: 2.45 }, SUDUT_KNALPOT = -2.15; // SUDUT: from where the camera looks at the bike for each tab (rad from straight ahead, toward its left); the exhaust is at the right
@@ -18,7 +19,7 @@ export class Pilih {
     this.g = g; this.on = false; this.k = null; this.siap = false; this.jam = 0; this.tab = null; this.akhir = 'warna'; this.a = SUDUT.warna; this.y = 0.3;
     const V = Object.values(g.BIKES), maks = (f) => Math.max(...V.map(f)); this.skala = { top: maks((b) => b.top), acc: maks((b) => b.acc), flick: maks((b) => b.flick) };
     $('pJenis').replaceChildren(...JK.map((j) => { const e = document.createElement('button'), s = document.createElement('span'); e.dataset.j = j; e.tabIndex = -1; tulis(s, JENIS[j][0]); atribut(e, 'title', JENIS[j][0]); e.append(siluet(j), s); e.onclick = () => { if (jenis(this.k) !== j) this.ke(JENIS[j][1][0]); this.rumah(); }; return e; }));
-    $('pKiri').onclick = () => { this.geser(-1); this.rumah(); }; $('pKanan').onclick = () => { this.geser(1); this.rumah(); }; $('pOk').onclick = () => this.pilih(); $('pBatal').onclick = () => this.batal(); this.tombol();
+    $('pKiri').onclick = () => { this.geser(-1); this.rumah(); }; $('pKanan').onclick = () => { this.geser(1); this.rumah(); }; $('pOk').onclick = () => this.pilih(); $('pBatal').onclick = () => this.batal(); $('pJual').onclick = () => this.jual(); this.tombol();
     for (const e of $('pTab').querySelectorAll('button')) { const t = e.value; e.setAttribute('aria-pressed', false); e.onclick = (ev) => (this.tab === t && ev.detail ? this.selesai() : this.bukaTab(t)); /* a real click on the open tab closes it; A or Enter on it does not */ e.onpick = () => { if (this.tab && this.tab !== t) this.bukaTab(t); }; }
     // a row of choices: every button sets one value, by a click and already when the arrows reach it
     const baris = (id, L, key, buat) => $(id).replaceChildren(...Object.entries(L).map(([v, [n]]) => { const e = document.createElement('button'), val = isNaN(v) ? v : +v; e.dataset.k = v; buat ? buat(e, v, n) : tulis(e, n); e.onclick = e.onpick = () => this.atur(key, val); return e; }));
@@ -31,7 +32,7 @@ export class Pilih {
   tombol() { const k = this.g.opt.bike, b = this.g.BIKES[k], e = $('motorGo'); namai($('motorN'), k, b.name); tulis($('motorJ'), JENIS[jenis(k)][0]); atribut(e, 'title', b.note); if (e.dataset.j !== jenis(k)) { e.dataset.j = jenis(k); e.querySelector('.slt')?.remove(); e.prepend(siluet(jenis(k))); } e.onclick = () => this.buka(); }
   buka() { const { G, opt, show } = this.g; this.lama = this.k = opt.bike; this.awal = this.g.simpan(); this.on = true; G.state = 'pilih'; this.tutupTab(); show('pilih'); this.g.pas(); /* on a circuit the parts are off: here they show */ this.lukis(); this.tunggu(!this.g.ada(this.k)); }
   tutup() { const { G, show, select } = this.g; clearTimeout(this.jam); this.on = false; this.tutupTab(); this.tombol(); G.state = 'menu'; show('menu'); this.g.pas(); select($('motorGo')); }
-  pilih() { if (!this.on) return; const k = this.k; Promise.resolve(this.g.pasang(k, true)).catch(() => this.g.pasang(this.lama, true)).then(() => this.tombol()); this.tutup(); }
+  pilih() { if (!this.on || !this.boleh()) return; const k = this.k; Promise.resolve(this.g.pasang(k, true)).catch(() => this.g.pasang(this.lama, true)).then(() => this.tombol()); this.tutup(); }
   batal() { if (!this.on) return; this.g.pulih(this.awal); if (this.g.opt.bike !== this.lama) this.g.pasang(this.lama, false); this.tutup(); }
   mundur() { if (this.tab) this.selesai(); else this.batal(); } // Esc and B: out of the tabs first, then out of the screen
   rumah() { if (!this.tab) this.g.select($('pOk')); }
@@ -72,8 +73,17 @@ export class Pilih {
     const k = this.k, b = this.g.BIKES[k], j = jenis(k), L = JENIS[j][1], S = this.skala; namai($('pNama'), k, b.name); tulis($('pNote'), b.note); tulis($('pKel'), JENIS[j][0]); $('pUrut').textContent = `${L.indexOf(k) + 1}/${L.length}`; const o = $('pLogo'); if (o.dataset.j !== j) { o.dataset.j = j; o.replaceChildren(siluet(j)); }
     for (const e of $('pJenis').children) { const ini = e.dataset.j === j; e.setAttribute('aria-pressed', ini); if (ini) e.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     const angka = [['pTop', b.top / S.top, () => Math.round(b.top * 3.6) + ' km/h'], ['pAcc', b.acc / S.acc, () => koma(b.acc.toFixed(1)) + ' m/s\u00b2'], ['pLin', b.flick / S.flick, '']]; for (const [id, v, t] of angka) { const e = $(id); if (!e.firstChild) e.append(garis(v), document.createElement('b')); e.firstChild.style.setProperty('--v', v.toFixed(3)); tulis(e.lastChild, t); }
-    tulis($('pGigi'), b.cvt ? 'Otomatis' : ['{0} gigi', b.gears]); if (this.tab) this.isi();
+    tulis($('pGigi'), b.cvt ? 'Otomatis' : ['{0} gigi', b.gears]); if (this.tab) this.isi(); this.yakin = ''; this.dagang();
   }
+  // ---- career mode ---- every bike is shown; one that is not owned has its price on the button, which buys it, and an owned one can be sold. Both take a second press (yakin)
+  dagang() {
+    const K = this.g.karier, on = !!K?.on, k = this.k, e = $('pOk'), w = e.firstElementChild; $('pKar').hidden = !on; $('pilih').classList.toggle('dagang', on); if (!on) { if (this.toko) { this.toko = false; $('pKunci').replaceChildren(); e.classList.remove('takbisa'); tulis(w, 'Pilih'); } return; }
+    this.toko = true; const punya = K.punya(k), h = K.harga(k), j = K.hargaJual(k), b = spek(k), rp = (n) => () => rupiah(n, 1e6); e.classList.toggle('takbisa', !punya && !(h && K.uang >= h)); $('pKunci').replaceChildren(...(punya ? [] : [ikon('gembok')])); tulis(w, punya ? 'Pilih' : !h ? '\u2013' : this.yakin === 'beli' ? ['Beli {0}?', rp(h)] : rp(h));
+    $('pUang').replaceChildren(ikon('dompet'), document.createTextNode(rupiah(K.uang, true))); $('pUang').classList.toggle('utang', K.uang < 0); $('pTangki').replaceChildren(ikon(b.listrik ? 'colok' : 'pompa'), document.createTextNode(`${koma(String(b.isi))} ${b.listrik ? 'kWh' : 'L'} \u00b7 ${koma(String(b.km))} km`)); const q = $('pJual'); q.hidden = !j; if (j) tulis(q.querySelector('span'), this.yakin === 'jual' ? ['Jual {0}?', rp(j)] : rp(j));
+  }
+  ya(apa) { const now = performance.now(); if (this.yakin === apa && now - this.yakinT > 250) { this.yakin = ''; return true; } if (this.yakin !== apa) { this.yakin = apa; this.yakinT = now; } this.dagang(); return false; } // the second press counts, a double click does not
+  boleh() { const K = this.g.karier, k = this.k, h = K?.harga(k), e = $('pOk'); if (!K?.on || K.punya(k)) return true; if (!h || K.uang < h) { e.classList.remove('goyang'); void e.offsetWidth; e.classList.add('goyang'); return false; } return this.ya('beli') && K.beli(k); }
+  jual() { const K = this.g.karier; if (!this.on || this.tab || !K?.on || !K.hargaJual(this.k)) return; if (this.ya('jual') && K.jual(this.k)) { this.lama = K.s.motor; this.dagang(); this.rumah(); } }
   // called for every picture while the screen is open: the bike alone, larger than in the start menu, above the text. An open tab turns the camera to the part of the bike it changes.
   kamera(camera, P, putar, tanah) {
     const pipa = this.tab === 'modif' && this.kanan, ke = pipa ? SUDUT_KNALPOT : SUDUT[this.tab] ?? SUDUT.warna, beda = ke - this.a; this.a += (beda - 2 * Math.PI * Math.round(beda / (2 * Math.PI))) * 0.07; /* the short way round */ const tuju = pipa ? 0.42 - (1 - ($('pJenis').getBoundingClientRect().bottom + $('pTab').getBoundingClientRect().top) / innerHeight) * 4.1 * 0.31 * Math.max(1, (1.45 * innerHeight) / innerWidth) : 0.3; this.y += (tuju - this.y) * 0.07; /* the exhaust sits low: on a phone the rows would cover it, so the middle of the free part of the screen looks at it */ const a = P.yaw + this.a + putar, r = 4, l = innerWidth / innerHeight; camera.fov = 2 * Math.atan(0.31 * Math.max(1, 1.45 / l)) * 180 / Math.PI;

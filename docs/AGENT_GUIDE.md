@@ -52,6 +52,7 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Malang dan Batu | `malang.js` (all sights, plants and life at the stops) |
 | Bali Timur | `balitimur.js` (Besakih, Tirta Gangga, Lempuyang, the stops, dry coast and lotus) |
 | Lawu, Merbabu dan Merapi, Pangandaran, Pacitan, Ciletuh dan Pelabuhan Ratu, Suramadu | `lawu.js`, `merbabu.js`, `pangandaran.js`, `pacitan.js`, `ciletuh.js`, `suramadu.js`: one file per region with its sights, scenery and stops; the helpers of each in `sites.js` end with `_LW`, `_MB`, `_PG`, `_PC`, `_CL`, `_SM` |
+| Career mode | `karier.js`: money, bikes owned, fuel or charge, the rider's energy, the panels of screen `#karier`, the HUD strip `#kHud` and the marks on both maps; tables `HARGA` (prices), `TANGKI` and `KHUSUS` (tank and range), `LAYANAN` and `TITIK` (what a place sells), `TANDA` (map icons). `main.js` calls `karier.jalan`, `hud`, `aksi`, `temu`, `lewat`, `putar`, `lompat`; `pilih.js` shows locks and prices. The charging posts, the battery cabinet and the petrol bottle rack are in `toko.js`. Probe: `tools/cek_karier.js`. Notes, chapter 10 |
 | Travel book | `buku.js` (what counts, storage, the screen `#buku`); `main.js` calls `buku.temu`, `lewat`, `putar`, `jalan` and queues the news with `warta()` (notes, chapter 9) |
 | Server | `server/worker.js` (online mode), `server/stats.js` and `stats_page.js` (visit statistics and the owner's page at `/touring-fun/stats`), tests `server/test.mjs` and `stats_test.mjs`; `server/README.md` has the messages and limits |
 | Plain of Banten | `banten.js` (Kota Sutera, Cadas-Kukun, Grand Batavia, airport), `orang.js` (people kinds 4 and 5, made from the four models) |
@@ -196,6 +197,7 @@ Building from photographs, in this order
 
 Entries a bike needs. A missing one gives no error, only the fault named in brackets.
 - `main.js`: a row in `BIKES` (fields: comment above and below the table; `tak: 2` and the fields of `rxk` for a two-stroke), `HEAD` (no headlamp glow at the right height).
+- `karier.js`: a price in `HARGA`, in juta rupiah, which the user approves (without one the career mode does not sell the bike; `cek_karier.js` reports it). Tank and range come from the bike's kind (`TANGKI`); a row in `KHUSUS` only when the bike differs from its kind.
 - `siluet.js`: the key in the list of its kind in `JENIS` (the bike is not in the selection: `URUT` is made from these lists). Ten kinds since 2026-12-31; `cruiser` holds the low V-twins and the big tourers.
 - `bahasa.js`: the English text of the `note`, keyed by the Indonesian note letter for letter (the English game shows the Indonesian note).
 - `modif.js`: a row in `DUDUK` with `potong` (no Knalpot row in the Modifikasi tab), a row in `KOREKSI` (`tank` for a bike with a tank, `tembak` for a scooter), `KACA_ASLI` for a clear screen of its own, `cocok()` for parts that do not fit.
@@ -1318,6 +1320,24 @@ Medan, the 25th area
 - Signs: `P.setir` above 0 is a wheel turned right, like `P.lean`; the uniform wants the opposite (`uSetir.x` above 0 is left). Other riders get theirs in `drawRider()` from lean and speed alone.
 - `tools/cek_setir.js` pictures the front end of every bike straight and turned, four bikes a sheet (`motor=semua&halaman=0..15`). Sixteen sheets take about twenty minutes; look at all of them after a change to the turn or to a model's wheels.
 - Picture time with the wheel straight and turned: 13.8 against 14.4 ms in the middle of twelve interleaved turns that ranged from 10 to 20 ms, so no difference that can be measured on this machine while another session works.
+
+### Found while adding the career mode (2027-01-02)
+
+- The rules are in notes chapter 10. `tools/cek_karier.js` plays them through in 2 to 4 minutes (run it in the background; `?lihat=<view>` leaves one panel open for a picture, `&hp=1` the phone layout, `&en=1` English, `?lama=1` rides full tanks empty).
+- Every change of the balance goes through `karier.ubah(amount, reason)`. Money is single-player and never on a leaderboard, so there is no protection against editing the save, by the user's decision.
+- `setBike(opt.bike)` at the start stores the bike. Anything that must not touch the casual choice uses `simpanMotor()`.
+- In the bike selection a button that cannot be used gets `aria-disabled` or a class, not `disabled`: `buttons()` skips disabled buttons and A then only moves the selection.
+- The gamepad's A is the action button while riding (`KeyE`); X and B are the turn signals. Holding the brake at a standstill reverses the bike, so a probe for "standing" uses `b: 0`.
+- `#mode` is the row offline or online; the row of the career is `#gaya`.
+- Prices from a division: divide first, then round up, and take a small amount off before rounding (1.2 kWh came out Rp 100 too high).
+- `station()` and `mart()` of `toko.js` are called from `marks()` in `site.js` (regions) and from the `PLACES` loop in `world.js` (main map). The `add` of the main map ignores the draw distance of a sign. Where the three new things stand, in the building's own `a, b`: charging posts (-13.6, -4) and (-11.6, -4) with the bay in front; battery cabinet (7.45, -1.2); bottle rack (-7.5, 5.4).
+- In towns the pavement covers the front of a shop's slab from about b = 6: things for the forecourt go at b < 6.
+- Collision circles in a row must overlap well (0.7 m apart at r 0.5); at 1.3 m apart with r 0.45 the bike squeezed between two.
+- A probe that jumps to a region and sets `G.manual = true` too early runs before the region is built: there are no collision circles yet and the rider's position can become NaN. Wait until `solids` of `world.js` has entries near the place.
+- To compare two versions of one file without a second server, answer its request in Playwright with the old file (`page.route`).
+- Merging into a folder that other sessions edit: their tools can leave a file with LF line endings in the working tree while the base and the worktree copy have CRLF. `git merge-file` then sees every line as changed and `gabung.py` fails on every inserted line while printing "ok" for some changes inside lines: the result does not parse. Bring all three files to the same endings first, merge in a copy, run `node --check`, and only then write the shared file in one go, keeping the endings it had.
+- Committing only your own changes of a file that holds another session's unfinished lines: build "HEAD plus mine" as a file, `git hash-object -w --path <path> <file>`, put it into a temporary index (`GIT_INDEX_FILE`, `git read-tree HEAD`, `git update-index --cacheinfo`), `git write-tree`, `git commit-tree`, and move the branch with `git update-ref refs/heads/main <new> <old>`, which fails if somebody committed meanwhile. Then set the same entries in the shared index, or the other session's next commit undoes yours. Test the commit in a detached worktree before pushing: it is a state nobody has run.
+- A directory junction made for a worktree (`server/node_modules`) must be removed as a link (`[IO.Directory]::Delete(path, $false)`) before the worktree is deleted; a recursive delete can empty the real folder.
 
 ## 9. Keeping this guide
 
