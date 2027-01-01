@@ -224,3 +224,7 @@ Each was cut to the sound itself, mixed to one channel and set to one level. The
 | Data | Source | Author | License |
 |---|---|---|---|
 | Coastline and ferry lines on the world map (`src/gunung/pulau.js`, `src/gunung/dunia.js`) | https://www.openstreetmap.org/copyright (Overpass API, December 2026) | © OpenStreetMap contributors | ODbL 1.0 |
+
+## Android robot on the "Download APK" buttons (2027-01-01)
+
+- The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License: https://developer.android.com/distribute/marketing-tools/brand-guidelines . Here its head, drawn again as a small one-colour icon (`index.html`).

@@ -67,7 +67,16 @@ tombol.addEventListener('click', async () => {
   if (putar.classList.contains('sibuk')) return; putar.classList.add('sibuk'); const lepas = (gagal) => { putar.classList.remove('sibuk'); if (gagal && tegak()) putar.classList.add('tolak'); };
   try { if (!fsOn()) await fsReq.call(root, { navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); setTimeout(() => lepas(true), 1500); /* still upright after that: no turn on this phone */ } catch { lepas(true); }
 });
-berkas(); (async () => { await bingkai(); await bingkai(); await import('./main.js'); })(); // the game itself, once this screen has been drawn: with its files already in the browser's store it holds the page (roads of all regions) before the first picture, and the bar would stand still until it is done
+// The choice of an Android browser tab (#gerbang; index.html decides before the first picture and says why). The game starts with "Mainkan di browser", which is remembered for good; the download leaves the screen as it is. Upright, the same press also asks for the full landscape screen, which #putar would ask for next.
+// A gamepad: left and right (or up and down) choose, A presses. main.js and its menus are not there yet.
+function gerbang() {
+  const h = document.documentElement; if (!h.classList.contains('gerbang')) return; const K = 'jalan-gunung', tb = [$('gbWeb'), $('gbApk')]; let pilih = 0, lama = -1, id = 0;
+  return new Promise((lanjut) => {
+    const pad = () => { id = requestAnimationFrame(pad); const p = [...(navigator.getGamepads?.() || [])].find(Boolean); if (!p) return; const b = (i) => p.buttons[i]?.pressed, x = p.axes[0] || 0, y = p.axes[1] || 0, kini = (b(0) ? 1 : 0) | (b(12) || b(14) || x < -0.6 || y < -0.6 ? 2 : 0) | (b(13) || b(15) || x > 0.6 || y > 0.6 ? 4 : 0), baru = lama < 0 ? 0 : kini & ~lama; if (lama < 0 || baru & 6) { if (baru & 6) pilih = baru & 2 ? 0 : 1; tb.forEach((e, i) => e.classList.toggle('sel', i === pilih)); } lama = kini; if (baru & 1) tb[pilih].click(); };
+    tb[0].addEventListener('click', () => { cancelAnimationFrame(id); try { localStorage.setItem(K, JSON.stringify({ ...JSON.parse(localStorage.getItem(K) || '{}'), gerbang: 'web' })); } catch { /* private mode */ } try { sessionStorage.setItem(K + '-gerbang', '1'); } catch { /* the same */ } h.classList.remove('gerbang'); if (fsReq && tegak() && document.body.classList.contains('touch')) tombol.click(); lanjut(); }, { once: true }); pad();
+  });
+}
+berkas(); (async () => { await bingkai(); await bingkai(); await gerbang(); await import('./main.js'); })(); // the game itself, once this screen has been drawn: with its files already in the browser's store it holds the page (roads of all regions) before the first picture, and the bar would stand still until it is done
 
 // ---------- dark screen and tunnel ----------
 const TIRAI = {
