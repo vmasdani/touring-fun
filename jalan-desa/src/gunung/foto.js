@@ -63,6 +63,7 @@ export class Foto {
   aim() { const c = this.g.camera; c.position.copy(this.pos); c.quaternion.setFromEuler(this.e); c.fov = this.fov; }
   // The picture is drawn and copied in one go, because the browser clears the canvas after showing it. The copy lies on black like the page, so it has no see-through parts.
   save() {
+    const hasil = this.jepret?.(); /* a job may ask for a picture (tugas.js); what it says stands a little longer than the name of the file */ if (hasil) setTimeout(() => { if (this.on) this.say(hasil); }, 900);
     this.g.draw(0); const s = this.g.canvas, c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d', { alpha: false }).drawImage(s, 0, 0); const t = new Date(), n = (v) => String(v).padStart(2, '0'), name = `touring-fun-${t.getFullYear()}-${n(t.getMonth() + 1)}-${n(t.getDate())}-${n(t.getHours())}${n(t.getMinutes())}${n(t.getSeconds())}.png`;
     c.toBlob((b) => { if (!b) return this.say('Gagal menyimpan'); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); this.say(['Tersimpan: {0}', name]); }, 'image/png');
   }

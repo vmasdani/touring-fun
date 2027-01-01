@@ -1363,6 +1363,14 @@ Medan, the 25th area
 - `atribut()` keeps elements in a strong `Map`: not for elements made anew each time. `tulis()` clears an element that holds an icon.
 - With an account the browser itself writes a console line for a refused connection, a 401 or a 409; the game cannot silence them. A probe that counts console errors must allow them.
 
+### Found while adding the jobs and the route guide (2027-01-02)
+
+- Files: `tugas.js` (the jobs: offers, steps, pay, the souvenir trade, the race prizes), `arah.js` (the way to a target: the street graph on the main map, the shorter way round a region's loop, through the right tunnel or ferry between areas). Probe: `tools/cek_tugas.js` (its head lists the views `?lihat=`). What a job shows in the world comes through `duniaT` in `main.js`: `muatan`, `ojek`, `orang`, `penanda`, `barang`; the rules run without them (`KOSONG`).
+- The stand-in gamepad of the probes misses presses when a frame takes over 30 ms: ten pad checks of `cek_tugas.js` fail on a busy machine and pass in the next run. Run it again before looking for a fault.
+- `sed -i` in Git Bash strips CRLF from a whole file. A view that sets `__g` state can stop at the safety notice after the first "Berangkat", where `hud()` does not run.
+- The first offers on the main map take about 200 ms together: they are drawn one per quarter second while riding. The place reward (Rp 25.000) spoils sums in probes; `cek_tugas.js` filters it out.
+- Two agents that both add lines at the same spot (an import, the block before the travel book, the line after `__g`) make `tools/gabung.py` report FAIL for the second one's insertions. They are pure insertions: place them before the line that follows them in the agent's file (`.work/tmp/karier/tambal.py` did that) and compare the applied diff with the agent's diff.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

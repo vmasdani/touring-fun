@@ -488,6 +488,15 @@ The start menu chooses between Santai (the game as it always was: every bike, no
 - The rescues (`adeganDerek`, `adeganDorong`, `adeganPingsan`) each take the start, the end and a function to run while the screen is black. The tow and the passing out are short scenes of `adegan.js` (a pickup that takes the bike to the petrol station; people of the place who carry the rider to a chair at the shop), about three seconds before the black and three after, skipped by any key, button or tap; `adeganK()` in `main.js` runs them and falls back to the dark screen when a scene cannot get its models. The push to a shop is the dark screen.
 - The clock is moved on by a rescue or a rest only offline; online it is everybody's (chapter 8).
 
+### Jobs and the route guide
+
+- **Offers** (`tugas.js`): each area has three slots of offers drawn from the day and the area, so the same day gives the same offers in a fresh save and the next day others. Kinds: `paket` (a courier box to a place, also to another area), `makanan` (a food bag against a clock, half pay when late), `ojek` (a passenger, 30 % more for a comfortable ride), `beli` (buy something at a shop and bring it, the money comes back), `tolong` (a bottle of petrol for a stranded rider), `hilang` (a lost thing inside a search circle), `foto` (a picture of a place, sometimes at a given time of day). One job at a time; giving up is never the first choice on its card. Pay counts the distance ridden, so a jump on the map earns nothing. A job, its step and its way survive a reload.
+- **Trade**: each area has one speciality (oleh-oleh) sold at its shops and bought dearer the farther away; a bike carries as many boxes as its luggage allows.
+- **Races** pay prizes to the first three places for a fee of a tenth of the first prize; who has less pays what there is.
+- **Route guide** (`arah.js`): a blue line on the minimap and the large map to the target of the job, with an arrow at the minimap's rim when the target is outside it. With little fuel or energy the line leads to help instead: amber without a job, red always. No line on circuits.
+- **In the world** (`duniaT` in `main.js`): the load or the customer on the bike, the person who gives or receives, a mark above them, the lost thing with its mark. They are made within about 400 m and released beyond.
+- Steady jobs inside one area bring about Rp 1.6 to 2.1 million an hour of play (measured by a simulated ride on the small starter bike); far parcels and the trade bring more (estimated, not ridden).
+
 ## 11. Accounts and the cloud save
 
 An account is a name and a password, and exists only to carry a career from one device to another. The game never needs one: local storage stays the truth, nothing waits for the server, and without an account the game asks the server nothing.
