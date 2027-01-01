@@ -1,4 +1,4 @@
-# Builds the Aero-K 155 (jalan-desa/assets/models/p_aerok.glb and .jpg), a sport scooter of 2016 to 2020, after photographs. Needs nothing outside the repository.
+# Builds the Airo 155 (jalan-desa/assets/models/p_aerok.glb and .jpg), a sport scooter of 2016 to 2020, after photographs. Needs nothing outside the repository.
 #
 #   python -P tools/aerok.py  and then  python -P tools/cat_motor.py aerok        (--daftar: triangles per part, --miring: what touches the road first, --potong: points of the silencer)
 #

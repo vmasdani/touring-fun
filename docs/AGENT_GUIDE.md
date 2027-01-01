@@ -961,6 +961,8 @@ The portrait screen of a phone (`#putar`)
 
 ### Found while adding the Winning 100, the Grandia, the Aero-K 155, the made-up names and the two-stroke smoke (2026-12-31)
 
+- Since 2027-01-02 the bike `aerok` is named `Airo 155` (the user's own choice); it was `Aero-K 155` when this section was written.
+
 Names
 - Since 2026-12-31 every bike has a made-up name (`CLAUDE.md`). The sections above were written before and call the bikes by their earlier names; go by the key. Keys and file names were not changed. A name stands in `BIKES`, in `var BIKES` of `server/stats_page.js` and in the first column of `jalan-desa/CREDITS.md` (also inside the rows of bikes that took parts from it). Names are not translated; a note is, so a changed note needs its entry in `bahasa.js` changed with it.
 - The longest names (`Klasik Inggris 500`, `Petualang GT 200`) fit the selection screen at 390 x 780 and 740 x 360.
