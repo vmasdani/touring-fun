@@ -63,7 +63,7 @@ if __name__ == '__main__':
     if a.look: look(a.names); raise SystemExit
     src, dst = a.names; k, up, arm = a.scale, a.up, ARM * a.scale; fit = lambda X, base: X * k + (np.array([0, up, -a.back]) if base else 0)
     G = Glb(os.path.join(D, f'rl_{src}.glb')); V = fit(G.get(G.base), True); W = share(V, G.F, arm)
-    if any(a.foot) or up:
+    if any(a.foot) or up or a.toe:
         K = feet(V); L = share(V, G.F, 0.8 * k, K); T = [fit(G.get(t), False) for t in G.targets]; putar = np.zeros_like(V); J = [np.zeros_like(V), np.zeros_like(V)]
         for n, (i, w) in enumerate(zip(K, share(V, G.F, 0.22 * k, K))): h = np.array([0, V[i][:, 1].min(), V[i][:, 2].min() + 0.03]); q = V - h; c, e = np.cos(np.radians(a.toe)), np.sin(np.radians(a.toe)); J[n][:, 1] = w * (q[:, 1] * (c - 1) - q[:, 2] * e); J[n][:, 2] = w * (q[:, 1] * e + q[:, 2] * (c - 1)); putar += J[n]  # the turn dies out above the ankle
         for t in T:

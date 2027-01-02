@@ -14,7 +14,7 @@ import { helmUntuk, idHelm } from './helm.js';
 // pijak: [x from, x to] of a foot peg built here for a bike whose model shows none or a folded one; bantal: [y of the underside, z of the middle, length] of a pillion pad on the carrier behind a seat for one
 export const DUDUK = {
   cub: { jok: [0.745, -0.56], helm: -0.293, kaki: [0.19, 0.318, -0.37], tangan: [0.15, 0.685, -0.7], bantal: [0.675, -0.565, 0.3] },
-  revo: { jok: [0.8, -0.6], helm: -0.447, kaki: [0.19, 0.385, -0.4], tangan: [0.125, 0.8, -0.76], pijak: [0.09, 0.24] },
+  revo: { jok: [0.8, -0.6], helm: -0.447, kaki: [0.19, 0.385, -0.46], tangan: [0.125, 0.8, -0.76], pijak: [0.09, 0.24] },
   suprax: { jok: [0.812, -0.6], helm: -0.377, kaki: [0.2, 0.385, -0.41], tangan: [0.12, 0.83, -0.76], pijak: [0.12, 0.24] },
   kirana: { jok: [0.79, -0.6], helm: -0.397, kaki: [0.205, 0.375, -0.425], tangan: [0.12, 0.77, -0.78] },
   supragtr: { jok: [0.882, -0.62], helm: -0.387, kaki: [0.2, 0.44, -0.445], tangan: [0.122, 0.885, -0.69], pijak: [0.12, 0.24] },
@@ -57,20 +57,20 @@ export const DUDUK = {
   siam: { jok: [0.74, -0.59], helm: -0.436, kaki: [0.215, 0.345, -0.17], tangan: [0.113, 0.72, -0.73], pijak: [0.13, 0.26] },
   ybr: { jok: [0.79, -0.6], helm: -0.387, kaki: [0.185, 0.43, -0.4], tangan: [0.125, 0.8, -0.76], pijak: [0.1, 0.235] },
   win: { jok: [0.797, -0.59], helm: -0.407, kaki: [0.185, 0.41, -0.43], tangan: [0.115, 0.785, -0.765], pijak: [0.1, 0.235] },
-  tiger: { jok: [0.88, -0.61], helm: -0.437, kaki: [0.19, 0.455, -0.446], tangan: [0.14, 0.86, -0.72], pijak: [0.12, 0.24] },
+  tiger: { jok: [0.88, -0.61], helm: -0.437, kaki: [0.19, 0.455, -0.48], tangan: [0.14, 0.86, -0.72], pijak: [0.12, 0.24] },
   thunder: { jok: [0.86, -0.61], helm: -0.417, kaki: [0.19, 0.415, -0.47], tangan: [0.118, 0.845, -0.8], pijak: [0.13, 0.24] },
   pulsar: { jok: [0.985, -0.56], helm: -0.255, condong: -0.2, kaki: [0.2, 0.49, -0.37], tangan: [0.155, 0.99, -0.74] },
   cb125: { jok: [0.775, -0.57], helm: -0.387, kaki: [0.185, 0.375, -0.38], tangan: [0.115, 0.752, -0.64], pijak: [0.1, 0.235] },
   rxk: { jok: [0.785, -0.6], helm: -0.387, kaki: [0.18, 0.435, -0.39], tangan: [0.115, 0.79, -0.76], pijak: [0.09, 0.23] },
-  mt: { jok: [0.89, -0.6], helm: -0.292, condong: -0.22, kaki: [0.2, 0.505, -0.41], tangan: [0.12, 0.9, -0.73], pijak: [0.14, 0.25] },
-  xsr: { jok: [0.785, -0.59], helm: -0.307, condong: -0.2, kaki: [0.2, 0.49, -0.45], tangan: [0.12, 0.785, -0.75], pijak: [0.13, 0.25] },
+  mt: { jok: [0.89, -0.6], helm: -0.292, condong: -0.22, kaki: [0.2, 0.505, -0.56], tangan: [0.12, 0.9, -0.73], pijak: [0.14, 0.25] },
+  xsr: { jok: [0.785, -0.59], helm: -0.307, condong: -0.2, kaki: [0.2, 0.49, -0.48], tangan: [0.12, 0.785, -0.75], pijak: [0.13, 0.25] },
   cb: { jok: [0.935, -0.58], helm: -0.307, condong: -0.22, kaki: [0.205, 0.565, -0.41], tangan: [0.122, 0.915, -0.74], pijak: [0.165, 0.265] },
   naked: { jok: [0.875, -0.57], helm: -0.237, condong: -0.22, kaki: [0.2, 0.58, -0.44], tangan: [0.115, 0.875, -0.74], pijak: [0.12, 0.25] },
   r15: { jok: [0.93, -0.58], helm: -0.118, condong: -0.36, kaki: [0.225, 0.52, -0.445], tangan: [0.125, 0.925, -0.73] },
   r3: { jok: [0.935, -0.58], helm: -0.108, condong: -0.36, kaki: [0.25, 0.515, -0.43], tangan: [0.125, 0.93, -0.74] },
-  cbr: { jok: [0.892, -0.58], helm: -0.128, condong: -0.36, kaki: [0.22, 0.47, -0.45], tangan: [0.13, 0.925, -0.77], pijak: [0.12, 0.25] },
+  cbr: { jok: [0.892, -0.58], helm: -0.128, condong: -0.36, kaki: [0.22, 0.47, -0.54], tangan: [0.13, 0.925, -0.77], pijak: [0.12, 0.25] },
   r15v2: { jok: [0.962, -0.58], helm: -0.118, condong: -0.36, kaki: [0.225, 0.56, -0.47], tangan: [0.125, 0.94, -0.74], pijak: [0.13, 0.25] },
-  cbrkyj: { jok: [0.897, -0.58], helm: -0.128, condong: -0.36, kaki: [0.205, 0.47, -0.45], tangan: [0.115, 0.925, -0.76], pijak: [0.12, 0.25] },
+  cbrkyj: { jok: [0.897, -0.58], helm: -0.128, condong: -0.36, kaki: [0.205, 0.47, -0.52], tangan: [0.115, 0.925, -0.76], pijak: [0.12, 0.25] },
   zx6r: { jok: [0.99, -0.68], helm: -0.108, condong: -0.36, kaki: [0.21, 0.56, -0.56], tangan: [0.13, 0.93, -0.8], pijak: [0.12, 0.25] },
   bandit: { jok: [0.9, -0.67], helm: -0.143, kaki: [0.2, 0.5, -0.54], tangan: [0.14, 0.86, -0.78], pijak: [0.13, 0.25] },
   ninjar: { jok: [0.915, -0.63], helm: -0.188, kaki: [0.205, 0.485, -0.585], tangan: [0.112, 0.89, -0.75], pijak: [0.12, 0.25] },
@@ -78,13 +78,14 @@ export const DUDUK = {
   bros: { jok: [0.915, -0.59], helm: -0.387, kaki: [0.19, 0.445, -0.41], tangan: [0.13, 0.92, -0.76], pijak: [0.1, 0.24] },
 };
 export const bisaBonceng = (k) => Object.hasOwn(DUDUK, k); // does this bike have a place for a passenger
+const DEK = new Set('vino mio beat vario skywave125 ss180 sprint nmax aerok pcx forza xmax skywave srgt xadv alva cervo fox350 fox500 foxr gesits glide kurir ola omo raya siam tx3000 volta'.split(' ')); for (const k in DUDUK) if (!DEK.has(k)) DUDUK[k].bola = 0.05; // on a bike with pegs the passenger stands on the balls of the feet, as the rider does (the user, 2027-01-02); DEK: the bikes with a deck, the same list as in tools/injak.py
 const URUT = Object.keys(DUDUK), JENIS = Object.keys(SKALA), TULANG = 25 /* 22 of the model, then the pad, the left and the right peg */, LEBAR = TULANG * 3, TEMAN = 8;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4(), jepit = THREE.MathUtils.clamp;
 // Joints of model 2 in its resting pose, found as the fixed points between neighbouring bones over all clips. Left side; the right one is its mirror image. SIKU, LUTUT: the axis about which elbow and knee bend.
 const PANGGUL = V(0, 0.857, 0), PUNGGUNG = [V(0, 0.973, -0.002), V(0, 1.119, -0.008), V(0, 1.265, -0.019)], LEHER = V(0, 1.457, -0.012), KEPALA = V(0, 1.52, 0.008), SELANGKA = V(0.07, 1.398, -0.023), BAHU = V(0.201, 1.368, -0.024), SIKU = V(0.3984, 1.1778, -0.0184), PERGELANGAN = V(0.563, 1.001, 0.077), PAHA = V(0.085, 0.857, 0), LUTUT = V(0.105, 0.476, 0.0156), MATAKAKI = V(0.112, 0.097, -0.014);
 const LIPAT_SIKU = V(-0.684, -0.715, -0.144), LIPAT_LUTUT = V(0.961, 0.04, -0.275), JARI = V(0.514, -0.822, 0.245).normalize(), PUNGGUNG_TANGAN = V(0.785, 0.566, 0.254).normalize(), GENGGAM = PERGELANGAN.clone().addScaledVector(JARI, 0.092).addScaledVector(PUNGGUNG_TANGAN, -0.024); // JARI: where the fingers point; GENGGAM: the middle of the closed hand
 const HELM = V(0, 1.635, 0.038); // the middle of the helmet; its front is 0.16 before that
-const TELAPAK = V(0.13, 0, 0.045); // the point of the sole that stands on the foot rest
+const TELAPAK = V(0.13, 0, 0.045); // the point of the sole that stands on the foot rest (the middle of the sole; T.bola metres further to the toes on a bike with pegs)
 
 // The same joints of the four models of the people: how far each lies from model 2's (solved in the same way from the clips); hands and feet are turned as in model 2. Used by the passenger of a job (Pelanggan below)
 const geser = (p, q) => p.clone().add(V(...q)), SENDI = [[0, 0.018, 0.021, 0.021, 0.028, 0.03, [0.001, 0.026, -0.001], [0.004, 0.027, -0.001], [-0.007, 0.007, -0.004], [0.011, 0.02, 0.002], [0.002, 0.017, 0], [0, 0.009, 0.001], [0.002, 0.002, 0]], null, [0, 0.036, 0.042, 0.043, 0.057, 0.059, [0.002, 0.053, -0.001], [0.008, 0.054, -0.001], [-0.014, 0.015, -0.007], [0.022, 0.04, 0.004], [0.004, 0.033, 0], [0, 0.019, 0.002], [0.004, 0.004, 0]], [0, -0.013, -0.014, -0.015, -0.019, -0.02, [-0.001, -0.018, 0], [-0.002, -0.018, 0], [0.005, -0.005, 0.002], [-0.008, -0.013, -0.001], [-0.001, -0.011, 0], [0, -0.006, 0], [-0.001, -0.001, 0]]].map((d) => {
@@ -103,7 +104,7 @@ function pose(T, s, rebah, J = SENDI[1]) { const { PANGGUL, PUNGGUNG, LEHER, KEP
   S[0] = dasar.clone().multiply(putar(PANGGUL, SX, -rebah * 0.45)); let m = S[0]; PUNGGUNG.forEach((p, i) => { m = m.clone().multiply(putar(p, SX, -rebah * [0.3, 0.25, 0][i] + [0.03, 0.06, 0.03][i])); S[i + 1] = m; }); // the back is a little round
   S[4] = S[3].clone().multiply(putar(LEHER, SX, rebah * 0.45 + 0.02)); S[5] = S[4].clone().multiply(putar(KEPALA, SX, rebah * 0.55 - 0.08)); // the head stays level
   S[6] = S[3].clone().multiply(putar(SELANGKA, V(0, 0, 1), -0.2)).multiply(putar(SELANGKA, V(0, 1, 0), 0.16)); // shoulders down and back
-  const pinggul = P(S[0], PAHA), injak = bagi(T.kaki), telapak = M4().makeTranslation(injak.x, injak.y, injak.z).multiply(M4().makeRotationY(-0.12)).multiply(M4().makeRotationX(0.06)).multiply(M4().makeTranslation(-TELAPAK.x, -TELAPAK.y, -TELAPAK.z)), kaki = tengah(pinggul, P(telapak, MATAKAKI), PAHA.distanceTo(LUTUT), LUTUT.distanceTo(MATAKAKI), V(...(T.lutut || [0.55, 0.6, 0.55])));
+  const pinggul = P(S[0], PAHA), injak = bagi(T.kaki), telapak = M4().makeTranslation(injak.x, injak.y, injak.z).multiply(M4().makeRotationY(-0.12)).multiply(M4().makeRotationX(0.06)).multiply(M4().makeTranslation(-TELAPAK.x, -TELAPAK.y, -TELAPAK.z - (T.bola || 0))), kaki = tengah(pinggul, P(telapak, MATAKAKI), PAHA.distanceTo(LUTUT), LUTUT.distanceTo(MATAKAKI), V(...(T.lutut || [0.55, 0.6, 0.55])));
   { const u = kaki.t.clone().sub(pinggul), w = kaki.ujung.clone().sub(kaki.t), k = u.clone().cross(w); S[10] = alih(PAHA, pinggul, LUTUT.clone().sub(PAHA), LIPAT_LUTUT, u, k); S[11] = alih(LUTUT, kaki.t, MATAKAKI.clone().sub(LUTUT), LIPAT_LUTUT, w, k); const q = P(telapak, MATAKAKI); S[12] = S[13] = M4().makeTranslation(kaki.ujung.x - q.x, kaki.ujung.y - q.y, kaki.ujung.z - q.z).multiply(telapak); }
   const bahu = P(S[6], BAHU), paha = kaki.t.clone().sub(pinggul).normalize(), pegang = T.paha ? pinggul.clone().lerp(kaki.t, 0.5).add(V(0.012, 0.088, 0)) : bagi(T.tangan), jari = T.paha ? paha.clone().add(V(-0.25, -0.1, 0)).normalize() : pegang.clone().sub(bahu).normalize().add(V(-0.12, -0.5, 0)).normalize(), balik = T.paha ? V(0.35, 1, 0) : V(1, -0.28, 0.12), /* paha: the fists rest on the thighs */ tangan = alih(GENGGAM, pegang, JARI, PUNGGUNG_TANGAN, jari, balik), lengan = tengah(bahu, P(tangan, PERGELANGAN), BAHU.distanceTo(SIKU), SIKU.distanceTo(PERGELANGAN), V(0.42, 0, -1));
   { const u = lengan.t.clone().sub(bahu), w = lengan.ujung.clone().sub(lengan.t), k = u.clone().cross(w); if (k.lengthSq() < 1e-6) k.set(-1, 0, 0); S[7] = alih(BAHU, bahu, SIKU.clone().sub(BAHU), LIPAT_SIKU, u, k); S[8] = alih(SIKU, lengan.t, PERGELANGAN.clone().sub(SIKU), LIPAT_SIKU, w, k); const q = P(tangan, PERGELANGAN); S[9] = M4().makeTranslation(lengan.ujung.x - q.x, lengan.ujung.y - q.y, lengan.ujung.z - q.z).multiply(tangan); }
