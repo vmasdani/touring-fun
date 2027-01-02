@@ -16,7 +16,7 @@ import { Pelanggan, PELANGGAN } from './bonceng.js'; import { MUATAN, contohMuat
 import { Arus } from './arus.js';
 import { rail, WAYS } from './simpang.js';
 import { streetE } from './kota.js';
-import { bantu } from './bantu.js';
+import { bantu, pandang } from './bantu.js'; const LIHAT = { a: 0, w: 0 }; // where the rider looks: the road ahead (pandang())
 import { Traffic } from './traffic.js';
 import { Fleet, loadModel, material, rolled, TYPES } from '../fleet.js';
 import { pelat } from '../plat.js';
@@ -512,7 +512,7 @@ function step(dt) {
   const DIVE = B.dive || 0; // sport and naked bikes: further over the tank under throttle
   // The order into a bend is head, body, bike; out of it the bike comes up first and the body follows. keluar: the stick is let go while the bike still leans, so the body stays with the bike (the two targets meet where steer and lean are equal) and is slower.
   const Lr = P.lean / maxLean(), keluar = P.steer * Lr >= 0 && Math.abs(P.steer) < Math.abs(Lr), want = clamp(keluar ? Lr * 1.15 : P.steer * 0.8 + Lr * 0.35, -1, 1) * gaya(opt.bike, v, rebah()[2]); P.body += (want - P.body) * ease(keluar ? 3.2 : 8, dt);
-  P.toleh += ((P.down > 0 ? 0 : 0.5 * P.lean + 0.5 * clamp(I.x, -1, 1) * maxL) - P.toleh) * ease(9, dt); P.datar += ((P.down > 0 ? 0 : P.lean) - P.datar) * ease(12, dt); // P.toleh: the lean in rad that the head looks at, half the bike's own and half the one the input asks for, so the head goes first but never turns further than the lean is deep (the user, 2027-01-02: the turn must go with the level of the lean)
+  { const L = pandang(P, !opt.steer, LIHAT); P.toleh += ((P.down > 0 ? 0 : L.w * (-clamp(0.6 * L.a, -0.21, 0.21) / 0.36) + (1 - L.w) * P.lean) - P.toleh) * ease(6, dt); } P.datar += ((P.down > 0 ? 0 : P.lean) - P.datar) * ease(12, dt); // P.toleh: the lean in rad that the head looks at (it turns 0.36 of it). On a road the head looks at the road ahead, as auto steer follows it (pandang() of bantu.js): 0.6 of the turn to the place a second ahead and 12 degrees at most, the eyes do the rest. So a swerve or a deep lean on a straight road does not turn it (the user, 2027-01-02: still too much looking left and right); where that does not count (walking pace, a junction, off the road) it goes with the bike's own lean
   // The crouch follows a throttle that is held, not every blip (P.gas); right after opening it the body is still behind (kejut) and rocks back a little. Down slowly, up fast for the brake. P.angguk: the short nod when the drive is cut for a gear change.
   P.gas += (P.throttle - P.gas) * ease(P.throttle > P.gas ? 2 : 5, dt); const kejut = Math.max(0, P.throttle - P.gas) * clamp(v / 1.5, 0, 1), mau = P.brake > 0.2 ? 0 : clamp((0.45 + 0.45 * DIVE) * P.gas * clamp(v / 1.5, 0, 1) + Math.max(0.28 * clamp((v - 2) / 9, 0, 1), clamp((v / B.top - 0.4) * 1.9, 0, 1)), 0, 1 + 0.3 * DIVE) * (1 - Math.abs(P.body) * 0.75) - 0.4 * kejut;
   P.tuck += (mau - P.tuck) * ease(P.brake > 0.2 ? 6.5 : 3.2, dt); P.angguk += ((P.shiftT > 0 ? 1 : 0) - P.angguk) * ease(P.shiftT > 0 ? 22 : 8, dt); P.siku += ((P.brake > 0.2 ? 0 : clamp((v / B.top - 0.55) * 3.3, 0, 1) * (1 - Math.abs(P.body) * 0.75)) - P.siku) * ease(3, dt); /* elbows in, only at high speed */ if (P.v < 0 && P.brake < 0.1 && P.throttle < 0.05 && Math.abs(slope) < 0.35) { P.v *= Math.exp(-7 * dt); if (P.v > -0.12) P.v = 0; } // the feet hold the bike on a slope

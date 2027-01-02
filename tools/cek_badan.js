@@ -1,7 +1,7 @@
 /* The timing of the rider: head, body and bike into and out of a bend, the crouch against the throttle, and what the turned head costs.
    python tools/shot.py --port 8101 --place sentul --path "/?motor=r3&laju=18" --js @tools/cek_badan.js --load 120   (laju: the speed of the bend in m/s, held)
    Steps the game by hand (G.manual, __g.step) with a made-up input (G.auto), so the numbers do not depend on the frame rate.
-   masuk: seconds until head (toleh), body and lean are half way, and their peak; keluar: seconds after letting go until each is half way back. The order must be head, body, bike going in and bike, body coming out.
+   masuk: seconds until head (toleh), body and lean are half way, and their peak; keluar: seconds after letting go until each is half way back. The order must be body, bike going in and bike, body coming out; the head (toleh) follows the road ahead since 2027-01-02 (pandang() of bantu.js), not the stick, so its numbers here only show that.
    tuck: per phase [least, most, last crouch, speed]. ms: time per picture with the head straight and turned, in turns. */
 const g = __g, P = g.P, G = g.G, w = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, dt = 1 / 60;
 g.opt.steer = false; g.opt.cars = 0; await g.setBike(new URLSearchParams(location.search).get('motor') || 'r3'); await w(500); G.manual = true;

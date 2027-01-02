@@ -30,9 +30,17 @@ function road(P, x) {
   let F = null, best = -9; for (const c of [main(P), ...ways(P), ...streets(P), ...pantai(P), spur(P)]) { if (!c) continue; const sc = (c.out < 0.3 ? 2 : -0.25 * c.out) + Math.abs(Math.cos(P.yaw - c.at(0))) + (A.key && A.key.slice(0, -1) === c.key ? 0.3 : 0) + arah(c, P, x); if (sc > best) { best = sc; F = c; } }
   if (!F || F.out > 6) return null; F.dir = Math.cos(P.yaw - F.at(0)) >= 0 ? 1 : -1; return F;
 }
+let JL = null; // the road bantu() found in this step
+// Where the rider looks: the road ahead, as auto steer follows it. O.a: rad to turn the head to see the place on the road about a second further on (in the sense of P.yaw; the mean heading of the stretch is the direction of its chord),
+// O.w: how much that counts, 0..1 (nothing at walking pace, across a road, inside a junction and away from any road). cari: bantu() did not run in this step (auto steer is off), so the road is looked up here.
+export function pandang(P, cari, O) {
+  O.a = O.w = 0; const v = P.v; if (!(v > 1) || P.air || P.down > 0) return O; const F = cari ? road(P, 0) : JL; if (!F) return O;
+  const dir = F.dir, b = dir < 0 ? Math.PI : 0, a = clamp(v, 6, 36) / 4; let t = 0; for (let i = 0; i < 4; i++) t += ang(F.at((i + 0.5) * a * dir) + b - P.yaw);
+  O.a = t / 4; O.w = smooth(3, 7, v) * smooth(0.5, 0.8, Math.cos(ang(P.yaw - F.at(0) - b))) * F.on * (1 - smooth(2, 6, F.out)); return O;
+}
 // Changes the rider's input I = { x, g, b }. lean: the lean this bike may use here, gain: its turning force (both from main.js). Returns how much it helped, 0..1.
 export function bantu(P, I, lean, gain) {
-  const v = P.v; if (!(v > 1) || P.air || P.down > 0) { A.key = null; return 0; } const F = road(P, I.x); if (!F) { A.key = null; return 0; }
+  const v = P.v; JL = null; if (!(v > 1) || P.air || P.down > 0) { A.key = null; return 0; } const F = (JL = road(P, I.x)); if (!F) { A.key = null; return 0; }
   const dir = F.dir, h = (a) => F.at(a * dir) + (dir < 0 ? Math.PI : 0), d = F.d * dir, err = ang(P.yaw - h(0)), on = smooth(3, 7, v) * smooth(0.5, 0.8, Math.cos(err)) * F.on * (1 - smooth(2, 6, F.out));
   // the edge: what counts is where the bike would end up if it turned back now (the lean takes a moment, then the sideways speed has to be taken away), so the help starts while the road is still wide enough
   const lim = Math.max(0.3, F.hw), vl = -v * Math.sin(clamp(err - ((G9 * gain * Math.tan(P.lean)) / v) * 0.4, -1.5, 1.5)) /* sideways speed once the lean it has now is taken back */, dp = d + vl * 0.45 + (vl * Math.abs(vl)) / (1.4 * G9 * gain * Math.tan(lean)), side = dp < 0 ? -1 : 1, fork = F.open(side * dir, v * 0.5 * dir), edge = fork ? 0 : smooth(lim - 1.6, lim, Math.abs(dp)) * on;
