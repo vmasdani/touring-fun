@@ -22,6 +22,9 @@ const BAYAR = { tempat: 25e3, lewat: 5e4, putar: 1e5, cap: 25e4 }, KUNING = 0.25
 export const BATAS = 99_999_999_999; // rupiah: the most a balance can be, so that an edited save neither overflows a sum nor leaves its box on the screen
 export const rupiah = (n, pendek) => { const a = Math.abs(n), s = n < 0 ? '-' : ''; return pendek && a >= 9995e5 ? s + 'Rp ' + koma(String(a >= 1e10 ? Math.round(a / 1e9) : Math.round(a / 1e8) / 10)) + ' ' + t('M') /* miliar */ : pendek && a >= (pendek === true ? 1e7 : pendek) ? s + 'Rp ' + koma(String(a >= 1e8 ? Math.round(a / 1e6) : Math.floor(a / 1e5) / 10)) + ' ' + t('jt') : s + 'Rp ' + String(Math.round(a)).replace(/\B(?=(\d{3})+$)/g, '.'); };
 const tingkat = (v) => (v < MERAH ? 2 : v < KUNING ? 1 : 0);
+// The condition of a gauge in five steps, for the colour of its bar and for its word on the phone (hp.js): 4 and 3 green, 2 yellow, 1 amber (below KUNING), 0 red (below MERAH). Colour and word only: what the game does about a low gauge still goes by tingkat()
+export const kondisi = (v) => (v < MERAH ? 0 : v < KUNING ? 1 : v < 0.5 ? 2 : v < 0.75 ? 3 : 4);
+export const KONDISI = { isi: ['Sekarat', 'Hampir habis', 'Tinggal sedikit', 'Banyak', 'Penuh'], tenaga: ['Bahaya', 'Lemas', 'Lelah', 'Masih kuat', 'Fit'] };
 
 // ---------- icons ---------- line drawings in a box of 24, in the colour of the text
 const IKON = {
@@ -264,6 +267,7 @@ export class Karier {
   lukis() {
     const A = $('kAtas'), G = $('kPilih'), L = this.lihat, d = this.data, J = $('kJudul'), S = $('karier'); S.dataset.v = L; $('kTutup').hidden = false; tulis($('kTutupT'), L === 'pesan' ? 'Siap' : 'Kembali'); A.replaceChildren();
     if (L === 'hp') return this.g.select(this.hp.lukis(d, A, G, J)); // the phone (hp.js)
+    if (L === 'ucap') return this.g.select(this.ucap.lukis(d, G)); // who speaks at a job or an event (ucap.js)
     if (L === 'tugas' || L === 'oleh') { this.tugas.lukis(L, d, A, G, J); return this.g.select((L === 'tugas' && !d.tawar ? null : G.querySelector('button:not(.mati)')) || $('kTutup')); /* giving up is never the first choice */ } // the job card and the trade (tugas.js)
     if (L === 'awal') this.sambut(J, G);
     else if (L === 'pesan') { tulis(J, ''); G.replaceChildren(buat('div', 'kP', ikon(d.ikon), kata('p', '', d.teks), ...(d.harga ? [buat('span', 'kH utang', '-' + rupiah(d.harga))] : []))); }
@@ -294,7 +298,7 @@ export class Karier {
   // ---- the strip in the HUD ---- nothing is written unless what it shows has changed
   hud() {
     if (!this.on) return; const now = performance.now(); if (now < this.tx && this.tampil) return; this.tx = now + 200; const q = [this.uang, Math.round(this.isi * 50), Math.round(this.tenaga * 50), this.sirkuit, this.listrik, this.sirkuit ? 0 : Math.round(clamp((0.15 - this.tenaga) / 0.15, 0, 1) * 30)], key = q.join(); if (key === this.tampil) return; this.tampil = key;
-    const H = $('kHud'), [W, I, T] = H.children; W.lastElementChild.textContent = rupiah(this.meriah?.nilai ?? this.uang, true); W.dataset.l = this.uang < 0 ? 3 : 0; I.hidden = T.hidden = this.sirkuit; if (I.dataset.e !== String(this.listrik)) { I.dataset.e = this.listrik; I.firstElementChild.replaceWith(ikon(this.listrik ? 'baterai' : 'pompa')); } this.setel(I, q[1] / 50); I.dataset.l = tingkat(this.isi); this.setel(T, q[2] / 50); T.dataset.l = tingkat(this.tenaga); const k = $('kantuk'); k.hidden = !q[5]; k.style.opacity = q[5] / 30;
+    const H = $('kHud'), [W, I, T] = H.children; W.lastElementChild.textContent = rupiah(this.meriah?.nilai ?? this.uang, true); W.dataset.l = this.uang < 0 ? 3 : 0; I.hidden = T.hidden = this.sirkuit; if (I.dataset.e !== String(this.listrik)) { I.dataset.e = this.listrik; I.firstElementChild.replaceWith(ikon(this.listrik ? 'baterai' : 'pompa')); } this.setel(I, q[1] / 50); I.dataset.l = tingkat(this.isi); I.dataset.k = kondisi(this.isi); this.setel(T, q[2] / 50); T.dataset.l = tingkat(this.tenaga); T.dataset.k = kondisi(this.tenaga); const k = $('kantuk'); k.hidden = !q[5]; k.style.opacity = q[5] / 30;
   }
   pasang() { // once, when the menus are built
     $('kSaldo').prepend(ikon('dompet')); $('kTutup').onclick = () => this.mundur(); const H = $('kHud'); H.append(buat('span', 'kU kW', ikon('dompet'), buat('b', '')), buat('span', 'kU', ikon('pompa'), buat('i', 'kB', buat('u', ''))), buat('span', 'kU', ikon('mangkuk'), buat('i', 'kB', buat('u', '')))); for (const b of $('gaya').children) b.onclick = () => this.pilihMode(b.value);

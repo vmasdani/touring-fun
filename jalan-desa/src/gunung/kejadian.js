@@ -16,6 +16,7 @@ export const ANGKA = {
   LAJU: 13.5, GUGUP: 1.2, // his pace and how much it wavers: 44 to 53 km/h, which the slowest bike of the career can hold
   UPAH: { jambret: [15e4, 60, 25e4], temuan: [5e4, 70, 1e5], tumpangan: [4e4, 40, 12e4] }, // at least, per metre of the way back, at most
 };
+const UPAH_MAKS = Math.max(...Object.values(ANGKA.UPAH).map((q) => q[2]));
 const A = ANGKA, upah = (n, m) => { const [a, b, c] = A.UPAH[n]; return bulat(Math.min(c, a + b * m)); };
 
 Object.assign(TANDA, { // marks for the maps; the shapes are icons of the strip and the card as well (t_...)
@@ -23,6 +24,10 @@ Object.assign(TANDA, { // marks for the maps; the shapes are icons of the strip 
   tas: { kata: 'Tas', isi: 'M2 8h20v4.500l-7 2.300V13H9v1.800l-7-2.300zM2 14.700l7 2.300v1.500h6V17l7-2.300V21H2z', garis: 'M8.200 8V4.500h7.600V8' }, dompet: { kata: 'Dompet', isi: 'M3 6h15v3h3.500v11H3zM15 12.500v4h5v-4z' },
 });
 tambahIkon(Object.fromEntries(['jambret', 'tas', 'dompet'].map((n) => ['t_' + n, `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="${TANDA[n].isi}"/>` + (TANDA[n].garis ? `<path d="${TANDA[n].garis}"/>` : '')])));
+const KASIH = { // who thanks when an event ends well, and with which words
+  jambret: ['t_tas', 'Pemilik tas', ['Tas saya kembali! Terima kasih banyak, Kak. Untung tidak ada yang terluka.', 'Isi tasnya masih lengkap. Terima kasih banyak sudah membantu, Kak!']], temuan: ['t_dompet', 'Pemilik dompet', ['Dompet saya! Isinya masih lengkap. Terima kasih sudah jujur, Kak.', 'Saya baru sadar dompetnya jatuh. Terima kasih banyak, Kak!']],
+  tumpangan: ['t_ojek', 'Penumpang', ['Terima kasih tumpangannya, Kak. Ini sedikit tanda terima kasih.', 'Sudah sampai. Terima kasih banyak, hati-hati di jalan, Kak!']],
+};
 const JANGAN = 'Jangan ditabrak. Rider yang bertanggung jawab cukup mengikuti dari jarak aman.'; // the card after he was touched
 
 // ---------- the events ---------- K: the Kejadian, a: its state (K.kini)
@@ -31,22 +36,22 @@ const ACARA = {
     mulai(K) { const q = K.depan(180, 300), dir = K.dir; if (!q) return null; const orang = K.orang(q, 'talk'); if (!orang) return null; K.hadir(q, orang, 'seru'); const s = mod(q.s + dir * 5); K.maling = { type: 'm_pulsar', moto: 1, s, dir, x: halfW(s) - 0.45, v: 0, vt: 0, brake: 1, lean: 0, ya: 0, k: 0.5, sein: 0, tempuh: 0, cT: 0, xt: 0, p: pos(s, 0), ta: null }; K.letak(); K.maling.ta = K.g.dunia.penanda('seru', K.maling.p.x, K.maling.p.y + 2.1, K.maling.p.z); return { tahap: 'siap', dari: q, isi: 0, jauh: 0, t: 0 }; },
     detak(K, a, dt) {
       const m = K.maling, P = K.P; a.t += dt;
-      if (a.tahap === 'siap') { const d = K.ke(a.dari); if (d < 130) { m.lari = true; K.tahap('kejar'); } else if (d > 420 || a.t > 90) K.habis(); return; }
+      if (a.tahap === 'siap') { const d = K.ke(a.dari); if (d < 130) { m.lari = true; K.tahap('kejar'); K.catat('t_jambret', 'Jambret', ['Tas seseorang dijambret di dekat {0}!', K.tugas.dekat(a.dari, K.w)], 'Ikuti motornya dari jarak aman, jangan ditabrak.', 7000); } else if (d > 420 || a.t > 90) K.habis(); return; }
       if (a.tahap === 'kejar') { const d = (a.d = K.jarakM()); if (d < A.DEKAT) { a.ikut = true; a.isi = Math.min(1, a.isi + dt / A.IKUT); } else a.isi = Math.max(0, a.isi - dt / A.KURAS); a.jauh = d > A.JAUH ? a.jauh + dt : 0; if (a.isi >= 1) { m.serah = true; return K.tahap('serah'); } if (a.jauh > A.HILANG || m.tempuh > A.LARI) { m.pergi = true; K.habis(a.ikut ? 'hilang' : null); } return; } // who never followed has ridden on, and hears nothing of it
-      if (a.tahap === 'serah') { a.d = K.jarakM(); if (m.v < 0.15) { const d = -m.dir * (halfW(m.s) + SH + 0.15), p = pos(m.s, d); a.tas = { x: p.x, z: p.z }; K.benda('tas', a.tas); m.tunggu = 1.6; m.ta?.lepas(); m.ta = null; K.arah.tuju(a.tas); a.t = 0; K.tahap('tas'); } return; }
-      if (a.tahap === 'tas') { if (K.sampai(a.tas)) { K.lepasBenda(); a.m = K.tugas.jauh(a.tas, a.dari); K.hadir(a.dari, null, 'tujuan'); K.arah.tuju(a.dari); a.t = 0; K.tahap('kembali'); } else if (a.d > 800 || a.t > 240) K.habis(); return; }
+      if (a.tahap === 'serah') { a.d = K.jarakM(); if (m.v < 0.15) { const d = -m.dir * (halfW(m.s) + SH + 0.15), p = pos(m.s, d); a.tas = { x: p.x, z: p.z }; K.benda('tas', a.tas); m.tunggu = 1.6; m.ta?.lepas(); m.ta = null; K.arah.tuju(a.tas); a.t = 0; K.tahap('tas'); K.catat('t_tas', 'Jambret', 'Penjambretnya menyerah dan menjatuhkan tasnya.', 'Berhenti di sampingnya untuk mengambil.'); } return; }
+      if (a.tahap === 'tas') { if (K.sampai(a.tas)) { K.lepasBenda(); a.m = K.tugas.jauh(a.tas, a.dari); K.hadir(a.dari, null, 'tujuan'); K.arah.tuju(a.dari); a.t = 0; K.tahap('kembali'); K.catat('t_tas', 'Jambret', ['Kembalikan {0} ke pemiliknya di dekat {1}.', 'tas', K.tugas.dekat(a.dari, K.w)]); } else if (a.d > 800 || a.t > 240) K.habis(); return; }
       if (K.sampai(a.dari, a.dari.r)) K.bayar(upah('jambret', a.m)); else if (a.t > 900) K.habis();
     } },
   temuan: { bobot: 2,
     mulai(K) { const q = K.depan(150, 260, 0.35); if (!q) return null; const ke = K.depan(q.m + 300, q.m + 800); if (!ke) return null; K.benda('dompet', q); return { tahap: 'ada', barang: q, ke, t: 0, dekat: false }; },
     detak(K, a, dt) {
-      a.t += dt; if (a.tahap === 'ada') { const d = (a.d = K.ke(a.barang)); if (d < 150 && !a.dekat) { a.dekat = true; K.k.g.bunyi(); K.tugas.tandai(); } if (K.sampai(a.barang)) { K.lepasBenda(); a.m = K.tugas.jauh(a.barang, a.ke); K.hadir(a.ke, K.orang(a.ke, 'breathe'), 'tujuan'); K.arah.tuju(a.ke); a.t = 0; K.tahap('kembali'); } else if (d > (a.dekat ? 190 : 420) || a.t > 120) K.habis(); return; }
+      a.t += dt; if (a.tahap === 'ada') { const d = (a.d = K.ke(a.barang)); if (d < 150 && !a.dekat) { a.dekat = true; K.k.g.bunyi(); K.tugas.tandai(); K.catat('t_dompet', 'Dompet', ['Ada dompet jatuh di pinggir jalan, {0} lagi.', K.k.jauh(d)], 'Berhenti di sampingnya untuk mengambil.'); } if (a.ketemu || K.sampai(a.barang)) { a.ketemu = true; K.ketemu(a); } else if (d > (a.dekat ? 190 : 420) || a.t > 120) K.habis(); return; }
       if (!K.tokoh?.h && K.ke(a.ke) < 350) K.hadir(a.ke, K.orang(a.ke, 'breathe'), 'tujuan'); if (K.sampai(a.ke, a.ke.r)) K.bayar(upah('temuan', a.m)); else if (a.t > 900) K.habis();
     } },
   tumpangan: { bobot: 2, boleh: (K) => K.g.bisaOjek() && !K.tugas.aktif && !K.tugas.muatan,
     mulai(K) { const q = K.depan(160, 280); if (!q) return null; const ke = K.depan(q.m + 1000, q.m + 1900); if (!ke) return null; const siapa = Math.floor(Math.random() * 12), orang = K.orang(q, 'talk', siapa); if (!orang) return null; K.hadir(q, orang, 'ojek'); const m = K.tugas.jauh(q, ke); return { tahap: 'ada', dari: q, ke, siapa, m, upah: upah('tumpangan', m), t: 0, dekat: false }; },
     detak(K, a, dt) {
-      const P = K.P; a.t += dt; if (a.tahap === 'ada') { const d = (a.d = K.ke(a.dari)); if (d < 150 && !a.dekat) { a.dekat = true; K.k.g.bunyi(); K.tugas.tandai(); } K.ajak = d < a.dari.r && Math.abs(P.v) < 2.6 && P.down <= 0 && !K.g.kaki() && !K.tugas.aktif && !K.tugas.muatan ? { tombol: 'pakai', text: ['{0}, {1}', 'Tumpangan', rupiah(a.upah)], run: () => K.naik() } : null; if (d > (a.dekat ? 190 : 420) || a.t > 150) K.habis(); return; }
+      const P = K.P; a.t += dt; if (a.tahap === 'ada') { const d = (a.d = K.ke(a.dari)); if (d < 150 && !a.dekat) { a.dekat = true; K.k.g.bunyi(); K.tugas.tandai(); K.catat('t_ojek', 'Tumpangan', ['Ada yang butuh tumpangan ke dekat {0}.', K.tugas.dekat(a.ke, K.w)], ['Berhenti di dekatnya kalau mau mengantar. Upahnya {0}.', () => rupiah(a.upah)]); } K.ajak = d < a.dari.r && Math.abs(P.v) < 2.6 && P.down <= 0 && !K.g.kaki() && !K.tugas.aktif && !K.tugas.muatan ? { tombol: 'pakai', text: ['{0}, {1}', 'Tumpangan', rupiah(a.upah)], run: () => K.naik() } : null; if (d > (a.dekat ? 190 : 420) || a.t > 150) K.habis(); return; }
       if (P.down > 0) { K.k.antre.push(['Jatuh. Penumpang turun', '', 2.6]); return K.habis('gagal'); } if (!K.g.bisaOjek()) return K.habis('gagal'); if (K.ke(a.ke) < a.ke.r && Math.abs(P.v) < 1.2) { const q = a.ke, s = a.siapa; K.bayar(a.upah); K.turun(q, s); } else if (a.t > 900) K.habis();
     } },
 };
@@ -76,17 +81,26 @@ export class Kejadian {
   turun(q, siapa) { const h = this.orang(q, 'breathe', siapa); if (h) this.tinggal.push({ q, h }); } // the passenger has got off and stays there
   tuntas() { const t = this.tokoh; if (t) { t.t?.lepas(); if (t.h) this.tinggal.push({ q: t.q, h: t.h }); this.tokoh = null; } this.lepasBenda(); this.maling?.ta?.lepas(); if (this.maling) this.maling.ta = null; } // the marks go at once, a person stays until nobody is near
   hapusMaling() { this.maling?.ta?.lepas(); this.maling = null; }
-  bersih() { this.kini = null; this.tuntas(); for (const t of this.tinggal) t.h.lepas(); this.tinggal.length = 0; this.hapusMaling(); this.arah.tuju(null); this.ajak = this.kartu = this.kilas = null; this.ada = false; this.tampil = ''; if (this.k.on) { this.tugas.sinkron(); this.tugas.tandai(); } /* in casual mode the jobs have tidied up themselves */ this.hud(); } // as if none of this were there
+  bersih() { this.k.ucap.hapus('kejadian'); this.kini = null; this.tuntas(); for (const t of this.tinggal) t.h.lepas(); this.tinggal.length = 0; this.hapusMaling(); this.arah.tuju(null); this.ajak = this.kartu = this.kilas = null; this.ada = false; this.tampil = ''; if (this.k.on) { this.tugas.sinkron(); this.tugas.tandai(); } /* in casual mode the jobs have tidied up themselves */ this.hud(); } // as if none of this were there
 
   // ---------- the course ----------
   tahap(n) { this.kini.tahap = n; this.k.g.bunyi(); this.segar(); }
   segar() { this.tugas.tandai(); this.tampil = ''; this.tx = 0; this.hud(); }
   mulai(jenis) { if (this.kini || (ACARA[jenis].boleh && !ACARA[jenis].boleh(this))) return false; this.hapusMaling(); const a = ACARA[jenis].mulai(this); if (!a) { this.tuntas(); this.hapusMaling(); return false; } this.kini = { jenis, ...a }; this.sj = this.k.sejak; this.segar(); return true; }
   habis(akhir = null, n = 0) { // over. akhir: null without a word, 'ok', 'hilang' (he got away), 'kena' (touched), 'gagal'
-    if (!this.kini) return; if (akhir) this.kilas = { akhir, n, jenis: this.kini.jenis, t: performance.now() + 2600 }; if (this.maling) this.maling.pergi = true; this.kini = null; this.ajak = null; this.tuntas(); this.arah.tuju(null); this.tunggu = antara(...A.JEDA); this.tugas.sinkron(); this.segar();
+    if (!this.kini) return; this.k.ucap.hapus('kejadian'); if (akhir === 'hilang') this.catat('t_jambret', 'Jambret', 'Kali ini penjambretnya lolos.', 'Tidak apa-apa, lain kali lebih dekat lagi.', 5000); if (akhir) this.kilas = { akhir, n, jenis: this.kini.jenis, t: performance.now() + 2600 }; if (this.maling) this.maling.pergi = true; this.kini = null; this.ajak = null; this.tuntas(); this.arah.tuju(null); this.tunggu = antara(...A.JEDA); this.tugas.sinkron(); this.segar();
   }
-  bayar(n) { const s = this.k.s; s.kejadian = (Number.isFinite(s.kejadian) ? s.kejadian : 0) + 1; this.k.meriah?.beres(n); this.k.terima(n, 'kejadian'); this.habis('ok', n); this.k.simpan(true); }
-  naik() { const a = this.kini; if (a?.jenis !== 'tumpangan' || a.tahap !== 'ada') return; this.ajak = null; this.tokoh?.h?.lepas(); this.tokoh?.t?.lepas(); this.tokoh = null; a.t = 0; a.tahap = 'bawa'; this.tugas.sinkron(); if (this.kini !== a) return; this.hadir(a.ke, null, 'tujuan'); this.arah.tuju(a.ke); this.tahap('bawa'); }
+  catat(ik, judul, a, b = null, ms = 6000) { this.k.ucap.catatan(ik, judul, a, b, ms, 'kejadian'); } // a note at each turn of an event
+  ketemu(a) { // the wallet: a card with what is written in it, then to its owner
+    const q = this.tugas.alamat(a.ke, this.w); this.k.ucap.buka({ ikon: 't_dompet', siapa: ['{0} ketemu', 'Dompet'], teks: ['Di dalam dompet ada kartu nama. Alamat pemiliknya di dekat {0}, HP 0812-xxxx-xxxx.', q], lagi: 'Pemiliknya pasti sedang mencari.', tombol: 'Antar', run: () => { if (this.kini !== a) return; this.lepasBenda(); a.m = this.tugas.jauh(a.barang, a.ke); this.hadir(a.ke, this.orang(a.ke, 'breathe'), 'tujuan'); this.arah.tuju(a.ke); a.t = 0; this.tahap('kembali'); this.catat('t_dompet', 'Dompet', ['Kembalikan {0} ke pemiliknya di dekat {1}.', 'dompet', this.tugas.dekat(a.ke, this.w)]); } });
+  }
+  // The pay of an event waits in the save (karier.s.titip: { j: kind, n: rupiah }) until the button of the thanks is pressed. An event itself is never stored: after a reload the card comes again at the next ride, and the pay is booked once, when the entry goes
+  sangu() {
+    const s = this.k.s, q = s.titip, K = KASIH[q?.j], n = Math.min(Math.round(q?.n), UPAH_MAKS); if (!K || !(n > 0)) { delete s.titip; return; }
+    this.k.ucap.buka({ ikon: K[0], siapa: K[1], teks: K[2][Math.round(n / 1000) % K[2].length], upah: n, tombol: 'Sama-sama', run: () => { if (this.k.s !== s || s.titip !== q) return; delete s.titip; this.k.meriah?.beres(n); this.k.terima(n, 'kejadian'); this.kilas = { akhir: 'ok', n, jenis: q.j, t: performance.now() + 2600 }; this.segar(); this.k.simpan(true); } });
+  }
+  bayar(n) { const s = this.k.s; s.kejadian = (Number.isFinite(s.kejadian) ? s.kejadian : 0) + 1; s.titip = { j: this.kini.jenis, n }; this.k.kotor = true; this.habis(); this.k.simpan(true); this.sangu(); }
+  naik() { const a = this.kini; if (a?.jenis !== 'tumpangan' || a.tahap !== 'ada') return; this.ajak = null; this.tokoh?.h?.lepas(); this.tokoh?.t?.lepas(); this.tokoh = null; a.t = 0; a.tahap = 'bawa'; this.tugas.sinkron(); if (this.kini !== a) return; this.hadir(a.ke, null, 'tujuan'); this.arah.tuju(a.ke); this.tahap('bawa'); this.catat('t_ojek', 'Tumpangan', ['Antar penumpang ke dekat {0}.', this.tugas.dekat(a.ke, this.tugas.wil(a.ke.x, a.ke.z))]); }
   aksi() { return this.k.on && this.ajak && Math.abs(this.P.v) < 2.6 ? this.ajak : null; } // for the action prompt
   // may one begin now? On an open road, at speed, with nothing else going on that has a clock or a passenger
   bolehMulai() { const { P, k } = this, a = this.tugas.aktif; return !this.g.kaki() && P.near && P.onRoad && P.down <= 0 && Math.abs(P.vs) > 5 && !k.mati && !k.adegan && k.isi > 0.12 && k.tenaga > 0.12 && !this.tugas.ajak && !this.kartu && !(a && (a.batas || a.jenis === 'ojek')); }
@@ -95,6 +109,7 @@ export class Kejadian {
   detak(dt) {
     const { P, k } = this, w = this.tugas.wil(P.x, P.z); if (this.w !== w) { if (this.w !== undefined && (this.kini || this.maling || this.tinggal.length)) this.bersih(); this.ada = true; this.w = w; } if (!w) return; if (k.sejak < this.sj && (this.kini || this.maling)) { this.bersih(); this.ada = true; } this.sj = k.sejak; // another area, a circuit, a jump on the map or a rescue
     for (let i = this.tinggal.length; i--; ) if (this.ke(this.tinggal[i].q) > 220) { this.tinggal[i].h.lepas(); this.tinggal.splice(i, 1); }
+    if (k.s?.titip) return this.sangu(); // the thanks could not show yet, or a reload took them away
     if (this.kartu && k.diam > 0.7 && k.g.di() && !k.adegan) { const q = this.kartu; this.kartu = null; return k.buka('pesan', q); }
     if (this.kini) { ACARA[this.kini.jenis].detak(this, this.kini, dt); this.arah.detak(dt); return; }
     if (Math.abs(P.v) > 1) this.tunggu -= dt; if (this.tunggu <= 0 && (this.coba -= dt) <= 0) { this.coba = 2; if (this.bolehMulai()) this.mulai(this.undi()); }

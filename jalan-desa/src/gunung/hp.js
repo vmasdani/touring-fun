@@ -3,11 +3,12 @@
 // It opens with the key I, a long press of Select, its button in the HUD, on the map screen and in the start menu. What the pages do is done by the others: jobs and the way to a service point by tugas.js, the tow by karier.js, the account by simpanan.js.
 import { SITES, siteAt } from './terrain.js';
 import { rute } from './arah.js';
-import { ikon, tambahIkon, rupiah, spek, NAMA } from './karier.js';
+import { ikon, tambahIkon, rupiah, spek, NAMA, kondisi, KONDISI } from './karier.js';
 import { jenis, siluet } from './siluet.js';
 import { tulis, atribut, saat } from './bahasa.js';
 import { tanda } from './tombol.js';
 const $ = (id) => document.getElementById(id), buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c) e.className = c; e.append(...isi); return e; }, kata = (tag, c, x) => { const e = buat(tag, c); tulis(e, x); return e; }, hyp = Math.hypot;
+const SARAN = { isi: ['Isi sekarang di tempat terdekat, sebelum mogok', 'Segera cari ESPEBEU atau bensin eceran terdekat', 'Isi di ESPEBEU berikutnya'], cas: ['Cas sekarang di tempat terdekat, sebelum mogok', 'Segera cari tempat cas atau tukar baterai terdekat', 'Cas di ESPEBEU berikutnya'], tenaga: ['Minggir, minum air, istirahat sejenak', 'Segera cari warung atau tempat istirahat terdekat', 'Mampir makan atau istirahat di warung berikutnya'] }; // what to do about a gauge in condition 0, 1 or 2 (kondisi() of karier.js); above that nothing
 const YAKIN = 4000, CATATAN = 6, KUNING = 0.25, MERAH = 0.1; // ms: how long the red question waits for the second press; bookings in the wallet; the limits of karier.js
 
 tambahIkon({
@@ -62,7 +63,9 @@ export class Hp {
     G.replaceChildren(...(E.length ? E : [this.kosong('kerjaan')])); return G.querySelector('.hR:not(.kini):not(.mati)');
   }
   dompetH(d, G) { const k = this.k, s = buat('div', 'hS', ikon('dompet'), buat('b', '', rupiah(k.uang))); if (k.uang < 0) s.dataset.l = 3; G.replaceChildren(s, ...k.s.buku.slice(0, CATATAN).map(([w, n, sebab]) => { const t0 = new Date(w), e = this.baris(SEBAB[sebab] || 'dompet', '', [buat('span', '', [t0.getHours(), t0.getMinutes()].map((q) => String(q).padStart(2, '0')).join(':'))], buat('span', 'kH ' + (n < 0 ? 'utang' : 'bebas'), (n < 0 ? '' : '+') + rupiah(n)), 'diam'); return e; })); }
-  motorH(d, G) { const k = this.k, m = k.s.motor, b = k.spek(m), km = (k.isi * b.km).toFixed(k.isi * b.km < 10 ? 1 : 0); G.replaceChildren(buat('div', 'hG', siluet(jenis(m)), buat('b', '', this.g.BIKES[m].name)), buat('div', 'hU', k.alat('isi'), buat('b', '', k.jauh(km * 1000, true))), buat('div', 'hU', k.alat('tenaga'), buat('b', '', Math.round(k.tenaga * 100) + '%'))); }
+  motorH(d, G) { const k = this.k, m = k.s.motor, b = k.spek(m), km = (k.isi * b.km).toFixed(k.isi * b.km < 10 ? 1 : 0); // what the gauges of the HUD mean, in words: the condition of each in its colour, what to do about a low one, and the streak chip
+    const ukur = (u, v, sisa) => { const q = kondisi(v), a = k.alat(u), w = buat('p', 'hW', kata('em', '', KONDISI[u][q]), ...(sisa ? [buat('i', '', '~' + sisa)] : [])); a.dataset.k = w.dataset.k = q; /* sisa: how far the tank or the battery still goes, an estimate from the bike's range */ const s = SARAN[u === 'isi' ? (k.listrik ? 'cas' : 'isi') : u][q]; if (s) w.append(kata('span', '', s)); return [buat('div', 'hU', a, buat('b', '', Math.round(v * 100) + '%')), w]; }, n = k.s.runtun > 0 ? Math.floor(k.s.runtun) : 0;
+    G.replaceChildren(buat('div', 'hG', siluet(jenis(m)), buat('b', '', this.g.BIKES[m].name)), ...ukur('isi', k.isi, k.jauh(km * 1000, true)), ...ukur('tenaga', k.tenaga), buat('div', 'hU', buat('span', 'kU', ikon('api'), buat('b', '', 'x' + n)), kata('b', '', 'Beruntun')), buat('p', 'hW', kata('em', '', ['{0} tugas beruntun', n]), kata('span', '', 'Putus kalau jatuh, telat, atau batal. Bayaran tidak berubah'))); }
   cariH(d, G) { // the nearest place of every kind; a press draws the way to it, a second one takes it away
     const { k, t } = this, L = t.terdekatS(LAYAN.map(([j]) => j)), E = L.map((q) => { const ini = t.diCari(q), ik = q.jenis === 'spbu' && k.listrik ? 't_colok' : LAYAN.find(([j]) => j === q.jenis)[1], e = this.baris(ik, NAMA[q.jenis], q.lain ? [this.fakta('lorong', kata('b', '', q.lain))] : [], buat('span', 'kH', k.jauh(q.m)), ini ? 'kini' : ''); e.dataset.l = q.jenis; e.setAttribute('aria-pressed', ini); return this.tekan(e, () => { t.cariKe(ini ? null : q); k.g.bunyi(); if (ini) return this.ke('cari'); this.tutup(); }); });
     G.replaceChildren(...(E.length ? E : [this.kosong('cari')]));

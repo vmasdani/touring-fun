@@ -13,9 +13,11 @@ import { ikon, tambahIkon, NAMA, rupiah, capTanda, NYATA, TANDA } from './karier
 import { jarakNyata } from './pindah.js';
 import { jenis } from './siluet.js';
 import { tulis, atribut, saat } from './bahasa.js';
+import { Ucap } from './ucap.js';
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c) e.className = c; e.append(...isi); return e; }, kata = (tag, c, x) => { const e = buat(tag, c); tulis(e, x); return e; }, bulat = (n, k = 1000) => Math.round(n / k) * k;
 const KOTA = 2200, LINGKAR = 150, LAMPAU = 0.5, RUGI = 0.6, SELESAI = 4 * 6e4, TOLAK = 2 * 6e4; // KOTA: north of it the main map is Jakarta; LINGKAR: radius of the search circle; LAMPAU: share of the pay when late; RUGI: the whole pay needs this share of the way to be ridden (a jump on the map does not count); SELESAI, TOLAK: ms until a slot has a new offer
 // The parcel to another city (antarkota). TARIF: rupiah for a real kilometre between the two areas (pindah.js). LAYAK: a destination is offered only when it pays this much for each metre of the game's roads on the way, because the areas are all about the same size in the game while the real distances differ by a factor of eight; below it an ordinary job would earn more in the same time. LONCAT: what is left of the pay when a part of the way was jumped. LANGKAHI: how many links away the destination lies
+const TOKO_T = 5.8; // metres above the forecourt: the mark of a shop that a job asks for
 const TARIF = 1500, LAYAK = 75, LONCAT = 0.25, LANGKAHI = [2, 4], MULUT = 160; // MULUT: this close to the end of a tunnel or ferry a new area was entered by riding
 TANDA.antarkota = { kata: 'Kiriman antarkota', isi: 'M1.500 3h13v4h-13zM2.500 8.500h11v10h-11zM6 10.500v2h4v-2zM16 9l6.500 5-6.500 5z', garis: 'M4 21.500h14' }; tambahIkon({ t_antarkota: `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="${TANDA.antarkota.isi}"/><path d="${TANDA.antarkota.garis}"/>` }); // its mark on the maps and in the panels: a parcel on its way
 
@@ -28,6 +30,25 @@ tambahIkon({
 });
 const BARANG = { dompet: ['dompet2', 'Dompet'], tas: ['tas', 'Tas'], topi: ['topi', 'Topi'], helm: ['helm', 'Helm'], kunci: ['kunci', 'Kunci'], ponsel: ['ponsel', 'Ponsel'] };
 const BELANJA = [['Obat', 18e3], ['Popok bayi', 45e3], ['Beras 5 kg', 75e3], ['Payung', 35e3], ['Susu', 22e3], ['Minyak goreng', 20e3], ['Bohlam', 25e3], ['Galon air', 21e3]], BOTOL = 13e3; // what an errand fetches, and the bottle of petrol
+// Who speaks on a card (ucap.js): the giver of a job, and who thanks at its end
+const PEMBERI = { paket: 'Pengirim paket', antarkota: 'Pengirim paket', makanan: 'Penjual makanan', ojek: 'Calon penumpang', beli: 'Yang menitip', tolong: 'Rider yang mogok', hilang: 'Yang kehilangan', foto: 'Pemesan foto' };
+const PENERIMA = { paket: 'Penerima paket', antarkota: 'Penerima paket', makanan: 'Pemesan makanan', ojek: 'Penumpang', beli: 'Yang menitip', tolong: 'Rider yang mogok', hilang: 'Yang kehilangan', foto: 'Pemesan foto' };
+// How the rider knows whose the lost thing is. {0}: where to bring it. The number is always masked like this: real digits could be somebody's
+const TANDA_MILIK = {
+  kunci: 'Di gantungan kunci tertulis: "Tolong kembalikan ke {0}. HP 0812-xxxx-xxxx."', dompet: 'Di dalam dompet ada kartu nama pemiliknya: {0}, HP 0812-xxxx-xxxx.', tas: 'Di label tas tertulis nama pemiliknya dan alamat: {0}, HP 0812-xxxx-xxxx.',
+  topi: 'Di balik topi tertulis: "Kalau ketemu, kembalikan ke {0}. HP 0812-xxxx-xxxx."', helm: 'Di bagian dalam helm tertulis nama pemiliknya: {0}, HP 0812-xxxx-xxxx.', ponsel: 'Di layarnya tertulis: "Ponsel ini hilang. Tolong antar ke {0} atau hubungi 0812-xxxx-xxxx."',
+};
+// What is said at the end of a job, by kind and by how it went (terimaKasih). {0} and {1}: see there
+const KASIH = {
+  paket: ['Paketnya sudah sampai dengan aman. Terima kasih banyak, Kak!', 'Ini paket yang saya tunggu-tunggu. Terima kasih, ya!', 'Terima kasih sudah diantar sampai sini. Hati-hati di jalan, Kak.'],
+  kilat: ['Tepat waktu! Terima kasih banyak, Kak.', 'Paketnya datang pas dibutuhkan. Terima kasih, ya!'], paketTelat: ['Agak telat, tapi paketnya utuh. Terima kasih sudah mengantar.', 'Saya sempat khawatir paketnya tidak sampai. Terima kasih, ya, Kak.'],
+  jauh: ['Jauh-jauh dari {0}, paketnya sampai dengan utuh. Terima kasih banyak, Kak!', 'Kiriman dari {0} akhirnya datang. Terima kasih, istirahat dulu, Kak.', 'Dari {0} sampai ke sini, hebat! Terima kasih banyak, ya.'], lompat: ['Kiriman dari {0} sudah saya terima. Terima kasih, Kak.'],
+  makanan: ['Masih hangat! Terima kasih banyak, Kak.', 'Pas sekali, lagi lapar. Terima kasih, ya!', 'Cepat sampainya! Terima kasih, Kak. Hati-hati di jalan.'], makananTelat: ['Makanannya sudah dingin, tapi terima kasih sudah diantar.', 'Lama juga, ya. Tidak apa-apa, terima kasih, Kak.'],
+  ojek: ['Bawa motornya halus sekali. Ini ada tip. Terima kasih, Kak!', 'Nyaman sekali, saya hampir ketiduran. Tipnya diterima, ya!'], ojekBiasa: ['Sudah sampai. Terima kasih, Kak, ini ada sedikit tip.', 'Lumayan nyaman. Terima kasih, ya, ini sedikit tipnya.'], ojekKasar: ['Sampai juga. Lain kali pelan-pelan, ya, Kak. Terima kasih.', 'Aduh, dari tadi saya pegangan terus. Terima kasih sudah diantar.'],
+  beli: ['Betul, ini titipan saya: {0}. Terima kasih banyak, Kak!', 'Terima kasih sudah dibelikan {0}. Saya sangat terbantu!'], obat: ['Obatnya sudah ditunggu di rumah. Terima kasih banyak, Kak!', 'Syukurlah obatnya dapat. Terima kasih banyak sudah membantu, Kak.'],
+  tolong: ['Akhirnya bisa jalan lagi! Terima kasih banyak, Kak.', 'Untung ada yang menolong. Lain kali saya isi bensin dulu. Terima kasih, Kak!'], hilang: ['Ini dia {0} saya! Terima kasih banyak sudah dicarikan, Kak.', 'Syukurlah, {0} saya ketemu. Terima kasih sudah jujur, Kak.'],
+  foto: ['Foto {0} sudah saya terima. Bagus sekali, terima kasih, Kak!', 'Persis yang saya bayangkan! Terima kasih fotonya, Kak.'], fotoJam: ['Foto {0} waktu {1} ini cantik sekali. Terima kasih, Kak!', 'Cahayanya pas sekali. Terima kasih sudah menunggu jamnya, Kak!'],
+};
 const JAM = { pagi: [5.2, 8], senja: [16.8, 18.7], malam: [19, 28.5] }, TETAP = { malam: 21, senja: 17.8 }; // hours of a photograph; the hour that a fixed sky of the menu stands for (any other: late morning)
 
 // ---------- souvenirs ---------- one speciality for each area's shop, by its ordinary name, really from there: [name, what a box costs]
@@ -68,7 +89,7 @@ const pegang = () => ({ lepas() {}, pindah() {} }); export const KOSONG = { muat
 export class Tugas {
   // g: what main.js lends: karier, P (rider), places (PLACES), dunia (see KOSONG), kaki() on foot, motor() the bike in use, bisaOjek() it has a passenger seat, jam() the hour or null with a fixed sky, langit() that sky, peta() opens the map screen
   constructor(g) {
-    this.g = g; this.k = g.karier; this.P = g.P; this.arah = new Arah(g.P); this.tolong = new Arah(g.P); this.cari = new Arah(g.P); this.cariT = null; /* the service point that the phone leads to */ this.tt = 0; this.tS = 0; this.spot = new Map(); this.cT = new Map(); this.cJ = new Map(); this.hidup = new Map(); this.badan = ''; this.ada = false; this.kilas = null; this.ajak = null; this.tanda = []; this.tx = 0; this.tampil = ''; this.v0 = this.ah = 0; this.hariUji = null; this.sj = Infinity; this.lagi = true; /* the way has to be worked out */ this.jatah = null; this.k.tugas = this;
+    this.g = g; this.k = g.karier; this.P = g.P; this.arah = new Arah(g.P); this.tolong = new Arah(g.P); this.cari = new Arah(g.P); this.cariT = null; /* the service point that the phone leads to */ this.tt = 0; this.tS = 0; this.spot = new Map(); this.cT = new Map(); this.cJ = new Map(); this.hidup = new Map(); this.badan = ''; this.ada = false; this.kilas = null; this.ajak = null; this.tanda = []; this.tx = 0; this.tampil = ''; this.v0 = this.ah = 0; this.hariUji = null; this.sj = Infinity; this.lagi = true; /* the way has to be worked out */ this.jatah = null; this.k.tugas = this; this.k.ucap ||= new Ucap(this.k);
   }
   hari() { return this.hariUji ?? Math.floor((kini() + 7 * 36e5) / 864e5); } // days since 1970 in WIB
   get s() { // the stored part, made or mended when it is missing
@@ -120,13 +141,13 @@ export class Tugas {
   penuh(o) { return !!((this.s.oleh || this.kejadian?.penumpang != null) && (KERJA[o.jenis].muatan || o.jenis === 'ojek')); } // the goods take the passenger seat
   ambil(o, jauh) { /* jauh: from the phone, so the person has to be reached first */ if (this.aktif || this.penuh(o) || (o.harga || 0) > this.k.uang) return false; const s = this.s; s.aktif = JSON.parse(JSON.stringify(o)); if (jauh && !(hyp(o.dari.x - this.P.x, o.dari.z - this.P.z) < o.dari.r)) s.aktif.tahap = -1; this.cariKe(null); this.sj = this.k.sejak; this.kilas = null; if (this.g.dunia.ojek && o.jenis === 'ojek' && !this.g.bisaOjek()) { s.aktif = null; return false; } this.kosongkan(o, SELESAI); this.segar(); this.simpan(); this.kabar(s.aktif); return true; }
   tolak(o) { this.kosongkan(o, TOLAK); this.segar(); this.simpan(); }
-  batal() { if (!this.aktif) return; this.tutupJob(false); } // given up: costs nothing but the pay
-  tutupJob(ok, n = 0) { const s = this.s, a = s.aktif; s.aktif = null; s.tunda[a.w + a.slot] = Date.now() + SELESAI; if (ok) s.jumlah[a.jenis] = (s.jumlah[a.jenis] || 0) + 1; this.k.meriah?.runtun(ok && !(a.batas && a.sisa <= 0)); this.kilas = { ok, n, t: performance.now() + 2600 }; this.segar(); this.simpan(); }
+  batal() { if (!this.aktif) return; if (this.aktif.usai) return this.selesai(); /* done already, only the thanks were still to come */ this.tutupJob(false); } // given up: costs nothing but the pay
+  tutupJob(ok, n = 0) { this.k.ucap.hapus('tugas'); const s = this.s, a = s.aktif; s.aktif = null; s.tunda[a.w + a.slot] = Date.now() + SELESAI; if (ok) s.jumlah[a.jenis] = (s.jumlah[a.jenis] || 0) + 1; this.k.meriah?.runtun(ok && !(a.batas && a.sisa <= 0)); this.kilas = { ok, n, t: performance.now() + 2600 }; this.segar(); this.simpan(); }
   upah(a) { let n = a.upah * (1 + (KERJA[a.jenis].bonus?.(a) || 0)); if (a.batas && a.sisa <= 0) n *= LAMPAU; return bulat(n * Math.min(clamp(a.m / (RUGI * a.jarak), 0, 1), this.sambung(a) ? 1 : LONCAT), 500); } // what it pays now: less for a way that was not ridden, half when late
   sambung(a, id) { return !a.km || !!a.lalu?.includes(id ?? this.idW(this.wil(a.ke.x, a.ke.z))); } // a parcel to another city: has area id (without one: that of the receiver) been reached by riding all the way?
   lintasan(a) { // four times a second, also on a circuit: into which area the rider came, and whether by a tunnel or a ferry. Only what hangs together from the giver on counts; whoever jumped can go back to the last of these areas and ride on from there, and neither a reload nor a jump backwards spoils anything
     const { P, k } = this, id = k.rumah(P.x, P.z), dulu = this.idK, baru = id !== dulu; this.idK = id; if (!baru || !a?.km || a.tahap < 0) return; a.lalu = Array.isArray(a.lalu) ? a.lalu : [this.idW(a.w)]; if (a.lalu.includes(id)) return;
-    if (dulu && k.sejak > 60 /* metres ridden since a jump: a side road is longer */ && a.lalu.includes(dulu) && SPURS.some((L) => L.id === id && L.to === dulu && hyp(L.ax - P.x, L.az - P.z) < MULUT)) { a.lalu.push(id); this.simpan(); } else if (!k.adegan) { $('tgK')?.classList.remove('on'); k.antre.push([KERJA[a.jenis].kata, ['Lanjutkan dari {0}, atau upahnya tinggal seperempat', this.namaWil(a.lalu.at(-1))], 4.5]); }
+    if (dulu && k.sejak > 60 /* metres ridden since a jump: a side road is longer */ && a.lalu.includes(dulu) && SPURS.some((L) => L.id === id && L.to === dulu && hyp(L.ax - P.x, L.az - P.z) < MULUT)) { a.lalu.push(id); this.simpan(); } else if (!k.adegan) { k.ucap.hapus(); k.antre.push([KERJA[a.jenis].kata, ['Lanjutkan dari {0}, atau upahnya tinggal seperempat', this.namaWil(a.lalu.at(-1))], 4.5]); }
   }
   jarakO(o) { return o.km ? (o.km * 1000) / NYATA : o.jarak; } // the way of an offer for karier.jauh(): between areas the real kilometres
   sisaA(a) { // the way still to go, for karier.jauh(). To another city the real kilometres shrink with the metres of the game; in the receiver's area it is the road there, as with every job
@@ -136,8 +157,30 @@ export class Tugas {
     const B = 1 + (KERJA[a.jenis].bonus?.(a) || 0), telat = a.batas && a.sisa <= 0 ? LAMPAU : 1, n = [bulat(a.upah, 500), bulat(a.upah * B, 500), bulat(a.upah * B * telat, 500), this.upah(a)]; return [['t_' + a.jenis, n[0]], ['bintang', n[1] - n[0]], ['jam', n[2] - n[1]], ['jauh', n[3] - n[2]], ['t_toko', a.dibeli ? a.harga : 0]].filter(([, u], i) => !i || u);
   }
   selesai() { const a = this.aktif, n = this.upah(a), ganti = a.dibeli ? a.harga : 0; this.k.meriah?.kerja(this.rinci(a), n + ganti); if (n + ganti) this.k.terima(n + ganti, 'tugas'); this.tutupJob(true, n); }
-  gagal(sebab) { this.tutupJob(false); this.k.antre.push(['Tugas gagal', sebab, 2.6]); }
-  maju() { const a = this.aktif; if (++a.tahap === 0) { a.m = 0; a.loncat = false; } /* what counts begins at the person */ if (a.tahap >= KERJA[a.jenis].langkah.length) return this.selesai(); this.k.g.bunyi(); this.segar(); this.simpan(); }
+  gagal(sebab) { if (this.aktif?.usai) return; this.tutupJob(false); this.k.antre.push(['Tugas gagal', sebab, 2.6]); }
+  maju(diam) { const a = this.aktif; delete a.ketemu; if (++a.tahap === 0) { a.m = 0; a.loncat = false; this.v0 = this.P.v; } /* what counts begins at the person */ if (a.tahap >= KERJA[a.jenis].langkah.length) return this.selesai(); if (!diam) this.k.g.bunyi(); this.segar(); this.simpan(); this.k.ucap.catatan('t_' + a.jenis, KERJA[a.jenis].kata, this.petunjuk(a)); }
+  // a step is done, seen by periksa(). Three of them speak first (ucap.js): reaching the giver of a job taken from the phone, a lost thing found, and the end. Where the card cannot open yet, periksa() comes back here. Kept with the job: ketemu (found) and usai (done, not paid yet), so that a reload shows the card again and the pay is booked once, by its button, together with the end of the job
+  tiba() {
+    const a = this.aktif, U = this.k.ucap, lanjut = () => { if (this.aktif === a) this.maju(true); }, tandai = (n) => { if (a[n]) return; a[n] = true; this.ajak = null; this.simpan(); };
+    if (a.tahap < 0) { const [teks, lagi] = this.cerita(a); return U.buka({ ikon: 't_' + a.jenis, siapa: PEMBERI[a.jenis], teks, lagi, tombol: 'Siap', run: lanjut }); }
+    if (this.langkah(a) === LANGKAH.cari) { const [ik, nama] = BARANG[a.barang.jenis]; tandai('ketemu'); return U.buka({ ikon: ik, siapa: ['{0} ketemu', nama], teks: [TANDA_MILIK[a.barang.jenis], this.alamat(a.dari, a.w)], lagi: 'Pemiliknya pasti sedang mencari.', tombol: 'Antar', run: lanjut }); }
+    if (a.tahap + 1 < KERJA[a.jenis].langkah.length) return this.maju();
+    tandai('usai'); const [teks, lagi] = this.terimaKasih(a); return U.buka({ ikon: a.jenis === 'hilang' ? BARANG[a.barang.jenis][0] : 't_' + a.jenis, siapa: PENERIMA[a.jenis], teks, lagi, upah: this.upah(a) + (a.dibeli ? a.harga : 0), tombol: 'Sama-sama', run: () => { if (this.aktif === a) this.selesai(); } });
+  }
+  alamat(q, w) { const n = q.nama || this.dekat(q, w), d = this.namaWil(w); return n.includes(d) ? n : ['{0}, {1}', n, d]; } // a place with its area
+  terimaKasih(a) { // [what is said at the end, why it pays less or null]. Which of the variants: from the job's own data, the same after a reload
+    const telat = a.batas && a.sisa <= 0, lompat = !this.sambung(a), jauh = a.ke && this.wil(a.ke.x, a.ke.z) !== a.w, j = a.jenis, n = a.nyaman ?? 1, L = KASIH[j === 'paket' ? (telat ? 'paketTelat' : a.batas ? 'kilat' : jauh ? 'jauh' : 'paket') : j === 'antarkota' ? (lompat ? 'lompat' : 'jauh') : j === 'makanan' ? (telat ? 'makananTelat' : j) : j === 'ojek' ? (n >= 0.75 ? j : n >= 0.4 ? 'ojekBiasa' : 'ojekKasar') : j === 'beli' && a.belanja === 'Obat' ? 'obat' : j === 'foto' && a.jam ? 'fotoJam' : j];
+    const isi = j === 'foto' ? [a.ke.nama, a.jam] : j === 'hilang' ? [BARANG[a.barang.jenis][1].toLowerCase()] : j === 'beli' ? [a.belanja.toLowerCase()] : [this.namaWil(a.w)];
+    return [[L[(a.siapa + Math.round(a.upah / 1000)) % L.length] || L[0], ...isi], lompat ? 'Ada jalan yang dilompati, jadi upahnya tinggal seperempat.' : telat ? 'Karena telat, upahnya tinggal separuh.' : a.m < RUGI * a.jarak ? 'Upah dihitung dari jarak yang ditempuh' : a.dibeli ? ['Uang {0} yang ditalangi sudah termasuk.', () => rupiah(a.harga)] : null];
+  }
+  petunjuk(a) { // what to do now, for the note when a step begins
+    const L = this.langkah(a), j = a.jenis, ke = a.ke?.nama, lain = a.ke && this.wil(a.ke.x, a.ke.z) !== a.w;
+    if (L === LANGKAH.toko) return j === 'tolong' ? ['Beli bensin eceran di {0}.', a.toko.nama] : ['Beli {0} di {1}.', a.belanja.toLowerCase(), a.toko.nama];
+    if (L === LANGKAH.cari) return ['Cari {0} di sekitar {1}.', BARANG[a.barang.jenis][1].toLowerCase(), this.dekat(a.lingkar, a.w)];
+    if (L === LANGKAH.foto) return a.jam ? ['Potret {0} waktu {1} ({2}).', ke, a.jam, this.rentang(a.jam)] : ['Potret {0} dengan mode foto.', ke];
+    if (L === LANGKAH.kembali) return j === 'tolong' ? ['Antar bensinnya ke motor yang mogok di dekat {0}.', this.dekat(a.dari, a.w)] : [j === 'hilang' ? 'Kembalikan {0} ke pemiliknya di {1}.' : 'Antar {0} ke yang menitip di {1}.', j === 'hilang' ? BARANG[a.barang.jenis][1].toLowerCase() : a.belanja.toLowerCase(), a.dari.nama || this.dekat(a.dari, a.w)];
+    return [j === 'ojek' ? 'Antar penumpang ke {0}.' : j === 'makanan' ? 'Antar makanan ke {0} selagi hangat.' : 'Antar paket ke {0}.', lain ? this.alamat(a.ke, this.wil(a.ke.x, a.ke.z)) : ke];
+  }
 
   // ---------- the ride ----------
   jalan(dt) { // every step, on the bike and on foot; the work is done four times a second
@@ -145,11 +188,12 @@ export class Tugas {
     if (a?.jenis === 'ojek' && !kaki) { this.ah += ((P.v - this.v0) / dt - this.ah) * Math.min(1, dt * 6); const x = Math.min(6, Math.abs(this.ah) - (this.ah < 0 ? 4.2 : 3.2)); if (x > 0) a.nyaman = Math.max(0, a.nyaman - x * 0.045 * dt); if (!P.onRoad && P.v > 4) a.nyaman = Math.max(0, a.nyaman - 0.03 * dt); } this.v0 = P.v; // it only measures
     if (!kaki) this.mm = (this.mm || 0) + Math.abs(P.v) * dt; if ((this.tt += dt) >= 0.25) { this.detak(this.tt); this.tt = 0; }
   }
-  detak(dt) { this.jatah = 1; try { this.periksa(dt); } finally { this.jatah = null; } }
+  detak(dt) { this.k.ucap.detak(); this.jatah = 1; try { this.periksa(dt); } finally { this.jatah = null; } }
   periksa(dt) {
     const { P, k } = this, s = this.s, m = this.mm || 0; this.mm = 0; if (!s) return; const w = this.wil(P.x, P.z), a = s.aktif; this.w = w; this.lintasan(a); this.cariJ(dt); if (!w) { this.ajak = null; this.arah.tuju(null); this.tolong.tuju(null); this.lagi = true; return; } // on a circuit everything waits
+    if (a && (a.usai || (a.ketemu && this.langkah(a) === LANGKAH.cari))) { this.sj = k.sejak; this.ajak = null; this.sinkron(); return void this.tiba(); } // a card that could not open yet, or that a reload took away
     if (this.lagi) { this.lagi = false; this.arahkan(); } if (s.oleh) s.oleh.m += m; if (a && a.tahap >= 0) { a.m += m; if (k.sejak < this.sj && this.sj !== Infinity && !a.loncat) { a.loncat = true; if (!k.adegan && !a.km) k.antre.push(['Lompat di peta', 'Upah dihitung dari jarak yang ditempuh', 3.5]); } if (a.batas) a.sisa -= dt; } this.sj = k.sejak; if (m || (a?.batas && a.tahap >= 0)) k.kotor = true;
-    if (a) { const L = this.langkah(a), q = L.ke(a), d = hyp(q.x - P.x, q.z - P.z); this.d = d; if (a.jenis === 'ojek' && a.tahap >= 0 && P.down > 0) return this.gagal('Jatuh. Penumpang turun'); if (a.jenis === 'ojek' && !this.g.bisaOjek()) return this.gagal('Motor ini tanpa jok penumpang'); if (L.cek(this, a, d, Math.abs(P.v)) && P.down <= 0) return this.maju(); if (L.lingkar && d < LINGKAR !== this.dalamL) this.arahkan(); }
+    if (a) { const L = this.langkah(a), q = L.ke(a), d = hyp(q.x - P.x, q.z - P.z); this.d = d; if (a.jenis === 'ojek' && a.tahap >= 0 && P.down > 0) return this.gagal('Jatuh. Penumpang turun'); if (a.jenis === 'ojek' && !this.g.bisaOjek()) return this.gagal('Motor ini tanpa jok penumpang'); if (L.cek(this, a, d, Math.abs(P.v)) && P.down <= 0) return void this.tiba(); if (L.lingkar && d < LINGKAR !== this.dalamL) this.arahkan(); }
     this.ajak = null; if (!a && Math.abs(P.v) < 2.6 && P.down <= 0) for (const o of this.tawaran(w)) if (o && hyp(o.dari.x - P.x, o.dari.z - P.z) < o.dari.r) { this.ajak = { tombol: 'pakai', text: ['{0}, {1}', KERJA[o.jenis].kata, rupiah(o.upah)], run: () => k.buka('tugas', { tawar: o }) }; break; }
     this.arah.detak(dt); this.bantu(); this.tolong.detak(dt); if ((this.tS -= dt) <= 0) { this.tS = 1; this.tandai(); this.sinkron(); }
   }
@@ -178,12 +222,12 @@ export class Tugas {
   }
   sinkron() { // people, marks above their heads, the lost thing and the load: only what is near, and only what changed
     const { P } = this, D = this.g.dunia, a = this.aktif, ingin = new Map(), orang = (n, q, siapa, tanda) => { if (hyp(q.x - P.x, q.z - P.z) < (this.hidup.has(n) ? 450 : 350)) ingin.set(n, () => { const y = groundAt(q.x, q.z); return [D.orang(q.x, q.z, q.yaw ?? 0, siapa), D.penanda(tanda, q.x, y + 2.35, q.z)]; }); };
-    if (a && a.tahap < 0) orang('dari' + a.dari.x + a.jenis, a.dari, a.siapa, a.jenis); /* as the offer stood there */ else if (a) { const L = this.langkah(a), q = L.ke(a); if (L === LANGKAH.antar || L === LANGKAH.kembali) orang('ke' + q.x + L.tanda, q, L === LANGKAH.kembali ? a.siapa : (a.siapa + 5) % 12, L.tanda); else if (L === LANGKAH.foto && hyp(q.x - P.x, q.z - P.z) < 350) ingin.set('foto' + q.x, () => [D.penanda('foto', q.x, groundAt(q.x, q.z) + 2.6, q.z)]); else if (L === LANGKAH.cari && hyp(q.x - P.x, q.z - P.z) < 400) ingin.set('barang' + q.x, () => [D.barang(a.barang.jenis, a.barang.x, a.barang.z)]); if (a.jenis === 'tolong' && L === LANGKAH.toko) orang('ke' + a.dari.x + 'seru', a.dari, a.siapa, 'seru'); }
+    if (a && a.tahap < 0) orang('dari' + a.dari.x + a.jenis, a.dari, a.siapa, a.jenis); /* as the offer stood there */ else if (a) { const L = this.langkah(a), q = L.ke(a); if (L === LANGKAH.antar || L === LANGKAH.kembali) orang('ke' + q.x + L.tanda, q, L === LANGKAH.kembali ? a.siapa : (a.siapa + 5) % 12, L.tanda); else if (L === LANGKAH.foto && hyp(q.x - P.x, q.z - P.z) < 350) ingin.set('foto' + q.x, () => [D.penanda('foto', q.x, groundAt(q.x, q.z) + 2.6, q.z)]); else if (L === LANGKAH.cari && hyp(q.x - P.x, q.z - P.z) < 400) ingin.set('barang' + q.x, () => [D.barang(a.barang.jenis, a.barang.x, a.barang.z)]); if (a.jenis === 'tolong' && L === LANGKAH.toko) orang('ke' + a.dari.x + 'seru', a.dari, a.siapa, 'seru'); if (L === LANGKAH.toko && hyp(q.x - P.x, q.z - P.z) < (this.hidup.has('toko' + q.x) ? 450 : 350)) ingin.set('toko' + q.x, () => [D.penanda(L.tanda, q.x, groundAt(q.x, q.z) + TOKO_T, q.z)]); /* a shop has no person to carry the mark: it floats over the forecourt, above the sign */ }
     else if (this.k.on && this.w && this.s) for (const o of this.tawaran(this.w)) if (o) orang('dari' + o.dari.x + o.jenis, o.dari, o.siapa, o.jenis);
     for (const [n, H] of this.hidup) if (!ingin.has(n)) { for (const h of H) h?.lepas?.(); this.hidup.delete(n); } for (const [n, f] of ingin) if (!this.hidup.has(n)) this.hidup.set(n, f());
     const jalan = a?.tahap >= 0, beban = !this.k.on ? null : jalan && KERJA[a.jenis].muatan ? KERJA[a.jenis].muatan : this.s?.oleh ? 'oleh' : null, pen = jalan && a.jenis === 'ojek' ? a.siapa : this.k.on ? this.kejadian?.penumpang ?? null : null, b = beban + '|' + pen + '|' + this.g.motor(); if (b !== this.badan) { this.badan = b; D.muatan(beban); if (D.ojek(pen) === false && pen !== null) { if (a?.jenis === 'ojek') this.gagal('Motor ini tanpa jok penumpang'); else this.kejadian.habis('gagal'); } }
   }
-  bersih() { this.ada = false; this.ajak = null; for (const H of this.hidup.values()) for (const h of H) h?.lepas?.(); this.hidup.clear(); this.tanda = []; this.arah.tuju(null); this.tolong.tuju(null); this.cariKe(null, true); if (this.badan) { this.g.dunia.muatan(null); this.g.dunia.ojek(null); } this.badan = ''; this.w = this.idK = null; this.lagi = true; this.tampil = ''; } // casual mode: as if none of this were there
+  bersih() { this.k.ucap.hapus(); this.ada = false; this.ajak = null; for (const H of this.hidup.values()) for (const h of H) h?.lepas?.(); this.hidup.clear(); this.tanda = []; this.arah.tuju(null); this.tolong.tuju(null); this.cariKe(null, true); if (this.badan) { this.g.dunia.muatan(null); this.g.dunia.ojek(null); } this.badan = ''; this.w = this.idK = null; this.lagi = true; this.tampil = ''; } // casual mode: as if none of this were there
 
   // ---------- the maps ---------- k pixels per metre, a its turn, cx and cy the rider on it, S its size, R its radius, r half a mark
   lingkaran(g, x, y, k) { g.beginPath(); g.arc(x, y, LINGKAR * k, 0, 7); g.fillStyle = 'rgba(47,141,255,.25)'; g.fill(); g.lineWidth = 3; g.strokeStyle = BIRU; g.stroke(); }
@@ -198,7 +242,7 @@ export class Tugas {
 
   // ---------- a photograph ---------- called by photo mode when a picture was saved; returns a line of text for its title, or nothing
   jepret() {
-    const a = this.aktif; if (!a || this.langkah(a) !== LANGKAH.foto) return null; const d = hyp(a.ke.x - this.P.x, a.ke.z - this.P.z); if (d > 80) return ['{0}: {1} lagi', a.ke.nama, this.k.jauh(d)]; if (a.jam && !this.jamPas(a.jam)) return [{ pagi: 'Tunggu pagi ({0})', senja: 'Tunggu senja ({0})', malam: 'Tunggu malam ({0})' }[a.jam], this.rentang(a.jam)]; a.jadi = true; const n = this.upah(a); this.maju(); return ['Foto diterima: +{0}', rupiah(n)];
+    const a = this.aktif; if (!a || this.langkah(a) !== LANGKAH.foto) return null; const d = hyp(a.ke.x - this.P.x, a.ke.z - this.P.z); if (d > 80) return ['{0}: {1} lagi', a.ke.nama, this.k.jauh(d)]; if (a.jam && !this.jamPas(a.jam)) return [{ pagi: 'Tunggu pagi ({0})', senja: 'Tunggu senja ({0})', malam: 'Tunggu malam ({0})' }[a.jam], this.rentang(a.jam)]; a.jadi = a.usai = true; /* the thanks and the pay come when the ride is back (periksa) */ const n = this.upah(a); this.simpan(); return ['Foto diterima: +{0}', rupiah(n)];
   }
   jamKini() { return this.g.jam() ?? TETAP[this.g.langit()] ?? 11; } jamPas(j) { const [a, b] = JAM[j], h = this.jamKini(); return (h >= a && h < b) || h + 24 < b; } rentang(j) { return JAM[j].map((h) => String(Math.floor(h % 24)).padStart(2, '0') + '.' + String(Math.round((h % 1) * 60)).padStart(2, '0')).join('-'); }
 
@@ -222,7 +266,7 @@ export class Tugas {
     const a = this.aktif, L = this.langkah(a), k = this.k; if (L === LANGKAH.toko && d.layanan.includes('eceran') && hyp(d.x - a.toko.x, d.z - a.toko.z) < 5) { const e = k.ubin('titip', a.jenis === 'tolong' ? 'botol' : 't_beli', a.belanja, { bisa: k.uang >= a.harga, harga: a.harga }, () => { if (k.uang < a.harga || a.dibeli) return; k.ubah(-a.harga, 'titip'); a.dibeli = true; this.maju(); k.lukis(); }); e.classList.add('kini'); G.prepend(e); }
     if (d.jenis === 'mart') { const o = this.muatan, e = k.ubin('oleh', 'oleh', 'Oleh-oleh', { bisa: true, info: (o?.n || 0) + '/' + muat(this.g.motor()) }, () => k.buka('oleh', d)); e.lastElementChild.replaceWith(ikon('naik', 'kN')); G.append(e); }
   }
-  mundur(L, d) { if (L === 'hp') return this.k.hp.mundur(d); if (L === 'tugas' && d.hp) { this.k.buka('hp', { dari: d.dari, hal: 'kerjaan' }); return true; } if (L === 'oleh') { this.k.buka('titik', d); return true; } if (L === 'tugas' && d.dari === 'map') { this.g.peta(); return true; } if (L === 'tugas' && d.dari === 'menu') { this.k.g.menu(); return true; } return false; } // where the panel goes back to
+  mundur(L, d) { if (L === 'ucap') { this.k.ucap.tutup(d); return true; } if (L === 'hp') return this.k.hp.mundur(d); if (L === 'tugas' && d.hp) { this.k.buka('hp', { dari: d.dari, hal: 'kerjaan' }); return true; } if (L === 'oleh') { this.k.buka('titik', d); return true; } if (L === 'tugas' && d.dari === 'map') { this.g.peta(); return true; } if (L === 'tugas' && d.dari === 'menu') { this.k.g.menu(); return true; } return false; } // where the panel goes back to
   lukis(L, d, A, G, J) { if (L === 'oleh') return this.lukisOleh(d, A, G, J); this.lukisKartu(d, A, G, J); }
   waktuE(a) { const e = buat('span', 'kU', ikon('jam'), buat('b', '', this.menit(a.batas && a.sisa)), buat('i', 'kB', buat('u', ''))); this.k.setel(e, clamp(a.sisa / a.batas, 0, 1)); e.dataset.l = this.tingkat(a); return e; } menit(d) { d = Math.max(0, Math.ceil(d)); return Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0'); }
   // what the giver says: [the request, what to know about it or null], as tulis() takes them. The request stands in the list of the phone, both on the job card and in the note that shows for some seconds when a job is taken (kabar)
@@ -243,7 +287,7 @@ export class Tugas {
   dekat(q, w) { let b = null, d = 2500; for (const p of this.tempat(w)) { const m = hyp(p.x - q.x, p.z - q.z); if (p.nama && !p.toko && m < d) { d = m; b = p.nama; } } return b || this.namaWil(w); } // the place nearest to q (no shop: "around the dealer" says little), else the area
   ceritaE(o) { const [a, b] = this.cerita(o); return buat('p', 'kC', kata('b', '', a), ...(b ? [kata('span', '', b)] : [])); }
   kabar(o) { // the giver's words at the top of the ride for some seconds, when a job is taken. Later they are on the phone: Kerjaan, the running job
-    let e = $('tgK'); if (!e) { e = buat('div', ''); e.id = 'tgK'; $('hud').append(e); } const [a, b] = this.cerita(o); e.replaceChildren(ikon('t_' + o.jenis), buat('div', '', kata('b', '', KERJA[o.jenis].kata), kata('span', '', a), ...(b ? [kata('i', '', b)] : []))); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(this.kabarT); this.kabarT = setTimeout(() => e.classList.remove('on'), 8000);
+    const [a, b] = this.cerita(o); this.k.ucap.catatan('t_' + o.jenis, KERJA[o.jenis].kata, a, b, 8000);
   }
   tingkat(a) { const v = a.batas ? a.sisa / a.batas : a.nyaman ?? 1, [y, m] = a.batas ? [0.3, 0.12] : [0.4, 0.15]; return v < m ? 2 : v < y ? 1 : 0; }
   lukisKartu(d, A, G, J) {

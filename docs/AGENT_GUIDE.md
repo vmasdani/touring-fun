@@ -1595,6 +1595,16 @@ Found by the agents
 - A worktree has no `server/node_modules` and no `server/.dev.vars`. A junction to the main folder's `node_modules` serves the tests, `cek_akun.py` and a deploy (`mklink /J`; remove the link with `rmdir`, never its target).
 - Deploy the Worker before the game when `st` gets fields: the other order works, but the new numbers are dropped until then.
 
+### Found while adding the cards and notes of jobs and events, and the words for the gauges (2027-01-02)
+
+- Files: `ucap.js` (the card and the note; rules in notes chapter 10, "What a job says"), calls in `tugas.js` and `kejadian.js`. Another feature uses `karier.ucap.buka({...})` for a card and `karier.ucap.catatan(icon, title, text, second, ms, owner)` for a note.
+- `karier.buka()` replaces whatever panel is open, and two modules can ask in the same step. Check `k.g.di()` first and keep the state in the caller. `karier.simpan(true)` does nothing unless `kotor` is set.
+- A probe that reaches a receiver, a lost thing or the giver of a phone job must press `[data-l=ucap]` after 400 ms (presses before that are ignored, a finger may still be on the brake). `cek_tugas.js` has `akhirnya()` and `temu()` for it. New views: `cek_tugas.js` `pemberi`, `temu`, `kasih`, `catatan`, `tokoT`; `cek_kejadian.js` `catat`, `ucapTemu`, `ucapTas`, `ucapDompet`, `ucapTumpang`; `cek_hp.js` takes `&isi=0.4&tenaga=0.2&runtun=3` for a picture of the gauges in any condition.
+- The check "no line while following" of `cek_kejadian.js` failed now and then because the probe empties the tank just before it and `karier.peta()` keeps its marks for 500 ms of real time while hand-made steps run faster: the probe now sets `k.petaT = -1`.
+- The colour of a gauge's bar is `data-k` (`kondisi()`, five steps), not `data-l` (`tingkat()`, three steps, which the game's help goes by). A green bar under a green overlay cannot be seen: `alat()` sets no `data-k`, the caller does where it wants the colour.
+- A phone page must fit at 740 x 360 between the header and "Kembali": about 240 px. The page Motor hides the bike's silhouette there.
+- `put()` parks the bike at the kerb with speed 0: a probe that rides for top speed and returns to the start of its straight keeps the speed and gives the lane (`g.put(s, false, -1.2); P.v = v`).
+
 ### Found while adding the parcel to another city (2027-01-02)
 
 - A new kind of job needs: an entry in `KERJA`, its mark in `TANDA` and the icon `t_<kind>` (both can be added from `tugas.js` with `tambahIkon`), a picture in `SIMBOL` of `tugas_rupa.js`, its sentences in `cerita`, the English lines in `bahasa.js`, and the slot table at the top of `tools/cek_tugas.js`.
