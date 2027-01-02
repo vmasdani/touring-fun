@@ -85,7 +85,7 @@ export class Kejadian {
   habis(akhir = null, n = 0) { // over. akhir: null without a word, 'ok', 'hilang' (he got away), 'kena' (touched), 'gagal'
     if (!this.kini) return; if (akhir) this.kilas = { akhir, n, jenis: this.kini.jenis, t: performance.now() + 2600 }; if (this.maling) this.maling.pergi = true; this.kini = null; this.ajak = null; this.tuntas(); this.arah.tuju(null); this.tunggu = antara(...A.JEDA); this.tugas.sinkron(); this.segar();
   }
-  bayar(n) { const s = this.k.s; s.kejadian = (Number.isFinite(s.kejadian) ? s.kejadian : 0) + 1; this.k.terima(n, 'kejadian'); this.habis('ok', n); this.k.simpan(true); }
+  bayar(n) { const s = this.k.s; s.kejadian = (Number.isFinite(s.kejadian) ? s.kejadian : 0) + 1; this.k.meriah?.beres(n); this.k.terima(n, 'kejadian'); this.habis('ok', n); this.k.simpan(true); }
   naik() { const a = this.kini; if (a?.jenis !== 'tumpangan' || a.tahap !== 'ada') return; this.ajak = null; this.tokoh?.h?.lepas(); this.tokoh?.t?.lepas(); this.tokoh = null; a.t = 0; a.tahap = 'bawa'; this.tugas.sinkron(); if (this.kini !== a) return; this.hadir(a.ke, null, 'tujuan'); this.arah.tuju(a.ke); this.tahap('bawa'); }
   aksi() { return this.k.on && this.ajak && Math.abs(this.P.v) < 2.6 ? this.ajak : null; } // for the action prompt
   // may one begin now? On an open road, at speed, with nothing else going on that has a clock or a passenger

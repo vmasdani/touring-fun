@@ -525,9 +525,14 @@ The start menu chooses between Santai (the game as it always was: every bike, no
 
 ### The phone
 
-- One menu for the career, shaped like a phone: Kerjaan (the jobs on offer; taking one puts its way on both maps), Dompet (balance and the last bookings), Motor (fuel, range, energy), Cari (nearest ESPEBEU, shop, dealer; choosing one puts a way to it on the maps until arrival), Bantuan (push and tow, with the gauge in the red), Akun. It opens with its HUD button, key I, a long press of Select (a short press is the map, on release in career mode), and from the map screen and the start menu. Opening it stops the bike.
+- One menu for the career, shaped like a phone: Kerjaan (the jobs on offer; taking one puts its way on both maps), Dompet (balance and the last bookings), Motor (fuel, range, energy), Cari (nearest ESPEBEU, shop, dealer; choosing one puts a way to it on the maps until arrival), Bantuan (push and tow, with the gauge in the red), Akun. It opens with its HUD button, key I, Select of a gamepad (Start is the map and the menu; in casual mode Select is the map too, as before), and from the map screen and the start menu. Opening it stops the bike.
 - "Karier baru" on the profile screen, and in the phone's Akun page for a player without an account, asks twice and then wipes the career only (`karier.hapus()`): the travel book stays, so do the known areas. The welcome follows. With an account the empty career replaces the cloud save, unless another device played on since the last sync: then the choice screen decides.
 - The profile button of the start menu shows the account's name, else the online name, else "Masuk".
+
+### Effects
+
+- Career mode answers what was earned with a short effect: the wallet's number rolls with a coin tick or a cash-register ring by the amount, spending gives a dull thunk, a finished job shows its pay line by line and a stamp, filling and eating tick the bar full, and rare moments (a bike bought, a place found, a new rank, an event ended well) get a card or a banner. Jobs in a row without a fall, a late delivery or a cancel show a chip `x2`, `x3` beside the wallet; it changes no pay.
+- One effect per event, in the HUD's corners only; bookings within two seconds merge into one roll and one sound; every sound stays below the engine. The setting `Efek` (full, sparing, off) is in the graphics tab in career mode; a system that asks for reduced motion starts sparing. Casual mode has none of it.
 
 ## 11. Accounts and the cloud save
 
@@ -538,3 +543,8 @@ An account is a name and a password, and exists only to carry a career from one 
 - **When it sends**: `store.set` is wrapped, so a write of the career or the book marks the save as changed; it is sent at most every 5 minutes and once when the page is hidden or left, never during a rescue. An hour of riding makes about 11 requests, standing still none.
 - **Money stays single-player**: the server keeps net worth and km with a save only to set a quiet flag on an account whose worth grows faster than `HARTA_JAM`; nothing of it is shown anywhere.
 - The mark on the account button is the whole state: grey (no account), green (saved), amber (changes waiting or no connection), red (a choice or a login is needed).
+
+## 12. Music
+
+- The music page has two sources. Radio plays a station's own stream from its server with a plain audio element: a default list (`STASIUN` in `radio.js`, each station's terms read first), favourites, the last ones played, and a tuner that searches the Radio Browser directory by name, genre or country. The first entry of the genre classical is the game's own playlist of free recordings, streamed from a storage bucket. YouTube plays a link the rider pastes, as before.
+- The music button with nothing set up starts the first default station. Nothing is fetched from a station, the directory or YouTube before the rider asks for music, and nothing starts by itself unless the rider switched on "lanjut saat berangkat". A station that does not start turns red and the next can be tried.

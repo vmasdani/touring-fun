@@ -18,7 +18,7 @@ const ISI = [
     ['Auto steer', '[B]', '[R3]', 'ketuk [AUTO STEER]'],
     ['Turun, naik motor', '[T]', '[L3]', 'ketuk tulisannya'],
     ['Menu dan peta', '[M] [Esc]', '[Start]', '[Menu] atau peta kecil'],
-    ['HP', '[I]', 'tahan [Select]', '[HP]', 'hpK'], // career mode only (index.html)
+    ['HP', '[I]', '[Select]', '[HP]', 'hpK'], // career mode only (index.html)
     ['Mode foto', '[F]', '[D-pad \u2191]', '[Foto]'],
     ['Suara', '[N]', '', '[Menu]'],
   ]], ['Musik', [

@@ -8,7 +8,7 @@ import { jenis, siluet } from './siluet.js';
 import { tulis, atribut, saat } from './bahasa.js';
 import { tanda } from './tombol.js';
 const $ = (id) => document.getElementById(id), buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c) e.className = c; e.append(...isi); return e; }, kata = (tag, c, x) => { const e = buat(tag, c); tulis(e, x); return e; }, hyp = Math.hypot;
-const TAHAN = 500, YAKIN = 4000, CATATAN = 6, KUNING = 0.25, MERAH = 0.1; // ms: a long press of Select, and how long the red question waits for the second press; bookings in the wallet; the limits of karier.js
+const YAKIN = 4000, CATATAN = 6, KUNING = 0.25, MERAH = 0.1; // ms: how long the red question waits for the second press; bookings in the wallet; the limits of karier.js
 
 tambahIkon({
   hp: '<path d="M7 2h10a1.500 1.500 0 0 1 1.500 1.500v17A1.500 1.500 0 0 1 17 22H7a1.500 1.500 0 0 1-1.500-1.500v-17A1.500 1.500 0 0 1 7 2zM10.500 19h3"/><path fill="currentColor" stroke="none" d="M8 5h3.500v3.500H8zM12.500 5H16v3.500h-3.500zM8 9.500h3.500V13H8zM12.500 9.500H16V13h-3.500z"/>',
@@ -28,15 +28,14 @@ let tanya = 0; export function tombolBaru(dasar, hapus) {
 
 export class Hp {
   // g: what main.js lends: karier, tugas, simpanan, P, BIKES, state() the state of the game, boleh() nothing runs that forbids a menu (a race, a fall, photo mode), peta() opens the map screen, tekanPeta() what Select does without the phone, namaku() the online name
-  constructor(g) { this.g = g; this.k = g.karier; this.t = g.tugas; this.k.hp = this; this.tx = 0; this.tampil = ''; this.lihat = new Set(); this.tahan = 0; this.balik = null; } // lihat: the offers already seen in the list; tahan: since when Select is held; balik: where the account screen goes back to
+  constructor(g) { this.g = g; this.k = g.karier; this.t = g.tugas; this.k.hp = this; this.tx = 0; this.tampil = ''; this.lihat = new Set(); this.balik = null; } // lihat: the offers already seen in the list; balik: where the account screen goes back to
   get buka_() { return this.g.state() === 'karier' && (this.k.lihat === 'hp' || (this.k.lihat === 'tugas' && !!this.k.data?.hp)); } // on the screen, also with the card of the running job
   get boleh() { const s = this.g.state(); return this.k.on && !this.k.g.sibuk() && !this.k.adegan && (s === 'menu' || ((s === 'play' || s === 'map') && this.g.boleh())); }
   buka(dari, hal = null, pilih = null) { if (this.boleh || (this.k.on && this.g.state() === 'karier')) this.k.buka('hp', { dari, hal, pilih }); }
   tutup() { const k = this.k, d = k.data?.dari; if (k.g.sibuk()) return; k.lihat = null; k.sibuk = 0; k.simpan(true); tanya = 0; if (d === 'map') return this.g.peta(); if (d === 'menu') { k.g.menu(); return k.g.select($('hpGo')); } k.g.tutup(); }
   tombol() { if (!this.k.on) return; if (this.buka_) return this.tutup(); const s = this.g.state(); if (s === 'play' || s === 'map') this.buka(s === 'map' ? 'map' : 'ride'); } // the key I
-  select(ditekan, baru) { // the button Select of a gamepad, every picture. Short: the map, when it is let go; long: the phone. In casual mode, and anywhere but on the ride, it acts at once as ever
-    if (baru) { if (this.buka_) return this.tutup(); if (!this.k.on || this.g.state() !== 'play') return this.g.tekanPeta(); this.tahan = performance.now(); this.e.classList.add('ditahan'); return; }
-    if (!this.tahan) return; const lama = performance.now() - this.tahan >= TAHAN; if (ditekan && !lama) return; this.tahan = 0; this.e.classList.remove('ditahan'); if (this.g.state() !== 'play') return; if (!ditekan) this.g.tekanPeta(); else this.buka('ride');
+  select() { // the button Select of a gamepad, when it goes down, every picture: the phone in career mode, on the ride, on the map screen and in the start menu (Start is the map and the menu). In casual mode it is the map, as ever
+    if (this.buka_) return this.tutup(); if (!this.k.on) return this.g.tekanPeta(); const s = this.g.state(); if (s === 'play' || s === 'map' || s === 'menu') this.buka(s === 'play' ? 'ride' : s);
   }
   mundur(d) { if (!d.hal) { this.k.data = d; this.tutup(); return true; } tanya = 0; this.k.buka('hp', { dari: d.dari, hal: null, pilih: d.hal }); return true; } // B, Escape, the button: from a page to the tiles, from the tiles out
   ke(hal) { const d = this.k.data; if (hal === 'akun' && this.g.simpanan.akun.ada) { this.balik = d; return this.g.simpanan.buka(); } this.k.buka('hp', { dari: d.dari, hal }); }

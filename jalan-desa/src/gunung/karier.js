@@ -109,12 +109,12 @@ export class Karier {
   get uang() { return this.s.uang; } get tenaga() { return this.s.tenaga; } get isi() { return this.s.punya[this.s.motor].isi; } get listrik() { return LISTRIK.includes(this.s.motor); }
   get mati() { return this.on && !this.sirkuit && this.isi <= 0; } // no drive
   // the one place where the balance changes
-  ubah(jumlah, sebab) { jumlah = Math.round(jumlah); if (!this.s || !jumlah) return; this.s.uang += jumlah; this.s.buku.unshift([Date.now(), jumlah, sebab]); this.s.buku.length = Math.min(50, this.s.buku.length); this.kotor = true; }
+  ubah(jumlah, sebab) { jumlah = Math.round(jumlah); if (!this.s || !jumlah) return; this.s.uang += jumlah; this.s.buku.unshift([Date.now(), jumlah, sebab]); this.s.buku.length = Math.min(50, this.s.buku.length); this.kotor = true; this.meriah?.catat(jumlah, sebab); }
   darurat(n) { return Math.min(n, Math.max(0, this.uang - LANTAI)); } // what an emergency costs: down to the floor of the debt, and nothing below it
-  terima(jumlah, sebab) { this.ubah(jumlah, sebab); this.g.bunyi(); const e = kata('b', '', '+' + rupiah(jumlah)), n = $('kNaik'); e.style.animationDelay = n.children.length * 0.7 + 's'; e.onanimationend = () => e.remove(); n.append(e); }
+  terima(jumlah, sebab) { this.ubah(jumlah, sebab); if (this.meriah?.hidup) return; /* it shows and rings there */ this.g.bunyi(); const e = kata('b', '', '+' + rupiah(jumlah)), n = $('kNaik'); e.style.animationDelay = n.children.length * 0.7 + 's'; e.onanimationend = () => e.remove(); n.append(e); }
   // ---- bikes ----
   harga(k) { return HARGA[k] && this.g.BIKES[k] ? HARGA[k] * 1e6 : null; } punya(k) { return !!this.s?.punya[k]; } jumlah() { return Object.keys(this.s.punya).length; } hargaJual(k) { return this.punya(k) && this.jumlah() > 1 && this.harga(k) ? this.harga(k) * JUAL : null; }
-  beli(k) { const h = this.harga(k); if (!h || this.punya(k) || this.uang < h) return false; this.ubah(-h, 'beli'); this.s.punya[k] = { isi: 1 }; this.simpan(true); return true; }
+  beli(k) { const h = this.harga(k); if (!h || this.punya(k) || this.uang < h) return false; this.ubah(-h, 'beli'); this.s.punya[k] = { isi: 1 }; this.simpan(true); this.meriah?.motor(k); return true; }
   jual(k) { const h = this.hargaJual(k); if (!h) return false; delete this.s.punya[k]; if (this.s.motor === k) { this.s.motor = Object.keys(this.s.punya)[0]; this.nol(); } this.ubah(h, 'jual'); this.simpan(true); return true; }
   pakai(k) { if (!this.punya(k) || this.s.motor === k) return; this.s.motor = k; this.nol(); this.kotor = true; this.simpan(true); } // the bike in use; one that is only looked at does not change it
   // the way to a dealer, for the garage: { d } metres when this area has one, or { nama } of the area with the fewest links to it
@@ -145,6 +145,7 @@ export class Karier {
   }
   detak() {
     const { P } = this.g, dt = this.tt, st = siteAt(P.x, P.z); this.sirkuit = st?.kind === 'track'; if (!this.sirkuit && this.m > 0) { const b = spek(this.s.motor), q = this.s.punya[this.s.motor]; q.isi = Math.max(0, q.isi - (this.m * (1 - GAS / 2) + this.mg * GAS) / (b.km * 1000)); this.s.tenaga = Math.max(0, this.s.tenaga - this.td / TAHAN); this.kotor = true; }
+    if (this.g.P.down > 0) this.meriah?.putus(); // a fall ends the streak
     this.m = this.mg = this.td = this.tt = 0; if (!this.g.di() || this.adegan) return; if (!this.sirkuit) { if (this.tenaga <= 0) return this.pingsan(); this.awas(); }
     this.diam = Math.abs(P.v) < 0.4 && P.down <= 0 ? this.diam + dt : 0; if (!this.mati) this.tawar = false; else if (this.diam > 0.7 && !this.tawar) { this.tawar = true; this.bantuan(); } // the empty bike has rolled out
     if (this.antre.length && this.g.pesan(...this.antre[0])) this.antre.shift(); this.simpan();
@@ -229,7 +230,7 @@ export class Karier {
   }
   alat(ukur, c = '') { const e = buat('span', 'kU ' + c, ikon(ukur === 'isi' ? (this.listrik ? 'baterai' : 'pompa') : 'mangkuk'), buat('i', 'kB', buat('u', ''))); this.setel(e, ukur === 'isi' ? this.isi : this.tenaga); return e; }
   setel(e, v, lama = 0) { const u = e.querySelector('u'); u.style.transition = lama ? `transform ${lama}s linear` : 'none'; u.style.transform = `scaleX(${v.toFixed(3)})`; e.dataset.l = tingkat(v); }
-  uangE(n = this.uang) { const e = buat('span', 'kU kW', ikon('dompet'), buat('b', '', rupiah(n))); e.dataset.l = n < 0 ? 3 : 0; return e; }
+  uangE(n = this.meriah?.nilai ?? this.uang) { const e = buat('span', 'kU kW', ikon('dompet'), buat('b', '', rupiah(n))); e.dataset.l = n < 0 ? 3 : 0; return e; }
   ubin(id, ik, nama, h, f) { // one big button: icon, name, what it adds to a gauge, price
     const now = h.ukur === 'isi' ? this.isi : h.ukur ? this.tenaga : 0, b = buat('button', 'kT' + (h.bisa ? '' : ' mati'), ikon(ik), kata('b', '', nama)); b.dataset.l = id; if (!h.bisa) b.setAttribute('aria-disabled', true);
     if (h.ukur) { const g = buat('i', 'kB', buat('u', 'tambah'), buat('u', '')); g.children[0].style.transform = `scaleX(${h.ke.toFixed(3)})`; g.children[1].style.transform = `scaleX(${now.toFixed(3)})`; b.append(g); } if (h.info) b.append(kata('small', '', h.info)); const n = h.kredit ? this.darurat(h.harga) : h.harga; b.append(n ? buat('span', 'kH' + (h.kredit ? ' utang' : ''), rupiah(n)) : kata('span', 'kH bebas', 'Gratis')); b.onclick = () => { if (performance.now() - this.bukaT > 300) f(b); }; return b;
@@ -259,13 +260,15 @@ export class Karier {
     if (this.sibuk || this.g.sibuk()) return; const L = LAYANAN[id], h = L.hitung(this), e = $('kPilih').querySelector(`[data-l=${id}]`); if (!h.bisa) { e.classList.remove('goyang'); void e.offsetWidth; e.classList.add('goyang'); return; }
     const isi = () => { const n = h.kredit ? this.darurat(h.harga) : h.harga; if (n) this.ubah(-n, L.sebab); if (h.ukur === 'isi') this.s.punya[this.s.motor].isi = h.ke; else this.s.tenaga = h.ke; this.warna = [tingkat(this.isi), tingkat(this.tenaga)]; this.simpan(true); }, A = $('kAtas'), ukur = () => A.children[h.ukur === 'isi' ? 1 : 2];
     if (L.gelap) return void this.g.gelap(L.nama, () => { isi(); this.g.maju(L.gelap); this.lukis(); return () => this.g.select($('kPilih').querySelector(`[data-l=${id}]`)); });
+    const dulu = h.ukur === 'isi' ? this.isi : this.tenaga;
     isi(); /* paid and booked at once: what follows is only the picture of it, and may be left */ const ini = (this.sibuk = performance.now()), S = $('karier'); A.children[0].replaceWith(this.uangE()); void ukur().offsetWidth; this.setel(ukur(), h.ke, h.lama); ukur().classList.add('naik'); S.classList.add('sibuk'); e.classList.add('kerja');
-    setTimeout(() => { S.classList.remove('sibuk'); if (this.sibuk !== ini || this.lihat !== 'titik') return; this.sibuk = 0; this.g.bunyi(); this.lukis(); this.g.select($('kPilih').querySelector(`[data-l=${id}]`)); }, h.lama * 1000 + 80);
+    this.meriah?.isi(ukur(), dulu, h.ke, h.lama);
+    setTimeout(() => { S.classList.remove('sibuk'); if (this.sibuk !== ini || this.lihat !== 'titik') return; this.sibuk = 0; if (!this.meriah?.hidup) this.g.bunyi(); this.lukis(); this.g.select($('kPilih').querySelector(`[data-l=${id}]`)); }, h.lama * 1000 + 80);
   }
   // ---- the strip in the HUD ---- nothing is written unless what it shows has changed
   hud() {
     if (!this.on) return; const now = performance.now(); if (now < this.tx && this.tampil) return; this.tx = now + 200; const q = [this.uang, Math.round(this.isi * 50), Math.round(this.tenaga * 50), this.sirkuit, this.listrik, this.sirkuit ? 0 : Math.round(clamp((0.15 - this.tenaga) / 0.15, 0, 1) * 30)], key = q.join(); if (key === this.tampil) return; this.tampil = key;
-    const H = $('kHud'), [W, I, T] = H.children; W.lastElementChild.textContent = rupiah(this.uang, true); W.dataset.l = this.uang < 0 ? 3 : 0; I.hidden = T.hidden = this.sirkuit; if (I.dataset.e !== String(this.listrik)) { I.dataset.e = this.listrik; I.firstElementChild.replaceWith(ikon(this.listrik ? 'baterai' : 'pompa')); } this.setel(I, q[1] / 50); I.dataset.l = tingkat(this.isi); this.setel(T, q[2] / 50); T.dataset.l = tingkat(this.tenaga); const k = $('kantuk'); k.hidden = !q[5]; k.style.opacity = q[5] / 30;
+    const H = $('kHud'), [W, I, T] = H.children; W.lastElementChild.textContent = rupiah(this.meriah?.nilai ?? this.uang, true); W.dataset.l = this.uang < 0 ? 3 : 0; I.hidden = T.hidden = this.sirkuit; if (I.dataset.e !== String(this.listrik)) { I.dataset.e = this.listrik; I.firstElementChild.replaceWith(ikon(this.listrik ? 'baterai' : 'pompa')); } this.setel(I, q[1] / 50); I.dataset.l = tingkat(this.isi); this.setel(T, q[2] / 50); T.dataset.l = tingkat(this.tenaga); const k = $('kantuk'); k.hidden = !q[5]; k.style.opacity = q[5] / 30;
   }
   pasang() { // once, when the menus are built
     $('kSaldo').prepend(ikon('dompet')); $('kTutup').onclick = () => this.mundur(); const H = $('kHud'); H.append(buat('span', 'kU kW', ikon('dompet'), buat('b', '')), buat('span', 'kU', ikon('pompa'), buat('i', 'kB', buat('u', ''))), buat('span', 'kU', ikon('mangkuk'), buat('i', 'kB', buat('u', '')))); for (const b of $('gaya').children) b.onclick = () => this.pilihMode(b.value);

@@ -111,9 +111,12 @@ export class Tugas {
   ambil(o, jauh) { /* jauh: from the phone, so the person has to be reached first */ if (this.aktif || this.penuh(o) || (o.harga || 0) > this.k.uang) return false; const s = this.s; s.aktif = JSON.parse(JSON.stringify(o)); if (jauh && !(hyp(o.dari.x - this.P.x, o.dari.z - this.P.z) < o.dari.r)) s.aktif.tahap = -1; this.cariKe(null); this.sj = this.k.sejak; this.kilas = null; if (this.g.dunia.ojek && o.jenis === 'ojek' && !this.g.bisaOjek()) { s.aktif = null; return false; } this.kosongkan(o, SELESAI); this.segar(); this.simpan(); return true; }
   tolak(o) { this.kosongkan(o, TOLAK); this.segar(); this.simpan(); }
   batal() { if (!this.aktif) return; this.tutupJob(false); } // given up: costs nothing but the pay
-  tutupJob(ok, n = 0) { const s = this.s, a = s.aktif; s.aktif = null; s.tunda[a.w + a.slot] = Date.now() + SELESAI; if (ok) s.jumlah[a.jenis] = (s.jumlah[a.jenis] || 0) + 1; this.kilas = { ok, n, t: performance.now() + 2600 }; this.segar(); this.simpan(); }
+  tutupJob(ok, n = 0) { const s = this.s, a = s.aktif; s.aktif = null; s.tunda[a.w + a.slot] = Date.now() + SELESAI; if (ok) s.jumlah[a.jenis] = (s.jumlah[a.jenis] || 0) + 1; this.k.meriah?.runtun(ok && !(a.batas && a.sisa <= 0)); this.kilas = { ok, n, t: performance.now() + 2600 }; this.segar(); this.simpan(); }
   upah(a) { let n = a.upah * (1 + (KERJA[a.jenis].bonus?.(a) || 0)); if (a.batas && a.sisa <= 0) n *= LAMPAU; return bulat(n * clamp(a.m / (RUGI * a.jarak), 0, 1), 500); } // what it pays now: less for a way that was not ridden, half when late
-  selesai() { const a = this.aktif, n = this.upah(a), ganti = a.dibeli ? a.harga : 0; if (n + ganti) this.k.terima(n + ganti, 'tugas'); this.tutupJob(true, n); }
+  rinci(a) { // the same pay as a list of what it is made of, for the tally (meriah.js): [[icon, rupiah]]; the sum is upah(a) and the price of what was bought
+    const B = 1 + (KERJA[a.jenis].bonus?.(a) || 0), telat = a.batas && a.sisa <= 0 ? LAMPAU : 1, n = [bulat(a.upah, 500), bulat(a.upah * B, 500), bulat(a.upah * B * telat, 500), this.upah(a)]; return [['t_' + a.jenis, n[0]], ['bintang', n[1] - n[0]], ['jam', n[2] - n[1]], ['jauh', n[3] - n[2]], ['t_toko', a.dibeli ? a.harga : 0]].filter(([, u], i) => !i || u);
+  }
+  selesai() { const a = this.aktif, n = this.upah(a), ganti = a.dibeli ? a.harga : 0; this.k.meriah?.kerja(this.rinci(a), n + ganti); if (n + ganti) this.k.terima(n + ganti, 'tugas'); this.tutupJob(true, n); }
   gagal(sebab) { this.tutupJob(false); this.k.antre.push(['Tugas gagal', sebab, 2.6]); }
   maju() { const a = this.aktif; if (++a.tahap === 0) { a.m = 0; a.loncat = false; } /* what counts begins at the person */ if (a.tahap >= KERJA[a.jenis].langkah.length) return this.selesai(); this.k.g.bunyi(); this.segar(); this.simpan(); }
 

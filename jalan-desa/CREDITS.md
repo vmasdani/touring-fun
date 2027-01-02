@@ -228,6 +228,23 @@ Each was cut, filtered, made to loop and converted to Ogg Opus.
 | The bike hitting the road | Scooter_Fall_Over_Impact_Fiberglass_Asphalt.wav | AslakHostaker | https://freesound.org/people/AslakHostaker/sounds/395040/ | CC0 |
 | The bike sliding, and a brush along a barrier | Metal pipe along concrete 3.wav | a deleted Freesound user | https://freesound.org/s/164676/ | CC0 |
 
+## Sounds of the career mode's effects added on 2027-01-02 (Freesound, Kenney)
+
+`assets/sound/meriah.wav` holds nine short pieces cut from ten recordings (`tools/suara_meriah.py`): each trimmed, faded at its ends, mixed to one channel at 24 kHz and set to one level.
+
+| In game | Original | Author | Link | Licence |
+|---|---|---|---|---|
+| A large sum comes in (cash register) | Purchase Ka-Ching | Qvantor | https://freesound.org/people/Qvantor/sounds/878619/ | CC0 |
+| A small sum comes in | coin 1.wav | robbeman | https://freesound.org/people/robbeman/sounds/495643/ | CC0 |
+| Money spent | bookClose.ogg, 50 RPG sound effects | Kenney | https://opengameart.org/content/50-rpg-sound-effects | CC0 |
+| A stamp: the bass | traditional stamp.wav | I.fekry | https://freesound.org/people/I.fekry/sounds/470710/ | CC0 |
+| A stamp: the knock | bookPlace3.ogg, 50 RPG sound effects | Kenney | https://opengameart.org/content/50-rpg-sound-effects | CC0 |
+| A line of the pay, a quarter of a gauge | pluck_001.ogg, Interface Sounds | Kenney | https://opengameart.org/content/interface-sounds | CC0 |
+| A gauge is full | Service Bell Ding | Qvantor | https://freesound.org/people/Qvantor/sounds/879808/ | CC0 |
+| A bike bought | jingles_STEEL10.ogg, 85 Short music jingles | Kenney | https://opengameart.org/content/85-short-music-jingles | CC0 |
+| A new rank | Level Up Magic Harp | Qvantor | https://freesound.org/people/Qvantor/sounds/878598/ | CC0 |
+| The streak breaks | jingles_PIZZA05.ogg, 85 Short music jingles | Kenney | https://opengameart.org/content/85-short-music-jingles | CC0 |
+
 ## Menu sounds added on 2027-01-01 (Pixabay)
 
 Each was cut to the sound itself, mixed to one channel and set to one level. The Pixabay Content License allows use in the game without naming the author; it does not allow passing the sound on by itself.
@@ -246,3 +263,46 @@ Each was cut to the sound itself, mixed to one channel and set to one level. The
 ## Android robot on the "Download APK" buttons (2027-01-01)
 
 - The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License: https://developer.android.com/distribute/marketing-tools/brand-guidelines . Here its head, drawn again as a small one-colour icon (`index.html`).
+
+## Radio stations and the directory (2027-01-02)
+
+Nothing of a station is in the game: it plays the station's own public stream from the station's server, by the address the station gives out. No logos are used. The tuner asks Radio Browser (https://www.radio-browser.info), a community directory whose data is in the public domain.
+
+| Station | Page | Address given for other players |
+|---|---|---|
+| Radio Paradise (Mellow Mix, Rock Mix, Global Mix) | https://radioparadise.com/listen/stream-links | yes |
+| Radio Swiss Jazz, Radio Swiss Classic | https://www.radioswissjazz.ch/en/reception/internet , https://www.radioswissclassic.ch/en/reception/internet | yes |
+| Yumi Co. Radio | https://yumicoradio.net/ (About, Direct stream links) | yes, games named |
+| Ambient Sleeping Pill | https://ambientsleepingpill.com/stream-links | yes |
+| Sunda Radio | https://www.sundaradio.com/ | yes, "other applications" |
+| RRI Pro 2 Jakarta | https://rri.co.id/stream/radio | public stream, nothing said |
+| Prambors | https://prambors.live/ | public stream, nothing said |
+
+## Classical recordings (2027-01-02)
+
+Played as files from a storage bucket, not part of the repository (`src/gunung/klasik.js`). Unchanged MP3 files of the Internet Archive. CC0: https://creativecommons.org/publicdomain/zero/1.0/ . Public domain: recordings that Musopen (https://musopen.org) paid for and released to the public domain.
+
+| File | Piece | Performer | Source | Licence |
+|---|---|---|---|---|
+| `grieg_morning.mp3` | Edvard Grieg: Peer Gynt: Morning Mood | Czech National Symphony Orchestra | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `bach_wtc1_prelude1.mp3` | Johann Sebastian Bach: Prelude in C, BWV 846 | Kimiko Ishizaka | https://archive.org/details/bach-well-tempered-clavier-book-1 | CC0 1.0 |
+| `dvorak_american_4.mp3` | Antonín Dvořák: String Quartet No. 12 "American": Finale | Musopen String Quartet | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `chopin_nocturne_9_2.mp3` | Frédéric Chopin: Nocturne in E flat, Op. 9 No. 2 | Musopen (the page names no pianist) | https://archive.org/details/musopen-chopin | CC0 1.0 |
+| `mozart_figaro.mp3` | Wolfgang Amadeus Mozart: The Marriage of Figaro: Overture | Czech National Symphony Orchestra | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `haydn_lark_1.mp3` | Joseph Haydn: String Quartet "The Lark": Allegro moderato | Musopen String Quartet | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `chopin_waltz_64_2.mp3` | Frédéric Chopin: Waltz in C sharp minor, Op. 64 No. 2 | Musopen (the page names no pianist) | https://archive.org/details/musopen-chopin | CC0 1.0 |
+| `brahms_sym3_3.mp3` | Johannes Brahms: Symphony No. 3: Poco allegretto | Czech National Symphony Orchestra | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `schubert_d664_2.mp3` | Franz Schubert: Sonata in A, D. 664: Andante | Paul Pitman | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `dvorak_american_2.mp3` | Antonín Dvořák: String Quartet No. 12 "American": Lento | Musopen String Quartet | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `bach_goldberg_aria.mp3` | Johann Sebastian Bach: Goldberg Variations: Aria | Kimiko Ishizaka | https://archive.org/details/OpenGoldbergVariations | CC0 1.0 |
+| `grieg_anitra.mp3` | Edvard Grieg: Peer Gynt: Anitra's Dance | Czech National Symphony Orchestra | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `chopin_prelude_28_15.mp3` | Frédéric Chopin: Prelude in D flat, Op. 28 No. 15 "Raindrop" | Musopen (the page names no pianist) | https://archive.org/details/musopen-chopin | CC0 1.0 |
+| `mendelssohn_italian_2.mp3` | Felix Mendelssohn: Symphony No. 4 "Italian": Andante con moto | Czech National Symphony Orchestra | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `haydn_lark_2.mp3` | Joseph Haydn: String Quartet "The Lark": Adagio cantabile | Musopen String Quartet | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `chopin_waltz_69_1.mp3` | Frédéric Chopin: Waltz in A flat, Op. 69 No. 1 | Musopen (the page names no pianist) | https://archive.org/details/musopen-chopin | CC0 1.0 |
+| `schubert_d664_3.mp3` | Franz Schubert: Sonata in A, D. 664: Allegro | Paul Pitman | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `mozart_sym40_1.mp3` | Wolfgang Amadeus Mozart: Symphony No. 40: Molto allegro | Czech National Symphony Orchestra | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `bach_wtc1_prelude9.mp3` | Johann Sebastian Bach: Prelude in E, BWV 854 | Kimiko Ishizaka | https://archive.org/details/bach-well-tempered-clavier-book-1 | CC0 1.0 |
+| `suk_meditation.mp3` | Josef Suk: Meditation | Musopen String Quartet | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `haydn_lark_3.mp3` | Joseph Haydn: String Quartet "The Lark": Menuetto | Musopen String Quartet | https://archive.org/details/MusopenCollectionAsFlac | Public domain |
+| `chopin_nocturne_27_2.mp3` | Frédéric Chopin: Nocturne in D flat, Op. 27 No. 2 | Musopen (the page names no pianist) | https://archive.org/details/musopen-chopin | CC0 1.0 |
