@@ -130,7 +130,7 @@ export class Pilih {
   }
   lihatB(b, lv) { if (this.mod?.b === b && this.mod.lv === lv) return; this.mod = { b, lv }; this.yakin = ''; this.isiB(); this.dagang(); }
   tombolB(e, w) { // the large button while a level is looked at: its price, amber without the money, or that it is fitted
-    const K = this.g.karier, { b, lv } = this.mod, h = K.hargaMod(this.k, b, lv), mahal = h > 0 && K.uang < h, rp = () => 'Rp ' + (h < 1e6 ? h / 1e3 + ' ' + t('rb') : koma(String(h / 1e6)) + ' ' + t('jt')) /* short, and to the last Rp 10.000, which rupiah() cuts off: Rp 400 rb, Rp 2,65 jt */; e.classList.toggle('takbisa', h === null || mahal); e.classList.toggle('mahal', mahal); tulis(w, h === null ? 'Terpasang' : !h ? 'Gratis' : this.yakin === `mod:${b}:${lv}` ? ['Beli {0}?', rp] : rp);
+    const K = this.g.karier, { b, lv } = this.mod, h = K.hargaMod(this.k, b, lv), mahal = h > 0 && K.uang < h, rp = () => 'Rp ' + (h < 1e6 ? h / 1e3 + ' ' + t('rb') : koma(String(h / 1e6)) + ' ' + t('jt')) /* short, and to the last Rp 10.000, which rupiah() cuts off: Rp 400 rb, Rp 2,65 jt */; e.classList.toggle('takbisa', h === null || mahal); e.classList.toggle('mahal', mahal); tulis(w, h === null ? 'Terpasang' : !h ? 'Gratis' : this.yakin === `mod:${b}:${lv}` ? 'Beli?' /* without the price, which stood here a moment ago: the button keeps one width */ : rp);
   }
   beliB() {
     const K = this.g.karier, k = this.k, M = this.mod; if (!M || !this.bisaB) return; const h = this.cara === 'dealer' ? K.hargaMod(k, M.b, M.lv) : null, tolak = (e) => { e.classList.remove('goyang'); void e.offsetWidth; e.classList.add('goyang'); }; if (this.cara !== 'dealer') return tolak(this.dB); /* parts are sold at a dealer */ if (h === null || K.uang < h && h) return tolak($('pOk'));
