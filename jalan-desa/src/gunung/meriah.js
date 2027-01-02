@@ -8,6 +8,7 @@ import { tulis, simpul, atribut } from './bahasa.js';
 const $ = (id) => document.getElementById(id), buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c) e.className = c; e.append(...isi); return e; }, kata = (tag, c, x) => { const e = buat(tag, c); tulis(e, x); return e; }, lagi = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
 const KECIL = 5e4 /* rupiah: below it a coin, from it on the cash register */, KUMPUL = 600 /* ms that the first booking waits for others, with its sum shown under the wallet */, LAGI = 450 /* ms that the sum of a roll that goes on stays before it flies in too */, GULIR = 700 /* ms of a roll */, SATU = 2000 /* ms in which bookings of one direction share a roll and a sound */, JEDA = 600 /* ms between two rings */, BARIS = 130 /* ms between two lines of the tally */;
 const HENING = new Set(['bensin', 'cas', 'baterai', 'makan', 'beli']); // spending that has a sound of its own: the gauge that fills, the fanfare of a new bike
+HENING.add('bengkel'); // a part fitted has its own sound, mod()
 const LEVEL = ['penuh', 'hemat', 'mati'], TANGGA = [0, 4, 7, 12, 16, 19]; // semitones of the rising ticks
 tambahIkon({ bintang: '<path fill="currentColor" stroke="none" d="M12 2l3 6.700 7.200.800-5.400 4.900 1.500 7.100L12 17.900 5.700 21.500l1.500-7.100L1.800 9.500 9 8.700z"/>', api: '<path fill="currentColor" stroke="none" d="M13 1.500c.5 4-4.500 6-5.500 10.200-.9-.7-1.400-1.700-1.400-3C3.700 11 3 13.200 3 15a9 7.700 0 0 0 18 0c0-5-5.500-7.500-8-13.500zM12 20.500c-2.200 0-3.700-1.400-3.700-3.300 0-2.400 2.500-3.200 3.500-5.700 2 1.500 3.900 3.300 3.900 5.700 0 1.900-1.500 3.300-3.700 3.300z"/>' });
 
@@ -82,6 +83,9 @@ export class Meriah {
   beres(n) { if (!this.penuh || !this.terlihat || !(n > 0)) return; const e = this.kartu(1500, 'mrB', ikon('centang'), this.stempel('BERES')); this.tahanT = performance.now() + 420; this.nanti(() => { this.bunyi('cap'); this.getar(25); e.classList.add('guncang'); }, 90); } // a random event that ended well; its pay is booked right after
   motor(k) { // a bike bought: shown when the ride is back, on which the dealer's screen closes in the same moment
     if (!this.hidup) return; this.nanti(() => { this.bunyi('motor'); if (!this.penuh || !this.terlihat) return; const b = buat('b', ''); namai(b, k, this.g.BIKES[k].name); this.kartu(2400, 'mrM', siluet(jenis(k)), ikon('kunci'), b, this.stempel('LUNAS')); this.nanti(() => this.getar(25), 360); }, 90);
+  }
+  mod(e, dari, ke) { // a part fitted in the workshop: the index e of the bike rolls to its new value with one sound. Another bike on the screen (e.dataset.n is its index) ends the roll
+    if (!this.hidup) return; this.bunyi('cap'); this.getar(25); const t0 = performance.now(), putar = () => { if (e.dataset.n !== String(ke) || !e.offsetParent) return; const x = Math.min(1, (performance.now() - t0) / GULIR); e.textContent = Math.round(ke + (dari - ke) * (1 - x) ** 3); if (x < 1) requestAnimationFrame(putar); }; putar();
   }
   // ---------- a gauge that fills ---------- e: the gauge, from v0 to v1 in lama seconds: quarter after quarter, a tick at each, a ding when full
   isi(e, v0, v1, lama) {

@@ -9,7 +9,7 @@ A probe takes one to five minutes: start this in the background and wait for it 
 """
 import argparse, json, os, re, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-SET = {'karier': ['karier', 'tugas', 'kejadian', 'efek', 'hp', 'pindah'], 'musik': ['musik'], 'motor': ['modif', 'pilih'], 'grafik': ['fps']}  # what to run before a release of that part of the game
+SET = {'karier': ['karier', 'tugas', 'kejadian', 'efek', 'hp', 'pindah', 'bengkel'], 'musik': ['musik'], 'motor': ['modif', 'pilih'], 'grafik': ['fps']}  # what to run before a release of that part of the game
 
 def baca(s):  # the lines of a probe's result: the list L of the object it returns, else the printed lines
     m = re.search(r'^js: (.*)$', s, re.M); L = None

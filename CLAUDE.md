@@ -12,7 +12,7 @@ A free motorcycle touring game in the browser (three.js, plain ES modules, no bu
 
 ## Rules the user has set
 
-- Place and road names are real Indonesian names. Only shop and fuel brands are invented: ESPEBEU and MAMPIRMART. No real company names, logos or slogans.
+- Place and road names are real Indonesian names. Only shop and fuel brands are invented: ESPEBEU and MAMPIRMART, and the part brands of the workshop (`bengkel.js`: Jukkon, Waxiw, Umah Racing, Prolinir, Kawahira, Tri-S, Jauhdriver, KuEs; a new one is checked against real makers and approved by the user). No real company names, logos or slogans.
 - A bike's name in the game is never an official one: no manufacturer's name and no official model name or code, also in its `note`. Names are made up but familiar (`King 135 2tak`, `Kesatria 150`, `R-300`, `Maxi 155`), and the user approves each. Keys and file names stay as they are. `jalan-desa/CREDITS.md` keeps the titles the modellers gave their models.
 - No maker's name, logo or model lettering in a model's picture either: scan the picture of every new model and paint over what is found (`tools/hapus_merek.py`, guide chapter 5), and run that tool again after every builder or converter run. Only pictures are scanned; modelled lettering is left alone.
 - Only freely licensed models. Read the model's Sketchfab page, not only its licence label, and add a link to `jalan-desa/CREDITS.md`. Things without a free model are built in code with a near and a far detail level.
@@ -25,6 +25,7 @@ A free motorcycle touring game in the browser (three.js, plain ES modules, no bu
 - Lean comes only from the rider's input. Full riding gear is always shown. Rain and wind sounds stay subtle.
 - The game must stay fully playable offline.
 - Two modes: casual is the game without goals, with nothing locked and nothing to run out of, and must stay exactly that. Career adds money (rupiah), fuel and the rider's energy. Money is single-player and never goes on a leaderboard. The career can never reach a dead end: help is always there, on credit if need be. Every bike needs a price in `HARGA` (`karier.js`), approved by the user. In career mode a jump by map is travel: it costs the fuel or charge for the distance plus the fare of a ferry on the way, leaves the tank as it was, and is locked for an area the rider has never been to and for a place not found yet; in casual mode every jump stays free.
+- Performance parts (the tab "Bengkel Modif", `bengkel.js`) exist in career mode only: casual always rides the stock bike. No tuned bike passes the fastest stock bike. Part prices are shares of the bike's price and stay high; the user approves them. Nothing wears except fuel and the rider's energy: no wear of tyres or parts, and no other upkeep.
 - New HUD parts, panels and prompts show an icon with a bar or a number and colour states (quiet, amber, red), with at most a label or a price in words: most players are on phones. Three places carry full sentences, because the user asked for them: the career's welcome, the comparison where a bike is chosen, and what the giver of a job says (phone list, job card, and a note for some seconds when the job is taken).
 
 ## Working

@@ -26,7 +26,7 @@ Two minutes here save an hour of searching. Find your task in the table, read th
 | What a picture costs, light, sky, weather | in 8: "audit of what a picture costs", "colour and light by time of day", "4 samples to 2", "haze on the side of the sun", "Ultra ringan", "lost graphics context", "fixed render scale" | 3, 4 | `cek_biaya.js`, `cek.py --set grafik`; measure `frame ms` as chapter 6 says |
 | Sound and music | in 8: "racing exhaust", "recorded sound", "effects and the internet radio" | 12 | `cek.py --set musik` |
 | Menus, HUD, map screen, phone controls, texts | in 8: "new look", "buttons and a wheel", "speedometer on the bike", "pictures to the menu buttons", "safety pictures" | 9 (travel book) | `layar.py`, `cek_peta.js`, `cek_buku.js`; 740 x 360 and 1280 x 720 |
-| Career: money, fuel, jobs, events, dealers, phone, jumps, effects | in 8, every section from "career mode" to the end that names your part; always "kilometre scale" | 10 | `cek.py --set karier` |
+| Career: money, fuel, jobs, events, dealers, performance parts, phone, jumps, effects | in 8, every section from "career mode" to the end that names your part; always "kilometre scale" | 10 | `cek.py --set karier` |
 | Accounts, cloud save, online mode, statistics, the Worker | in 8: "accounts and the cloud save", "invitation of friends", "online limits and adding the leaderboard", "Hubungkan lagi"; `server/README.md` | 8, 11 | `tools/cek_akun.py`, the tests in `server/` |
 | Android app | in 8: "The Android app" | | |
 | A job for several agents, a merge, a release | 7 | | |
@@ -1555,6 +1555,21 @@ Found by the agents
 - In Git Bash `shot.py --path "/"` becomes a Windows path; write `"/?x=1"`.
 - A station's terms are on its terms page, not on its "listen" page: several operators forbid embedding there, and one (SomaFM) names video games. Stations that forbid it are also hidden in the tuner (`radio.js`).
 - The classical recordings (22 files, 131 MB) are in the Cloudflare R2 bucket `touring-fun-musik`, served at `musik.vmasdani.my.id`; the copies they were uploaded from are in `.work/tmp/radio/klasik/` (ignored by git). A new piece is uploaded with `npx cf r2 objects put <name> --bucket-name touring-fun-musik --content-type audio/mpeg --file <path>` from `server/` and gets a row in `LAGU` and a line in `CREDITS.md`. A custom domain of a bucket answers 403 (error 1014) for some minutes after it is attached, while its certificate is pending.
+
+### Found while adding the performance parts, Bengkel Modif (2027-01-02)
+
+- Files: `bengkel.js` (tables, prices, `setelan(k)`: the numbers a bike rides with), the methods `modOf`, `spek`, `hargaMod`, `pasangMod` of `karier.js`, the tab in `pilih.js`. Rules: notes chapter 10, "Performance parts". Probe: `tools/cek_bengkel.js`, part of `--set karier`.
+- Code that rides reads a bike through `setelan(opt.bike)`, never `BIKES[opt.bike]`: with the table row a tuned bike rides stock. What only places things on the model may keep the row. The range of an owned bike is `karier.spek()`, not the exported `spek(k)`.
+- `bengkel.js` cannot import `BIKES` from `main.js` (a circular import): `siapBengkel(BIKES)` is called right after the table.
+- No bike reaches its `top`: the speed reached is where `acc * (1 - (v / top)^2)` equals the drag `0.25 + 0.0012 v^2` (the stock Setrum 401 reaches 56 of 60 km/h, the fastest bike about 170 of 202). A probe of top speed compares with that, not with `top`.
+- Anything new in the career save is written in a fixed key order and left out when empty, or a reload changes the save's text and the cloud asks which save to keep (`rapi()` does it for `mod`). What adds worth to a bike must be counted in `harta()` of `simpanan.js`, or selling it sets the server's quiet flag.
+- `Array.map(f)` passes the index as the second argument: an optional second parameter added to such a function breaks it without an error (`banding`). Call it as `map((q) => banding(q))`.
+- `karier.simpan()` rounds `isi` to four decimals: a probe that compares litres or kWh needs that tolerance.
+- A Python patch script that splits on `\r\n` while a pattern holds line ends: normalise to LF first and write CRLF back. One lone LF makes git show the whole file as changed; `git ls-files --eol` shows it as `w/-text`.
+- A "before" version without a second worktree: `git archive HEAD index.html jalan-desa/src | tar -x -C <folder>`, then `devserve.py --root <folder> --fallback .`.
+- In `#pilih` a hidden `#pJenis` lets `.pIsi` jump to the top (`space-between`); it needs `margin-top:auto`.
+- `cek_modif.js` and `cek_pilih.js` (the set `motor`) print states, not verdicts: "ok 0, FAIL 0" proves nothing. Look at their pictures.
+- The feet agent of another session committed to `main` during this job. The release went from the job's own worktree: commit there, rebase on `origin/main`, push the branch to `main`. The main folder, where the other session had unfinished files, was not touched.
 
 ### Found while adding the parcel to another city (2027-01-02)
 

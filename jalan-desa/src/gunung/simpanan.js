@@ -4,6 +4,7 @@
 // Kept in the stored settings: `simpanan` (see baru()) and `cadangan` (the copy that was not picked in the last choice, for the undo button).
 // How it decides (putuskan): same text: nothing to do. The server holds what this device last sent or took: this device is ahead, send. Nothing changed here since then and the server is newer, or there is nothing here at all: take the server's. Anything else: the player chooses.
 import { HARGA, ikon, tambahIkon, rupiah } from './karier.js';
+import { nilai } from './bengkel.js';
 import { t, tulis, atribut, koma, bahasa } from './bahasa.js';
 import { tombolBaru } from './hp.js';
 const $ = (id) => document.getElementById(id), buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c) e.className = c; e.append(...isi); return e; }, kata = (tag, c, x) => { const e = buat(tag, c); tulis(e, x); return e; };
@@ -64,7 +65,7 @@ export class Simpanan {
   muat(d, awal) { this.atur({ titip: this.asing(d) }); const lama = new Map(this.places.filter((p) => p.old).map((p) => [p.old, p.id])), ada = new Set(this.places.map((p) => p.id)); this.buku.muat({ ...d, found: [...new Set(d.found.map((k) => lama.get(k) || k))].filter((k) => ada.has(k)) }); return this.karier.muat(d.karier, awal); }
   ringkas(s, w) { const d = bongkar(s); return d && { uang: d.karier ? d.karier.uang : null, motor: d.karier ? Object.keys(O(d.karier.punya)).length : 0, tempat: d.found.length, km: (d.km[''] || 0) / 1000, t: w }; }
   get ubahT() { return this.u || this.karier.s?.buku?.[0]?.[0] || 0; }
-  harta() { const s = this.karier.s; return s ? s.uang + Object.keys(s.punya).reduce((n, k) => n + (HARGA[k] || 0) * 1e6, 0) : 0; }
+  harta() { const s = this.karier.s; return s ? s.uang + Object.keys(s.punya).reduce((n, k) => n + (HARGA[k] || 0) * 1e6 + (HARGA[k] ? nilai(HARGA[k], s.punya[k].mod) : 0), 0) : 0; } // bikes and their parts at their price as new: buying or fitting does not change the worth
 
   // ---------- syncing ----------
   sentuh() { if (this.sendiri) return; this.u = Date.now(); if (!this.akun.masukkah) return; if (!this.kotor) { this.kotor = true; this.lampu(); } this.jadwal(); }
