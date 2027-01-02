@@ -35,7 +35,7 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); MOD = os.path.join(ROOT, 'jalan-desa', 'assets', 'models'); ATUR = os.path.join(ROOT, 'tools', 'cat'); KERJA = os.path.join(ROOT, '.work', 'cat'); ASLI = os.path.join(KERJA, 'asli')
 T = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; N = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}
-DONOR = {'naked': os.path.join(ROOT, 'tools', 'naked_asal.glb')}  # a bike that has been rebuilt since others took parts from it: its model as it was then. Motor(k) of a builder reads this one, so the numbers of the parts stay; this tool itself reads the game's file
+DONOR = {'naked': os.path.join(ROOT, 'tools', 'naked_asal.glb'), 'mxking': os.path.join(ROOT, 'tools', 'mxking_asal.glb')}  # a bike that has been rebuilt since others took parts from it: its model as it was then. Motor(k) of a builder reads this one, so the numbers of the parts stay; this tool itself reads the game's file
 UJI = (1.0, 0.0, 0.86)  # the colour of the marked triangles in the pictures
 SKALA = 400; PANDANG = None  # pixels per metre and the views to draw (--skala, --pandang)
 VIEWS = [('kiri', 90, 0), ('kanan', -90, 0), ('serong', 38, 16), ('serong2', -142, 16), ('depan', 0, 0), ('belakang', 180, 0), ('atas', 90, 90)]  # name, where the camera stands (degrees round the bike, 0 = in front), how high

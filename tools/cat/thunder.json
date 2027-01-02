@@ -1,0 +1,1 @@
+{"pilih": "(np.abs(kasar - 0.24) < 0.3) & (np.abs(logam - 0.07) < 0.004)", "catatan": "tank, side covers, tail and front mudguard: CAT in tools/thunder.py gives them metalness 0.07, nothing else has it (dust raises the roughness from 0.24, so the metalness decides). A chosen colour replaces blue and stripes by one plain colour"}

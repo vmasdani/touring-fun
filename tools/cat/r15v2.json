@@ -1,0 +1,1 @@
+{"pilih": "(np.abs(kasar - 0.27) < 0.004) & (np.abs(logam - 0.06) < 0.004)", "catatan": "The bike of tools/r15v2.py: only the red paint has this pair of roughness and metalness; the white of tail and lower fairing has another and stays white."}

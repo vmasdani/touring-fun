@@ -1,0 +1,5 @@
+{
+  "pilih": "(np.abs(kasar - .42) < .004) & (np.abs(logam - .35) < .004)",
+  "gambar": 2,
+  "catatan": "the paint has a roughness and metalness of its own (tools/supragtr.py: CAT, MERAHC, PERAK); the red inner shield and the silver blades take the chosen colour with the rest; gambar 2: scratches and dust of the chart stay under it"
+}

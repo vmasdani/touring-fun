@@ -1,0 +1,4 @@
+{
+ "pilih": "(np.abs(kasar - .30) < .004) & (np.abs(logam - .25) < .004)",
+ "catatan": "The paint made by tools/kirana.py is known by its roughness and metalness. No \"gambar\": blue and the stripes lie in the picture, so a chosen colour must replace the picture. The silver handlebar cover and crest are not paint: they are silver on every colour of the real bike."
+}

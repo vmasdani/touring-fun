@@ -62,6 +62,7 @@ export const BIKES = {
   cb125: { name: 'Nyeni 125', note: 'Klasik 70-an, satu silinder', top: 30, acc: 4.7, flick: 4.7, maxLean: 0.78, gears: 5, l: 1.9, tail: [0.72, -0.85], pitch: 1.2, calm: 0.8, tone: 0.75, body: 0, thin: 90, vol: 0.8 },
   revo: { name: 'Evo 110', note: 'Bebek harian, irit dan bandel', top: 28, acc: 4.3, flick: 5.1, maxLean: 0.76, gears: 4, l: 1.91, tail: [0.76, -0.845], pitch: 1.24, calm: 0.85, tone: 0.72, body: -0.5, thin: 95, vol: 0.78 },
   suprax: { name: 'Supri X 125', note: 'Bebek 125, lincah dan nyaman', top: 29, acc: 4.5, flick: 5.1, maxLean: 0.76, gears: 4, l: 1.87, tail: [0.755, -0.905], tunduk: 0.16, pitch: 1.2, calm: 0.85, tone: 0.74, body: 0, thin: 92, vol: 0.8 },
+  kirana: { name: 'Kirani 125', note: 'Bebek 125 jari-jari, santai dan irit', top: 28.5, acc: 4.5, flick: 5.1, maxLean: 0.74, gears: 4, l: 1.83, tail: [0.675, -0.865], tunduk: 0.16, pitch: 1.2, calm: 0.85, tone: 0.74, body: 0, thin: 92, vol: 0.8 },
   jupiterz: { name: 'Jupe Z 110', note: 'Bebek sport 110, ringan dan gesit', top: 28.5, acc: 4.4, flick: 5.2, maxLean: 0.76, gears: 4, l: 1.87, tail: [0.705, -0.9], tunduk: 0.16, pitch: 1.26, calm: 0.85, tone: 0.73, body: -0.5, thin: 96, vol: 0.79 },
   vino: { name: 'Vina', note: 'Skuter retro, paling lincah', top: 25, acc: 4.0, flick: 5.4, maxLean: 0.7, cvt: true, l: 1.68, tail: [0.53, -0.79], pitch: 1.43, calm: 0.95, tone: 0.76, body: -2, thin: 110, vol: 0.72 },
   ola: { name: 'Listrik 1', note: 'Skuter listrik, senyap dan sigap', top: 26, acc: 5.4, flick: 5.2, maxLean: 0.7, cvt: true, l: 1.86, tail: [0.72, -0.86], pitch: 1.7, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
@@ -72,6 +73,7 @@ export const BIKES = {
   naked: { name: 'Max-Tor 09', note: 'Tiga silinder 900 cc, lampu bersudut', dive: 1.6, top: 52, acc: 9.2, flick: 4.5, maxLean: 0.9, gears: 6, l: 2.0, tail: [0.84, -0.74], pitch: 0.84, calm: 0, tone: 1.2, body: 6, vol: 1.05 },
   rxk: { name: 'King 135 2tak', note: 'Dua tak, enteng', tak: 2, top: 38, acc: 6.8, flick: 4.6, maxLean: 0.8, gears: 5, l: 1.97, tail: [0.68, -0.93], pitch: 1.75, calm: 0.3, tone: 1.05, body: -2, thin: 110, vol: 0.76, cincin: 1, rekam: { pitch: 1.35, calm: 0, tone: 1.7, body: 0, thin: 40, vol: 0.62 } },
   r15: { name: 'R-150', note: 'Sport 155 cc', dive: 1.6, top: 41, acc: 7.0, flick: 4.5, maxLean: 0.93, gears: 6, l: 1.99, tail: [0.87, -0.76], pitch: 1.12, calm: 0.55, tone: 0.92, body: 1.5, thin: 65, vol: 0.9 },
+  r15v2: { name: 'R-150 V2', note: 'Sport 150 cc, lampu ganda', dive: 1.6, top: 39.5, acc: 6.7, flick: 4.5, maxLean: 0.87, gears: 6, l: 1.96, tail: [0.905, -0.83], rak: -0.74, pitch: 1.12, calm: 0.55, tone: 0.92, body: 1.5, thin: 65, vol: 0.9 },
   r3: { name: 'R-300', note: 'Rebah paling dalam', dive: 1.6, top: 46, acc: 7.8, flick: 4.3, maxLean: 0.93, gears: 6, l: 2.05, tail: [0.9, -0.88], pitch: 1.02, calm: 0.15, tone: 1.05, body: 3.5 },
   pcx: { name: 'Maxi 160', note: 'Skuter besar, halus dan irit', top: 33.5, acc: 5.1, flick: 4.2, maxLean: 0.76, cvt: true, l: 1.94, tail: [0.77, -0.87], pitch: 1.12, calm: 0.9, tone: 0.68, body: 0, thin: 80, vol: 0.76 },
   skywave: { name: 'Swave 250', note: 'Paling besar, tenang di jalan panjang', top: 37, acc: 5.2, flick: 3.6, maxLean: 0.74, cvt: true, l: 2.26, tail: [0.76, -1.06], pitch: 0.96, calm: 0.85, tone: 0.72, body: 2, thin: 60, vol: 0.85 },
@@ -80,6 +82,7 @@ export const BIKES = {
   siam: { name: 'Listrik 2', note: 'Skuter listrik kecil, paling gesit', top: 22, acc: 5.2, flick: 5.6, maxLean: 0.68, cvt: true, l: 1.8, tail: [0.43, -0.89], rak: -0.75, pitch: 1.85, calm: 1, tone: 0.48, body: -3, thin: 140, vol: 0.36 },
   kurir: { name: 'Listrik 3', note: 'Skuter listrik pengantar paket', top: 19, acc: 4.6, flick: 5.0, maxLean: 0.66, cvt: true, l: 1.84, tail: [0.65, -0.89], pitch: 1.6, calm: 1, tone: 0.46, body: -3, thin: 130, vol: 0.36 },
   mxking: { name: 'King 150', note: 'Bebek sport 150 cc', top: 34, acc: 5.7, flick: 5.0, maxLean: 0.84, gears: 5, l: 1.97, tail: [0.85, -0.81], pitch: 1.16, calm: 0.6, tone: 0.84, body: 0.5, thin: 80, vol: 0.85 },
+  supragtr: { name: 'Supri GTR 150', note: 'Bebek touring 150 cc, enam percepatan', top: 34, acc: 5.5, flick: 4.8, maxLean: 0.8, gears: 6, l: 1.98, tail: [0.86, -0.86], rak: -0.74, tunduk: 0.17, pitch: 1.18, calm: 0.68, tone: 0.86, body: 0.3, thin: 82, vol: 0.84 },
   ss180: { name: 'Skuter SS', note: 'Skuter dua tak klasik, paling kencang di kelasnya', tak: 2, top: 29.2, acc: 4.9, flick: 5.2, maxLean: 0.72, gears: 4, l: 1.8, tail: [0.49, -0.875], jok: [0.795, -0.3, -0.72, 0], rakBoks: [0.69, -0.89], tunduk: 0.05, pitch: 1.55, calm: 0.5, tone: 0.8, body: -1, thin: 100, vol: 0.7, cincin: 0.86, rekam: { pitch: 1.14, calm: 0.2, tone: 0.95, body: 0.5, thin: 50, vol: 0.74 } },
   sprint: { name: 'Skuter 150', note: 'Skuter 70-an dengan ban serep di belakang', tak: 2, top: 25, acc: 4.0, flick: 5.0, maxLean: 0.7, gears: 4, l: 1.82, tail: [0.54, -0.85], jok: [0.845, -0.27, -0.655, 0.1], tunduk: 0.145, pitch: 1.48, calm: 0.6, tone: 0.72, body: -1, thin: 95, vol: 0.7, cincin: 0.8, rekam: { pitch: 1.06, calm: 0.3, tone: 0.82, body: 0.5, thin: 50, vol: 0.74 } },
   xsr: { name: 'Neo Retro 155', note: 'Satu silinder 155 cc, lampu bulat', dive: 1.6, top: 37.5, acc: 6.9, flick: 4.8, maxLean: 0.9, gears: 6, l: 1.98, tail: [0.826, -0.89], rak: -0.74, tunduk: 0.1, pitch: 1.1, calm: 0.55, tone: 0.9, body: 1.5, thin: 65, vol: 0.9 },
@@ -95,6 +98,8 @@ export const BIKES = {
   bandit: { name: 'Begal 400', note: 'Empat silinder 400 cc, rangka pipa', dive: 1.6, top: 50, acc: 8.6, flick: 4.6, maxLean: 0.9, gears: 6, l: 2.04, tail: [0.895, -0.93], rak: -0.73, tunduk: 0.18, pitch: 1.42, calm: 0.92, tone: 1.12, body: 2.2, thin: 55, vol: 0.95 },
   mio: { name: 'Mia 115', note: 'Skuter matik 115 cc sejuta umat', top: 26.4, acc: 4.3, flick: 5.3, maxLean: 0.74, cvt: true, l: 1.82, tail: [0.715, -0.84], rak: -0.72, tunduk: 0.12, pitch: 1.36, calm: 0.9, tone: 0.78, body: -1.5, thin: 105, vol: 0.74 },
   beat: { name: 'Bit 110', note: 'Skuter matik 110 cc, ringan dan irit', top: 25.8, acc: 4.2, flick: 5.4, maxLean: 0.75, cvt: true, l: 1.87, tail: [0.765, -0.81], rak: -0.68, tunduk: 0.14, pitch: 1.4, calm: 0.92, tone: 0.75, body: -1.8, thin: 108, vol: 0.72 },
+  vario: { name: 'Varia 125', note: 'Skuter 125 cc berpendingin cairan', top: 29, acc: 4.7, flick: 5.4, maxLean: 0.74, cvt: true, l: 1.92, tail: [0.8, -0.82], rak: -0.68, tunduk: 0.14, pitch: 1.34, calm: 0.92, tone: 0.75, body: -1.8, thin: 108, vol: 0.72 },
+  skywave125: { name: 'Swave 125', note: 'Matik 125 cc, roda besar dan jok panjang', top: 28.5, acc: 4.6, flick: 5.0, maxLean: 0.8, cvt: true, l: 1.91, tail: [0.735, -0.87], rak: -0.7, tunduk: 0.14, pitch: 1.28, calm: 0.92, tone: 0.75, body: -1.2, thin: 100, vol: 0.75 },
   omo: { name: 'Omi X', note: 'Skuter listrik besar, bodi futuristik', top: 31.4, acc: 6.0, flick: 4.6, maxLean: 0.72, cvt: true, l: 2.07, tail: [0.71, -0.965], rak: -0.86, tunduk: 0.05, pitch: 1.6, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
   foxr: { name: 'Rubah R', note: 'Skuter listrik buatan dalam negeri', top: 26.4, acc: 5.2, flick: 4.9, maxLean: 0.7, cvt: true, l: 1.95, tail: [0.735, -0.925], rak: -0.8, tunduk: 0.13, pitch: 1.65, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
   alva: { name: 'Elva Satu', note: 'Maxi listrik, motor di roda belakang', top: 25, acc: 5.3, flick: 4.6, maxLean: 0.76, cvt: true, l: 1.98, tail: [0.825, -0.9], rak: -0.86, tunduk: 0.12, pitch: 1.62, calm: 1, tone: 0.5, body: -3, thin: 130, vol: 0.4 },
@@ -116,6 +121,7 @@ export const BIKES = {
   ninjarr: { name: 'Shinobi RR', note: 'Dua tak 150 cc, fairing penuh', tak: 2, dive: 1.6, top: 44.5, acc: 7.6, flick: 4.5, maxLean: 0.84, gears: 6, l: 1.93, tail: [0.89, -0.91], rak: -0.7, tunduk: 0.12, pitch: 1.95, calm: 0.3, tone: 1.1, body: -2, thin: 110, vol: 0.76, cincin: 1.1, rekam: { pitch: 1.5, calm: 0, tone: 1.7, body: 0, thin: 45, vol: 0.62 } },
   win: { name: 'Winning 100', note: 'Motor kerja 100 cc, bandel di segala medan', top: 26.5, acc: 4.1, flick: 4.7, maxLean: 0.83, gears: 4, l: 1.93, tail: [0.707, -0.93], rak: -0.8, jok: [0.803, -0.44, -0.765, 0], tunduk: 0.09, pitch: 1.26, calm: 0.78, tone: 0.8, body: 0, thin: 92, vol: 0.78 },
   tiger: { name: 'Macan 2000', note: 'Motor turing 200 cc 90-an, tahan jauh', top: 34, acc: 5.6, flick: 4.4, maxLean: 0.84, gears: 6, l: 1.97, tail: [0.846, -0.95], rak: -0.8, tunduk: 0.09, pitch: 1.04, calm: 0.72, tone: 0.82, body: 1.5, thin: 74, vol: 0.86 },
+  thunder: { name: 'Guntur 125', note: 'Naked harian 125 cc, irit dan kokoh', top: 30, acc: 4.7, flick: 4.6, maxLean: 0.84, gears: 5, l: 1.96, tail: [0.795, -0.96], rak: -0.78, tunduk: 0.09, pitch: 1.18, calm: 0.8, tone: 0.76, body: 0, thin: 90, vol: 0.8 },
   grand: { name: 'Grandia', note: 'Bebek 90-an, irit dan awet', top: 25.5, acc: 3.9, flick: 5.1, maxLean: 0.7, gears: 4, l: 1.86, tail: [0.65, -0.875], tunduk: 0.16, pitch: 1.25, calm: 0.9, tone: 0.7, body: -1, thin: 100, vol: 0.78 },
   aerok: { name: 'Airo 155', note: 'Skuter sport 155 cc, ban lebar', top: 33.5, acc: 5.3, flick: 4.5, maxLean: 0.74, cvt: true, l: 1.97, tail: [0.855, -0.79], tunduk: 0.12, pitch: 1.18, calm: 0.78, tone: 0.74, body: 0.2, thin: 80, vol: 0.82 },
   iron: { name: 'Besi 883', note: 'Dua silinder V 883 cc, rendah dan berat', top: 46, acc: 6.6, flick: 3.6, maxLean: 0.65, gears: 5, l: 2.21, tail: [0.585, -1.05], rak: -0.8, rakBoks: [0.735, -0.87], tunduk: 0.16, pitch: 0.62, calm: 0.35, tone: 0.66, body: 6.5, thin: 38, vol: 1.05, vtwin: 1 },
@@ -128,17 +134,21 @@ export const BIKES = {
 const HEAD = { cub: [0, 0.93], cb125: [0, 0.83], ola: [0, 0.98], vino: [0, 0.83], nmax: [0.11, 0.74], pulsar: [0, 0.87], cb: [0, 0.8], mt: [0, 0.787], naked: [0, 0.862, 0.958], rxk: [0, 0.9], r15: [0.13, 0.735], r3: [0.14, 0.79] }, lens = {};
 Object.assign(HEAD, { revo: [0, 0.965] });
 Object.assign(HEAD, { suprax: [0, 0.985] });
+Object.assign(HEAD, { kirana: [0, 0.965] });
 Object.assign(HEAD, { jupiterz: [0.064, 0.932] });
 Object.assign(HEAD, { grand: [0, 0.975] });
 Object.assign(HEAD, { ss180: [0, 1.02], sprint: [0, 1.035] });
 Object.assign(HEAD, { xsr: [0, 0.84] });
 Object.assign(HEAD, { xsrcafe: [0, 0.84] });
 Object.assign(HEAD, { cbr: [0.105, 0.812] });
+Object.assign(HEAD, { r15v2: [0.115, 0.782] });
 Object.assign(HEAD, { cbrkyj: [0, 0.803] });
 Object.assign(HEAD, { es2: [0, 0.9] });
 Object.assign(HEAD, { win: [0, 0.86] });
 Object.assign(HEAD, { tiger: [0, 0.884] });
+Object.assign(HEAD, { thunder: [0, 0.875] });
 Object.assign(HEAD, { satria: [0, 0.805] });
+Object.assign(HEAD, { supragtr: [0, 0.99] });
 Object.assign(HEAD, { sonic: [0, 0.795] });
 Object.assign(HEAD, { xadv: [0.14, 0.925] });
 Object.assign(HEAD, { srgt: [0.14, 0.82] });
@@ -146,6 +156,8 @@ Object.assign(HEAD, { zx6r: [0.088, 0.766] });
 Object.assign(HEAD, { bandit: [0, 0.87] });
 Object.assign(HEAD, { mio: [0, 0.968] });
 Object.assign(HEAD, { beat: [0.045, 0.665] });
+Object.assign(HEAD, { vario: [0.07, 0.69] });
+Object.assign(HEAD, { skywave125: [0.085, 0.735] });
 Object.assign(HEAD, { omo: [0.12, 0.655] });
 Object.assign(HEAD, { foxr: [0.075, 0.715] });
 Object.assign(HEAD, { alva: [0, 0.8] });
@@ -473,9 +485,9 @@ function step(dt) {
   const l = locate(P.x, P.z, loc), e = l ? halfW(l.s) + SH : 0, onRoad = (l && Math.abs(l.d) < e) || paved(P.x, P.z); P.near = !!l && Math.abs(l.d) < e + 2; if (l) { P.s = l.s; P.d = l.d; } P.onRoad = onRoad;
   // the lean comes only from the rider's input; the bike turns because it is leaned
   const v = Math.abs(P.v), grip = onRoad ? 1 - wet * 0.12 : 0.55, maxL = Math.min(maxLean() * grip, Math.atan((v * v) / (G9 * 3 * turnGain()))); P.lean += (P.steer * maxL - P.lean) * ease(B.flick * rebah()[1] * cepat(v) * (P.air ? 0.2 : 1), dt); if (!P.air && P.down <= 0) P.yaw -= ((G9 * turnGain() * Math.tan(P.lean)) / Math.max(v, 0.6)) * dt * Math.sign(P.v || 1);
-  const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), hf = groundAt(P.x + fx * 1.1, P.z + fz * 1.1), hr = groundAt(P.x - fx * 1.1, P.z - fz * 1.1), slope = (hf - hr) / 2.2;
   // The front wheel, for the eye only: turned as far as the bend of the moment needs (wheelbase over radius, so it shows at walking pace and is nothing at speed), and for a moment the other way while the bike tips in (countersteering, drawn larger than it is).
   { const L = cache[opt.bike]?.[0].material.setir.value.w || 1.3, laju = (P.lean - (P.lean0 ?? P.lean)) / Math.max(dt, 1e-3); P.lean0 = P.lean; P.setir += ((P.down > 0 || P.air ? 0 : clamp(Math.atan((L * G9 * turnGain() * Math.tan(P.lean)) / Math.max(v, 1.2) ** 2) - 0.03 * laju * clamp((v - 4) / 8, 0, 1), -0.3, 0.3)) - P.setir) * ease(14, dt); }
+  const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), hf = groundAt(P.x + fx * 1.1, P.z + fz * 1.1), hr = groundAt(P.x - fx * 1.1, P.z - fz * 1.1), slope = (hf - hr) / 2.2;
   let a = P.throttle * B.acc * Math.max(0, 1 - Math.pow(v / (onRoad ? B.top : Math.min(B.top, 14)), 2)) * (P.shiftT > 0 ? 0.25 : 1) - G9 * 0.55 * (slope / Math.hypot(1, slope)); a -= Math.sign(P.v) * (0.25 + 0.0012 * v * v + (onRoad ? 0 : 0.8)); if (P.air) a = 0; const v0 = P.v;
   if (P.brake > 0.05 && !P.air) { if (P.v > 0.3) a -= P.brake * (onRoad ? 9 - wet * 1.5 : 5); else if (P.down <= 0) a = P.v > -1.1 ? -2.2 * P.brake : 0; } P.v += a * dt; if (v0 > 0 && P.v < 0 && P.throttle < 0.1) P.v = P.brake > 0.05 ? P.v : 0; if (v < 0.35 && P.throttle < 0.05 && P.brake < 0.05 && Math.abs(slope) < 0.35) P.v = 0;
   P.squat += (clamp((v0 - P.v) / dt / 9, -0.6, 1) * 0.045 - P.squat) * ease(7, dt);
