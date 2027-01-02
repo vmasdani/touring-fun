@@ -1505,6 +1505,16 @@ Found by the agents
 - A station's terms are on its terms page, not on its "listen" page: several operators forbid embedding there, and one (SomaFM) names video games. Stations that forbid it are also hidden in the tuner (`radio.js`).
 - The classical recordings (22 files, 131 MB) are in the Cloudflare R2 bucket `touring-fun-musik`, served at `musik.vmasdani.my.id`; the copies they were uploaded from are in `.work/tmp/radio/klasik/` (ignored by git). A new piece is uploaded with `npx cf r2 objects put <name> --bucket-name touring-fun-musik --content-type audio/mpeg --file <path>` from `server/` and gets a row in `LAGU` and a line in `CREDITS.md`. A custom domain of a bucket answers 403 (error 1014) for some minutes after it is attached, while its certificate is pending.
 
+### Found while adding the parcel to another city (2027-01-02)
+
+- A new kind of job needs: an entry in `KERJA`, its mark in `TANDA` and the icon `t_<kind>` (both can be added from `tugas.js` with `tambahIkon`), a picture in `SIMBOL` of `tugas_rupa.js`, its sentences in `cerita`, the English lines in `bahasa.js`, and the slot table at the top of `tools/cek_tugas.js`.
+- What `karier.jauh(d)` is given is multiplied by `NYATA`. To show real kilometres through code that calls it, hand it the real metres divided by `NYATA` (`jarakO`, `sisaA` in `tugas.js`); nothing in `hp.js` has to change.
+- `karier.sejak` (metres since a jump) is set to 0 by `teleport` and by a rescue, but not by the start of a race nor by a reload. To tell riding into an area from jumping into it, also check the area the rider came from and the distance to the end of the side road (`lintasan` in `tugas.js`).
+- After a reload the game starts in Puncak. A job over several areas goes on from any area of its chain, so the rider jumps back (and pays) or rides.
+- `pindah.js` does not load in node: it imports `buku.js`, which imports `bahasa.js`, which needs `document`. For sums outside the browser, replace that import in a copy by a one-line `kunci`.
+- A scripted ride with auto steer follows the main road and never takes a side road. A ride time "measured" that way to a place on a side road is the limit of the script, not a time. `.work/tmp/kota/naik.js` rode along the route guide instead.
+- `cek_tugas.js` searches 600 offers for a kind (`cari()`); its views for pictures are `lihat=daftar` and `lihat=kota` (`&lompat=1` for the state after a jump). It runs about 4 minutes.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

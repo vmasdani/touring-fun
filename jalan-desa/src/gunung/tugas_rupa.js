@@ -12,6 +12,7 @@ const PETAK = 128, KOLOM = 4, MAKS = 64, KREM = '#efe9da', GELAP = '#33444c', SI
 const garis = (g, P, w) => { g.lineWidth = w; g.beginPath(); P.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }, bulat = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }, kotak = (g, x, y, w, h, r = 4) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
 const SIMBOL = {
   paket: [GELAP, (g, c) => { kotak(g, -32, -12, 64, 42, 4); kotak(g, -37, -30, 74, 15, 4); g.fillStyle = c; g.fillRect(-7, -30, 14, 28); }],
+  antarkota: [GELAP, (g, c) => { kotak(g, -38, -12, 46, 36, 4); kotak(g, -42, -28, 54, 13, 4); g.beginPath(); g.moveTo(16, -18); g.lineTo(42, 6); g.lineTo(16, 30); g.closePath(); g.fill(); g.fillStyle = c; g.fillRect(-21, -28, 12, 26); }], // a parcel on its way to another city
   ojek: [GELAP, (g, c) => { g.lineWidth = 8; for (const x of [-24, 24]) { g.beginPath(); g.arc(x, 20, 12, 0, 7); g.stroke(); } garis(g, [[-26, 6], [8, 6], [22, 20]], 10); garis(g, [[18, -8], [26, 20]], 7); for (const [x, y] of [[4, -27], [-20, -27]]) { bulat(g, x, y, 10); garis(g, [[x - 1, y + 14], [x - 3, 2]], 13); } }], // two on a motorcycle
   foto: [GELAP, (g, c) => { kotak(g, -36, -18, 72, 48, 9); kotak(g, -16, -30, 32, 18, 5); g.fillStyle = c; bulat(g, 0, 6, 17); g.fillStyle = KREM; bulat(g, 0, 6, 9); }],
   hilang: [GELAP, (g) => { g.lineWidth = 10; g.beginPath(); g.arc(-7, -8, 21, 0, 7); g.stroke(); garis(g, [[10, 9], [31, 30]], 13); }], // a magnifying glass
