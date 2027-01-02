@@ -1474,6 +1474,15 @@ Found by the agents
 - `devserve.py --fallback <worktree>` on a folder that holds only the old model files serves the game as it was before, for before and after pictures from one probe.
 - An assigned port can be taken too: look before use.
 
+### Found while making the career's texts fuller (2027-01-02)
+
+- The user found icons with two words too short in three places and asked for sentences there: the welcome, the bike comparison, the jobs. Elsewhere the rule of few words stands (`CLAUDE.md`).
+- A sentence with parts is `['text {0}', part]` for `tulis()`; a part that is a string is looked up in the dictionary too, so a lower-case word inside a sentence needs its own lower-case entry (`'tas': 'bag'`).
+- A job's sentence is built when shown (`cerita(o)`), not stored with the offer: offers are drawn again from the day's seed and saved jobs keep working.
+- On a phone the only free strip of the ride is under the HUD strip, left of the music button (`left:158px; top:118px`, about 400 px wide): the effect card, the money's sum and the note of a taken job share it, one at a time.
+- The probes that jump by map (`cek_pindah.js`) mark every place of an area as found; with only one found, every other place of it is locked.
+- The effects probe waits for the roll: the number starts to move 0.6 s after the booking (`KUMPUL`), so a check of the wallet's text must wait longer than that.
+
 ### Found while adding the career's effects and the internet radio (2027-01-02)
 
 - `karier.ubah` is the one ledger. With effects on, the wallet in the HUD shows `meriah.nilai`, which rolls toward `karier.uang`: a probe reads the real one. `#kHud`'s children are read by index (wallet, fuel, energy): append a new chip and place it with CSS `order`.

@@ -518,7 +518,7 @@ The start menu chooses between Santai (the game as it always was: every bike, no
 
 ### Jumps by map
 
-- In career mode a jump from the map screen is travel and costs money; in casual mode it is free as ever. An area is known when the rider is there or the travel book has a place found there, a link ridden to it or kilometres ridden in it. Places of an unknown area show a lock.
+- In career mode a jump from the map screen is travel and costs money; in casual mode it is free as ever. An area is known when the rider is there or the travel book has a place found there, a link ridden to it or kilometres ridden in it. Places of an unknown area show a lock, and so does a place not found yet in a known area, with the road within 250 m of it: the rider has to ride there once.
 - The price is what the fuel or the charge for the kilometres costs on the bike in use, plus the fare of every ferry on the way. Inside an area the kilometres are the game's own; between areas the real road distance (`KM` in `pindah.js`, approximate) divided by `SKALA` = 30, because an area of about 100 km is a model of about 3 km. The tank and the rider's energy are not changed by a jump.
 - Too little money, a debt, an empty tank or a flat battery: the price is amber and nothing happens. That is no dead end: riding, the push and the tow go on, on credit if need be. A tap on the large map shows the price first and jumps on the second tap.
 - Free as before: the tow, the push, passing out, the jump to the dealer in the welcome, races and practice from the menu, leaving a circuit by its gate. Riding onto a ferry costs nothing.
@@ -529,9 +529,14 @@ The start menu chooses between Santai (the game as it always was: every bike, no
 - "Karier baru" on the profile screen, and in the phone's Akun page for a player without an account, asks twice and then wipes the career only (`karier.hapus()`): the travel book stays, so do the known areas. The welcome follows. With an account the empty career replaces the cloud save, unless another device played on since the last sync: then the choice screen decides.
 - The profile button of the start menu shows the account's name, else the online name, else "Masuk".
 
+### What a job says
+
+- Every offer carries the giver's request as a sentence made from its data (`cerita` in `tugas.js`): the destination, the thing lost and the place nearest to where it lies, the thing to buy and what it costs, the hour of a photograph. The request stands in the phone's list; with a second sentence about the rule of that kind of job it stands on the job card and, for eight seconds after the job is taken, at the top of the ride. After that it is found again on the phone, under Kerjaan, on the running job.
+
 ### Effects
 
 - Career mode answers what was earned with a short effect: the wallet's number rolls with a coin tick or a cash-register ring by the amount, spending gives a dull thunk, a finished job shows its pay line by line and a stamp, filling and eating tick the bar full, and rare moments (a bike bought, a place found, a new rank, an event ended well) get a card or a banner. Jobs in a row without a fall, a late delivery or a cancel show a chip `x2`, `x3` beside the wallet; it changes no pay.
+- Money shows first as its sum under the wallet, green with a plus or red with a minus, large, for 0.6 s; then the sum shrinks up into the wallet while the number rolls and the sound plays.
 - One effect per event, in the HUD's corners only; bookings within two seconds merge into one roll and one sound; every sound stays below the engine. The setting `Efek` (full, sparing, off) is in the graphics tab in career mode; a system that asks for reduced motion starts sparing. Casual mode has none of it.
 
 ## 11. Accounts and the cloud save
