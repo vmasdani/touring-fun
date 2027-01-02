@@ -95,7 +95,7 @@ A player who makes an account gives a name and a password; nobody has to. The ac
 
 ## Accounts and saves
 
-The code is in `akun.js`, the tables are in `migrations/0001_akun.sql`, and the game's side is `jalan-desa/src/gunung/akun.js`. The game stays fully playable without it: local storage is the truth and the save here is a copy that follows it. Money is single-player and never goes on a leaderboard. The routes run in the Worker and do not wake the Durable Object, with one exception at a sign-up (*Names*).
+The code is in `akun.js`, the tables are in `migrations/`, and the game's side is `jalan-desa/src/gunung/akun.js`. The game stays fully playable without it: local storage is the truth and the save here is a copy that follows it. Money is single-player and never goes on a leaderboard. The routes run in the Worker and do not wake the Durable Object, with one exception at a sign-up (*Names*).
 
 All routes are under `/touring-fun-mp/akun/`, with JSON in and out. Those marked * need the header `Authorization: Bearer <token>`.
 
@@ -108,6 +108,8 @@ All routes are under `/touring-fun-mp/akun/`, with JSON in and out. Those marked
 | `GET nama?n=...` | | `{ bebas }`: true when no account has the name |
 | `GET simpan` * | | `{ rev, data, t }`, the newest save and its time (ms); `{ rev: 0, data: null, t: 0 }` when there is none |
 | `PUT simpan` * | `{ rev, data, harta, km }` | `{ rev }`, the new revision. `rev` in the request is the revision this save was made from, 0 for the first. `data` is text of at most 32 kB (32,768 bytes in UTF-8) that the server does not read; `harta` (rupiah, money and bikes) and `km` are numbers. When `rev` is not the stored one nothing is stored, and the answer is 409 with the stored `{ e: "konflik", rev, data, t }` |
+| `POST ajak` | `{ nama, vid }` | a newcomer opened the link of the account `nama`: `{ baru: true, nama }` with the name as the account writes it, or `{ baru: false }` (*Inviting friends*) |
+| `POST ajakjadi` | `{ vid }` | `{}`; that newcomer has finished a first job |
 | `POST sandi` * | `{ lama, baru }` | `{}`; the password is changed and the other sessions end |
 | `POST pulih` | `{ nama, kode, baru }` | `{ kode }`, a new recovery code; all sessions end, so the player logs in again. Capital letters, spaces and dashes in the code do not matter |
 | `POST hapus` * | `{ sandi }` | `{}`; the account is deleted with its save, sessions and devices |
@@ -132,6 +134,15 @@ An error is a code in `e`, never a sentence:
 | `server` | 503 | the database did not answer |
 | `luring` | | made by the game's module, not by the server: no server, no network, or no answer |
 
+### Inviting friends
+
+An account's link is `https://vmasdani.my.id/touring-fun/?ajak=<name>` (spaces as `_`). The newcomer gets Rp 100.000, the inviter Rp 250.000 after the newcomer's first job. The server never books money: it keeps who invited whom (`ajakan`) and tells the inviter's game which rewards wait. The amounts and the cap are `AJAK` in `akun.js`; the two amounts are also `AJAK` in the game's `simpanan.js`, which books them.
+
+- **Who is new**: a visitor id that was never written down before and is on no account older than the invitation. That rules out every device of the inviter. The game itself only asks on a device without a career, a travel book or a login. Somebody who clears the browser's storage is a new visitor; the cap bounds what that brings.
+- **The cap**: three rewards a day (WIB) for one inviter. Further ones get the next day with room, none is dropped.
+- **Delivery**: `GET simpan` also answers `ajak: { h, jadi, tunggu }` (`h`: ids of at most 12 rewards that wait; friends with a job done; friends without one) and `PUT simpan` answers `ajak: { h }`. The game books a reward and keeps its id in the career in one write, and sends the ids of its career as `ajak` with every save. A reward is struck off only when a save that holds its id has been stored.
+- The worth check below leaves room for the bonus and for the rewards struck off with that save.
+
 ### Names
 
 The characters are those of the online names (letters and digits of any script, space, `_`, `.`, `-`), 3 to 16 of them. Two names are the same when they fold to the same text (`lipatNama` in `stats.js`): Unicode NFKC (so full-width letters are the ordinary ones), every run of spaces and `_` becomes one space, spaces at the ends go away, then upper case, lower case and NFKC again (so `ß` is `ss`). Accents count, and so do dots and dashes. Look-alikes of other scripts (a Cyrillic `а` for a Latin `a`) are not the same name.
@@ -150,12 +161,14 @@ Passwords and recovery codes are stored as `iterations$salt$hash`: PBKDF2-SHA256
 | --- | --- | --- |
 | `AKUN_BARU` | 2,000 | new accounts a day (UTC); deleted ones count |
 | `HARTA_JAM` | 40,000,000 | rupiah an hour that a net worth may grow between two saves, plus 5,000,000; above it the account gets a flag and a count (`tanda`, `tandaN`). The save is stored all the same, and nothing reads the flag yet. The allowance is given for each save, so many small steps are not noticed |
+| `AJAK_BARU` | 5,000 | invited newcomers written down a day (UTC); the default is in the code |
 | `AKUN_DAFTAR` | 20 | sign-ups an hour per client, refused ones included (not those with a bad name or password). High, because most players are on phones and a mobile network puts many of them behind one address |
 | `AKUN_MASUK` | 40 | passwords and recovery codes checked in 10 minutes per client: `masuk`, `pulih`, `sandi` and `hapus` together |
 | `AKUN_SIMPAN` | 20 | saves a minute per account |
 | `AKUN_NAMA` | 30 | name checks a minute per client |
+| `AKUN_AJAK` | 30 | `ajak` and `ajakjadi` together in 10 minutes per client |
 
-The last four are not in `cloudflare.config.ts`; the defaults are in the code. They use the counters of the statistics page, with the same weakness: they count per Cloudflare data centre. Players behind one address (a mobile network can put many behind one) share a limit. On a server without `STATS_KEY` they count only in the memory of each Worker instance.
+The last five are not in `cloudflare.config.ts`; the defaults are in the code. They use the counters of the statistics page, with the same weakness: they count per Cloudflare data centre. Players behind one address (a mobile network can put many behind one) share a limit. On a server without `STATS_KEY` they count only in the memory of each Worker instance.
 
 ### First deploy
 

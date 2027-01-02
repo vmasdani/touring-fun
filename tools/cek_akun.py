@@ -1,9 +1,9 @@
 """Checks accounts and the cloud save in the game (simpanan.js) against a local accounts server, with two browser contexts as two devices.
 
     python tools/devserve.py --port 8101 --root .
-    python tools/cek_akun.py --port 8101 [--server 8789] [--out .work/shots/akun] [--tmp .work/tmp] [--only uji|hapus|gambar|jam]
+    python tools/cek_akun.py --port 8101 [--server 8789] [--out .work/shots/akun] [--tmp .work/tmp] [--only uji|hapus|ajak|gambar|gambarajak|jam]
 
-uji: plays through the rules, every line is "ok" or "FAIL". gambar: pictures of the button and of every view at 1920 x 1080 and 844 x 390. jam: counts the requests of an hour of riding and an hour of standing still
+uji: plays through the rules, every line is "ok" or "FAIL" (hapus and ajak, inviting friends, are parts of it and can run alone). gambarajak: pictures of the invitation at 740 x 360 and 1280 x 720. gambar: pictures of the button and of every view at 1920 x 1080 and 844 x 390. jam: counts the requests of an hour of riding and an hour of standing still
 (the clock of the syncing runs 20 times as fast, the ride does not).
 It starts the server itself (server/node_modules must be there: npm ci), on a fresh database in a new folder under --tmp (it is not deleted), stops and starts it in the middle, and ends it. The page is opened with ?mp=ws://localhost:<server>/touring-fun-mp/ws.
 Needs about ten minutes, because the game is loaded a dozen times. The helpers in the page are tools/cek_akun.js.
@@ -55,15 +55,15 @@ class Alat:
         self.a = a; self.ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=touch); self.touch = touch; self.page = None; self.err = []; self.minta = []
         self.ctx.add_init_script("try { const k = 'jalan-gunung', o = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ grafik: 'rendah', grafikUkur: 1, mute: true, ...o" + (", bahasa: 'en'" if en else '') + " })) } catch (e) {}")
 
-    def muat(self, mp=True, lagi=True):
+    def muat(self, mp=True, lagi=True, q=''):
         if not self.page:
             self.page = self.ctx.new_page(); self.page.on('console', lambda m: self.err.append(m.text + ' ' + str((m.location or {}).get('url', ''))) if m.type == 'error' else None); self.page.on('pageerror', lambda e: self.err.append('pageerror: ' + str(e)))
             self.page.on('request', lambda r: self.minta.append(r.method + ' ' + r.url.split('/akun/')[1].split('?')[0]) if '/touring-fun-mp/akun/' in r.url and r.method != 'OPTIONS' else None)
-        t = time.time(); self.page.goto(f'http://localhost:{self.a.port}/' + (f'?mp=ws://localhost:{self.a.server}/touring-fun-mp/ws' if mp else ''), wait_until='domcontentloaded')
+        t = time.time(); self.page.goto(f'http://localhost:{self.a.port}/' + (f'?mp=ws://localhost:{self.a.server}/touring-fun-mp/ws{q}' if mp else ''), wait_until='domcontentloaded')
         try: self.page.wait_for_function('window.__g || window.__err', timeout=180000)
         except Exception:
             print('load timeout', self.err[-3:]); self.tutup()
-            if lagi: time.sleep(60); return self.muat(mp, False)
+            if lagi: time.sleep(60); return self.muat(mp, False, q)
             raise
         if self.touch: self.page.evaluate("() => document.body.classList.add('touch')")
         self.page.wait_for_function('window.__g.simpanan'); self.page.evaluate(UJI); time.sleep(1); self.lama = time.time() - t; return self
@@ -120,7 +120,7 @@ def uji(br, a, P):
     k = A.js("const L = []; __g.toMenu(); for (const i of [13, 15, 15, 15, 15, 15, 15, 15, 15]) { L.push((await window.uji.pad(i)).sel || 'akunGo'); if (document.querySelector('#akunGo.sel')) break; } const ada = document.querySelector('#akunGo.sel') !== null; window.uji.lepasPad(); return [ada, L];"); ok(k[0], 'gamepad: the button in the corner is reached', k)
     # delete
     A('buka'); A('tekan', 'Hapus akun'); r = A('form', {'akSandi': 'bukan-ini'}); ok(r['pesan'] == 'Sandi salah', 'delete: a wrong password', r); isiA = A.milik(); r = A('form', {'akSandi': 'sandi-baru-2'}); k = A('keadaan'); ok(r['lihat'] == 'masuk' and k['warna'] == 0 and not k['masuk'] and A.milik() == isiA, 'deleted: grey, local progress stays', k); n = len(A.minta); A('maju', {'uang': 5}); A('sinkron'); ok(len(A.minta) == n, 'and nothing is sent any more')
-    hapus(br, a)
+    hapus(br, a); ajak(br, a, P)
     print('full save:', A('penuh')); print('console errors of the first device:', sorted({x[:150] for x in A.err})); A.tutup(); [x.ctx.close() for x in (A, B, C)]
 
 
@@ -135,6 +135,37 @@ def hapus(br, a):
     # an empty book, and the server gone on meanwhile: the wiped device does not count as a fresh one
     D = Alat(br, a); D.muat(); D('karier', 'grand'); D('buka'); D('daftar', 'Hapus 2', SANDI); D('tekan', 'Sudah kucatat'); D('tutup'); D.js("const r = await S.akun.ambil(), d = JSON.parse(r.data); d.karier.uang = 9e6; await S.akun.kirim({ rev: r.rev, data: JSON.stringify(d), harta: 1, km: 1 }); S.buku.found.clear(); for (const k in S.buku.km) delete S.buku.km[k];"); D('buka'); r = D('hapusKarier'); time.sleep(1); k = D('keadaan'); ok(r['karier'] is None and k['uang'] is None and k['konflik'], 'another device played on: the old career does not slip back, the player is asked', [r, k]); D.js("__g.karier.mundur()"); time.sleep(1.5); k = D('keadaan'); ok(k['lihat'] == 'pilih', 'the choice opens in the menu', k); ok(D('kartu', False) == 'isi' and D('keadaan')['uang'] is None and D('awan')['motor'] is None, 'this device picked: gone for good', [D('keadaan'), D('awan')])
     for x in (A, B, D): x.tutup(); x.ctx.close()
+
+
+def ajak(br, a, P):
+    # inviting friends: ?ajak=<account>, the bonus of the newcomer, the reward of the inviter
+    I = Alat(br, a); I.muat(); I('karier', 'grand'); I('buka'); ok(I.js("return document.querySelector('.aJ.diam')?.textContent || ''").startswith('Buat akun untuk ajak teman, Rp 250.000'), 'no account: one line that leads to making one'); I('daftar', 'Ajak 01', SANDI); I('tekan', 'Sudah kucatat'); k = I('ajak'); ok(k['jadi'] is None or (k['jadi'], k['tunggu']) == (0, 0), 'nobody invited yet', k)
+    I.ctx.grant_permissions(['clipboard-read', 'clipboard-write']); r = I.js("await new Promise((r) => setTimeout(r, 500)); document.getElementById('akAjak').click(); await new Promise((r) => setTimeout(r, 400)); return [await navigator.clipboard.readText(), document.querySelector('.aJb').textContent]"); ok(r == ['https://vmasdani.my.id/touring-fun/?ajak=Ajak_01', 'Tersalin'], 'the button copies the link', r)
+    r = I.js("for (const e of document.querySelectorAll('.sel')) e.classList.remove('sel'); S.select(document.getElementById('akSimpan')); return 1"); r = I('pad', 12); ok(r['sel'].startswith('Ajak teman'), 'gamepad: up from the tiles', r); I('pad', 0); ok(I.js("return document.querySelector('.aJb').textContent") == 'Tersalin', 'gamepad: A shares'); r = I('pad', 13); ok(not r['sel'].startswith('Ajak teman'), 'gamepad: and down again', r); I('lepasPad'); I('tutup')
+    # the newcomer
+    L = '&ajak=Ajak_01'; N = Alat(br, a); N.muat(q=L); k = N('ajak'); ok(N.minta == ['POST ajak'] and k['aj']['s'] == 1 and k['aj']['n'] == 'Ajak 01', 'a newcomer opens the link: written down, asked once', [N.minta, k]); N.muat(); k = N('ajak'); ok(len(N.minta) == 1 and k['aj']['s'] == 1, 'a reload without the link keeps it and asks nothing', [N.minta, k])
+    r = N('sambutan'); ok(r['lihat'] == 'awal' and r['salam'] == 'Diajak Ajak 01+Rp 100.000', 'the welcome names the inviter', r); N.js('__g.karier.mundur()'); N('karier', 'mio'); time.sleep(2.5); k = N('ajak'); ok(k['uang'] == 500000 and k['aj'].get('m') == 1 and not k['aj'].get('b'), 'the career started: the bonus waits for the ride', k); N('berkendara'); time.sleep(2.5); k = N('ajak'); ok(k['uang'] == 600000 and k['buku'] == [100000] and k['id'] == [0], 'riding: 100.000 through the ledger', k)
+    N.js("S.store.set('ajakan', { ...S.aj, b: 0 })"); N.muat(); N('berkendara'); time.sleep(2.5); k = N('ajak'); ok(k['buku'] == [100000] and k['aj']['b'] == 1, 'the page died before it noted the bonus: not booked twice', k); ok('POST ajakjadi' not in N.minta and I.js("const r = await S.akun.ambil(); return r.ajak") == {'h': [], 'jadi': 0, 'tunggu': 1}, 'no job yet: the inviter waits')
+    N.js("__g.karier.terima(40000, 'tugas')"); time.sleep(3); k = N('ajak'); ok(N.minta.count('POST ajakjadi') == 1 and k['aj']['k'] == 1 and not k['jam'], 'the first job is told once, then the clock stops', [N.minta, k]); N.js("__g.karier.terima(40000, 'tugas')"); time.sleep(2); N.muat(); time.sleep(2); ok(N.minta.count('POST ajakjadi') == 1 and N.minta.count('POST ajak') == 1, 'and never again', N.minta)
+    # the inviter
+    u = I('ajak')['uang']; I.muat(); time.sleep(2); k = I('ajak'); ok(k['h'] == 1 and k['jadi'] == 1 and k['uang'] == u, 'the next visit: the reward is there, not yet booked in the menu', k); I.js("Storage.prototype.setItem = () => {}; S.akun.minta = async () => ({ ok: false, e: 'luring' })"); I.js("const m = __g.karier.meriah, c = m.catat; window.__c = []; m.catat = function (n, x) { c.call(this, n, x); if (x === 'ajak') window.__c.push([n, !!this.gul, this.hidup]); };"); I('berkendara'); time.sleep(3); r = I.js('return window.__c'); k = I('ajak'); ok(k['uang'] == u + 250000 and k['buku'] == [250000] and k['id'] and r == [[250000, True, True]], 'riding: 250.000 through the ledger, with the effect of the wallet', [k, r])
+    I.tutup() # nothing of that ride was stored or sent: a crash right after the booking
+    I.muat(); time.sleep(2); k = I('ajak'); ok(k['uang'] == u and k['h'] == 1, 'the page died before the booking was stored: the reward is still offered', k); I('berkendara'); time.sleep(3); k = I('ajak'); ok(k['uang'] == u + 250000 and k['buku'] == [250000], 'and booked, once', k)
+    P.mati(); I.muat(); I('berkendara'); time.sleep(2.5); ok(I('ajak')['uang'] == u + 250000, 'booked and not sent, a start without a server: kept, not doubled'); P.nyala(); I.js('S.akun.lagi(); S.diambil = false; await S.sinkron(); await S.sinkron();'); time.sleep(1); k = I('ajak'); r = I.js('return (await S.akun.ambil()).ajak'); ok(r == {'h': [], 'jadi': 1, 'tunggu': 0} and k['buku'] == [250000], 'sent: the server strikes it off', [r, k])
+    B = Alat(br, a); B.muat(q=L); B('buka'); B('masuk', 'Ajak 01', SANDI); B.js("__g.karier.pilihMode('karier')"); time.sleep(2); B('berkendara'); time.sleep(3); k = B('ajak'); ok(k['buku'] == [250000] and k['uang'] == u + 250000, 'a second device of the inviter: the money once, no bonus', k)
+    B.js("__g.karier.terima(40000, 'tugas')"); time.sleep(3); r = I.js('return (await S.akun.ambil()).ajak'); ok(r['jadi'] == 1 and not r['h'], 'his own second device earns no reward', r); B.tutup(); B.ctx.close()
+    n = len(N.minta); N.muat(q='&ajak=Orang_Lain'); time.sleep(1); ok(N('ajak')['aj']['n'] == 'Ajak 01' and len(N.minta) == n, 'another link later changes nothing'); D = Alat(br, a); D.muat(q='&ajak=Tidak_Ada'); k = D('ajak'); r = D('sambutan'); ok(k['aj']['s'] == 2 and r['salam'] == '' and not k['jam'], 'a link of nobody: nothing shown', [k, r]); D.tutup(); D.ctx.close()
+    # without a server
+    P.mati(); O = Alat(br, a); O.muat(q=L); O('karier', 'grand'); O('berkendara'); time.sleep(2); k = O('ajak'); ok(k['aj']['s'] == 0 and k['uang'] == 500000, 'the link without a server: the career starts, the bonus waits', k); ok(not [x for x in O.err if '/akun/' not in x and ':%d' % a.server not in x and '404' not in x], 'and no error', O.err[:4]); P.nyala(); O.js('S.akun.lagi(); S.ajT = 0;'); time.sleep(4); k = O('ajak'); ok(k['uang'] == 600000 and k['aj']['s'] == 1, 'the server is back: written down and booked', k)
+    for x in (I, N, O): x.tutup(); x.ctx.close()
+
+
+def gambarajak(br, a, P):
+    for ukur, w, h, touch in (('hp', 740, 360, True), ('pc', 1280, 720, False)):
+        for en in (False, True):
+            n = 'ajak_' + ukur + ('_en' if en else ''); nama = 'Ajak ' + ukur + str(int(en)); A = Alat(br, a, w, h, touch, en); A.muat(); A('karier', 'grand'); A('buka'); A.foto(n + '_tanpa'); A('daftar', nama, SANDI); time.sleep(0.6); A.js("document.getElementById('akNoted').click()"); time.sleep(1); A.js("S.hadiah = { n: S.akun.nama, h: [], jadi: 3, tunggu: 12 }; S.lukis()"); A.foto(n + '_isi')
+            B = Alat(br, a, w, h, touch, en); B.muat(q='&ajak=' + nama.replace(' ', '_')); B('sambutan'); B.foto(n + '_sambut'); B.js('__g.karier.mundur()'); B('karier', 'grand'); B.js("__g.G.mid = true; document.getElementById('go').click(); for (let i = 0; i < 80 && !__g.karier.s.buku.some((q) => q[2] === 'ajak'); i++) await new Promise((r) => setTimeout(r, 50));"); B.foto(n + '_naik'); B.js("await new Promise((r) => setTimeout(r, 2500)); S.karier.hp.buka('ride', 'dompet')"); time.sleep(0.5); B.foto(n + '_dompet')
+            for x in (A, B): x.tutup(); x.ctx.close()
 
 
 def gambar(br, a, P):
@@ -161,8 +192,8 @@ def main():
     try:
         with sync_playwright() as pw:
             br = pw.chromium.launch(executable_path=BRAVE, headless=True, args=['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio', '--disable-brave-update', '--no-first-run'])
-            for n, f in (('uji', uji), ('hapus', lambda br, a, P: hapus(br, a)), ('gambar', gambar), ('jam', jam)):
-                if (not a.only and n != 'hapus') or n in a.only.split(','): f(br, a, P) # hapus is a part of uji
+            for n, f in (('uji', uji), ('hapus', lambda br, a, P: hapus(br, a)), ('ajak', ajak), ('gambarajak', gambarajak), ('gambar', gambar), ('jam', jam)):
+                if (not a.only and n not in ('hapus', 'ajak', 'gambarajak')) or n in a.only.split(','): f(br, a, P) # hapus and ajak are parts of uji
             br.close()
     finally: P.mati(); print('the database and the log of this run stay in', d)
     print('failed: ' + '; '.join(gagal) if gagal else 'all passed')

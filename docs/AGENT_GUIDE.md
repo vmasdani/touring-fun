@@ -1515,6 +1515,19 @@ Found by the agents
 - A scripted ride with auto steer follows the main road and never takes a side road. A ride time "measured" that way to a place on a side road is the limit of the script, not a time. `.work/tmp/kota/naik.js` rode along the route guide instead.
 - `cek_tugas.js` searches 600 offers for a kind (`cari()`); its views for pictures are `lihat=daftar` and `lihat=kota` (`&lompat=1` for the state after a jump). It runs about 4 minutes.
 
+### Found while adding the invitation of friends (2027-01-02)
+
+- D1 binds every JavaScript number as a REAL: `COUNT(*) / ?` is no integer division. Write `CAST(? AS INTEGER)`.
+- A new table means: the migration is applied to the real database before the Worker that needs it is deployed (`npx cf d1 migrations apply <database id>` in `server/`), because without the table the save routes answer 404. The game goes out last.
+- `server/akun_test.mjs` needs a local server started by hand (its first lines say how); in a worktree link the packages first: `cmd //c "mklink /J server\\node_modules D:\\touring-fun\\server\\node_modules"`, and remove the link with `cmd //c rmdir`, never with a recursive delete. A local server started with `&` in Git Bash is stopped with `taskkill //PID $(cat /proc/$!/winpid) //T //F`.
+- `cek_akun.py --only uji` takes about 20 minutes, `--only ajak` (the invitation alone) about 8, `--only gambarajak` makes its pictures. Start them in the background with the output in a file.
+- A ride in a probe books the reward of a found place (Rp 25.000) within seconds: a sum of money checked after a ride must leave the reasons `tempat` and `cap` out.
+- Buttons of `#akun` ignore presses for 350 ms after the screen is drawn again; a probe has to wait.
+- The career's welcome card fills a phone of 360 px in height. Anything new there goes into its head (`#kAtas`), not below.
+- To play a crash in a probe: replace `Storage.prototype.setItem` and the request function (`S.akun.minta`), then close the page.
+- `simpanan.js` adds to the career from outside (it wraps `karier.sambut` as it wraps `store.set`), so `karier.js` did not have to change.
+- `tools/gabung.py` fails on every line with `'\n' -> '\r\n'` when the base was taken with `git cat-file -p` or `git show`: take it with `git cat-file --filters <commit>:<path>`.
+
 ## 9. Keeping this guide
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.

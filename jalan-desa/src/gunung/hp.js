@@ -18,6 +18,7 @@ tambahIkon({
 });
 const HAL = { kerjaan: ['kerjaan', 'Kerjaan'], dompet: ['dompet', 'Dompet'], motor: ['motor2', 'Motor'], cari: ['cari', 'Cari'], bantuan: ['bantuan', 'Bantuan'], akun: ['akun', 'Akun'] }; // tile: icon and word
 const SEBAB = { bensin: 'pompa', cas: 'colok', baterai: 'tukar', makan: 'mangkuk', beli: 'dealer', jual: 'jual', modal: 'karier', tempat: 'pin', rute: 'lorong', sirkuit: 'piala', cap: 'pin', tugas: 'kerjaan', hadiah: 'piala', balapan: 'tiket', titip: 't_beli', oleh: 'oleh', kejadian: 'orang', derek: 'derek', pingsan: 'mangkuk' }; // the icon of a booking by its reason; any other: the wallet
+Object.assign(SEBAB, { ajak: 'ajak' }); // inviting a friend (the icon is from simpanan.js)
 export const LAYAN = [['spbu', 't_pompa'], ['mart', 't_toko'], ['warung', 't_mangkuk'], ['dealer', 'dealer']]; // what the page Cari looks for
 
 // ---------- the button "Karier baru" ---------- the first press asks, in red and for a few seconds, the second one wipes. dasar(icon, word, press) makes the button in the style of its screen; the question outlives a redraw of that screen

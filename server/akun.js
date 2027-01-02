@@ -6,8 +6,9 @@ import { NAMA, batas, hex, lipatNama } from './stats.js';
 
 export const AKUN = '/touring-fun-mp/akun/';
 const HARI = 86400000, UMUR = 180 * HARI, PUTARAN = 100000, MAKS = 32768, SESI = 20, ALAT = 20; // UMUR: a session ends this long after its last use; PUTARAN: PBKDF2 iterations, the most that the Workers runtime accepts; MAKS: bytes of a save; SESI, ALAT: sessions and devices kept per account
+const AJAK = { bonus: 1e5, hadiah: 2.5e5, sehari: 3, kirim: 12 }; // inviting a friend: rupiah for the newcomer, rupiah for the inviter, rewards a day (WIB) for one inviter (more wait for the next days), rewards told to the game at once. The game books the money and has the two amounts too (AJAK in simpanan.js); here they only keep the quiet flag quiet
 const ABJAD = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', ID = /^[a-z0-9]{12,40}$/, TOKEN = /^Bearer ([\w-]{43})$/, te = new TextEncoder(); // ABJAD: 32 characters without 0, O, 1 and I
-const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), acak = (n) => crypto.getRandomValues(new Uint8Array(n)), panjang = (s) => [...s].length, tglUtc = (t) => new Date(t).toISOString().slice(0, 10);
+const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), acak = (n) => crypto.getRandomValues(new Uint8Array(n)), panjang = (s) => [...s].length, tglUtc = (t) => new Date(t).toISOString().slice(0, 10), hariWib = (t) => Math.floor((t + 7 * 3600000) / HARI);
 class Galat extends Error { constructor(e, status, more = {}) { super(e); Object.assign(this, { e, status, more }); } } // ends a request with an error code; more: other values of the answer
 
 // ---------- passwords, recovery codes, tokens ----------
@@ -46,6 +47,12 @@ async function sesi(request, env) {
 const sesiBaru = (env, lipat, token, now) => env.DB.prepare('INSERT INTO sesi (token, akun, dibuat, dipakai, habis) SELECT ?, id, ?, ?, ? FROM akun WHERE lipat = ?').bind(token, now, now, now + UMUR, lipat);
 const alat = (env, lipat, vid) => (typeof vid === 'string' && ID.test(vid) ? [env.DB.prepare('INSERT OR IGNORE INTO perangkat (akun, vid) SELECT id, ? FROM akun WHERE lipat = ? AND (SELECT COUNT(*) FROM perangkat p WHERE p.akun = akun.id) < ?').bind(vid, lipat, ALAT)] : []);
 
+// ---------- inviting friends ---------- (README.md, "Inviting friends")
+// The rewards an account may book now: ids, the oldest first. They stay in this list until a save that holds them is stored (PUT simpan), so a crash in between neither loses nor doubles one
+const hadiahQ = (env, akun) => env.DB.prepare('SELECT id FROM ajakan WHERE pengajak = ? AND hari <= ? AND diambil = 0 ORDER BY hari, id LIMIT ?').bind(akun, hariWib(Date.now()), AJAK.kirim);
+// Is this device no newcomer, because it belongs to an account older than the moment ?2? That also covers every device of the inviter
+const LAMA = 'EXISTS (SELECT 1 FROM perangkat p JOIN akun a ON a.id = p.akun WHERE p.vid = ?1 AND a.dibuat < ';
+
 // ---------- routes: each returns the answer, or throws a Galat ----------
 const RUTE = {
   async 'POST daftar'(request, env) {
@@ -79,16 +86,32 @@ const RUTE = {
     return { bebas: !await env.DB.prepare('SELECT 1 FROM akun WHERE lipat = ?').bind(lipat).first() };
   },
 
-  async 'GET simpan'(request, env) { const s = await sesi(request, env); return await env.DB.prepare('SELECT rev, data, t FROM simpan WHERE akun = ?').bind(s.akun).first() || { rev: 0, data: null, t: 0 }; },
+  async 'GET simpan'(request, env) { const s = await sesi(request, env); const [a, h, n] = await env.DB.batch([env.DB.prepare('SELECT rev, data, t FROM simpan WHERE akun = ?').bind(s.akun), hadiahQ(env, s.akun), env.DB.prepare('SELECT COUNT(hari) jadi, COUNT(*) semua FROM ajakan WHERE pengajak = ?').bind(s.akun)]), q = n.results[0]; return { ...(a.results[0] || { rev: 0, data: null, t: 0 }), ajak: { h: h.results.map((x) => x.id), jadi: q.jadi, tunggu: q.semua - q.jadi } }; },
 
   async 'PUT simpan'(request, env) {
     const s = await sesi(request, env); await jaga(request, env, 'akun-simpan', num(env.AKUN_SIMPAN, 20), 60, 'akun ' + s.akun); const b = await isi(request, 3 * MAKS), now = Date.now(); // 3: quotes and line ends grow when text is put into JSON
-    if (!Number.isSafeInteger(b.rev) || b.rev < 0 || typeof b.data !== 'string' || !Number.isFinite(b.harta) || Math.abs(b.harta) > 1e15 || !Number.isFinite(b.km) || b.km < 0 || b.km > 1e9) throw new Galat('isi', 400); if (te.encode(b.data).length > MAKS) throw new Galat('besar', 413);
+    if (!Number.isSafeInteger(b.rev) || b.rev < 0 || typeof b.data !== 'string' || !Number.isFinite(b.harta) || Math.abs(b.harta) > 1e15 || !Number.isFinite(b.km) || b.km < 0 || b.km > 1e9 || (b.ajak !== undefined && !(Array.isArray(b.ajak) && b.ajak.length <= 50 && b.ajak.every(Number.isSafeInteger)))) throw new Galat('isi', 400); if (te.encode(b.data).length > MAKS) throw new Galat('besar', 413);
     const D = env.DB, lama = await D.prepare('SELECT rev, t, harta FROM simpan WHERE akun = ?').bind(s.akun).first(), harta = Math.round(b.harta);
     const r = b.rev === (lama?.rev || 0) ? await (lama ? D.prepare('UPDATE simpan SET rev = rev + 1, data = ?, t = ?, harta = ?, km = ? WHERE akun = ? AND rev = ?').bind(b.data, now, harta, b.km, s.akun, b.rev) : D.prepare('INSERT INTO simpan (akun, rev, data, t, harta, km) VALUES (?, 1, ?, ?, ?, ?) ON CONFLICT (akun) DO NOTHING').bind(s.akun, b.data, now, harta, b.km)).run() : null;
     if (!r?.meta.changes) throw new Galat('konflik', 409, await D.prepare('SELECT rev, data, t FROM simpan WHERE akun = ?').bind(s.akun).first() || { rev: 0, data: null, t: 0 }); // also when another device was faster between the two statements
-    if (lama && harta - lama.harta > 5e6 + num(env.HARTA_JAM, 4e7) * Math.max(0, now - lama.t) / 3600000) await D.prepare('UPDATE akun SET tanda = 1, tandaN = tandaN + 1 WHERE id = ?').bind(s.akun).run(); // richer than riding makes: a quiet flag, the save stands
-    return { rev: b.rev + 1 };
+    // the rewards this save holds are collected, but only if it is this very save that stands there now: another device may have been faster
+    const [amb, h] = await D.batch([...(b.ajak?.length ? [D.prepare(`UPDATE ajakan SET diambil = ? WHERE pengajak = ? AND diambil = 0 AND hari <= ? AND id IN (${b.ajak.map(() => '?').join()}) AND EXISTS (SELECT 1 FROM simpan WHERE akun = ? AND rev = ? AND data = ?)`).bind(now, s.akun, hariWib(now), ...b.ajak, s.akun, b.rev + 1, b.data)] : [D.prepare('SELECT 1 WHERE 0')]), hadiahQ(env, s.akun)]), bonus = AJAK.bonus + (b.ajak?.length ? amb.meta.changes : 0) * AJAK.hadiah;
+    if (lama && harta - lama.harta > 5e6 + bonus + num(env.HARTA_JAM, 4e7) * Math.max(0, now - lama.t) / 3600000) await D.prepare('UPDATE akun SET tanda = 1, tandaN = tandaN + 1 WHERE id = ?').bind(s.akun).run(); // richer than riding makes: a quiet flag, the save stands
+    return { rev: b.rev + 1, ajak: { h: h.results.map((x) => x.id) } };
+  },
+
+  // A newcomer opened the link of an account: written down once per visitor id, and the first inviter stays. { baru: false }: no such account, or no newcomer. Asked again (a lost answer) it says the same
+  async 'POST ajak'(request, env) {
+    const b = await isi(request, 2000), vid = typeof b.vid === 'string' && ID.test(b.vid) ? b.vid : '', now = Date.now(), hari = tglUtc(now), D = env.DB; if (!vid) throw new Galat('isi', 400); await jaga(request, env, 'akun-ajak', num(env.AKUN_AJAK, 30), 600);
+    const [a, l, k, j] = await D.batch([D.prepare('SELECT id, nama FROM akun WHERE lipat = ?').bind(lipatNama(typeof b.nama === 'string' ? b.nama.slice(0, 40) : '')), D.prepare('SELECT a.nama FROM ajakan j LEFT JOIN akun a ON a.id = j.pengajak WHERE j.vid = ?').bind(vid), D.prepare(`SELECT ${LAMA}?2) ya`).bind(vid, now), D.prepare('SELECT ajak FROM jatah WHERE hari = ?').bind(hari)]).then((R) => R.map((r) => r.results[0]));
+    if (l) return l.nama ? { baru: true, nama: l.nama } : { baru: false }; if (!a || k.ya) return { baru: false }; if ((j?.ajak || 0) >= num(env.AJAK_BARU, 5000)) throw new Galat('penuh', 503);
+    await D.batch([D.prepare('INSERT OR IGNORE INTO ajakan (vid, pengajak, t) VALUES (?, ?, ?)').bind(vid, a.id, now), D.prepare('INSERT INTO jatah (hari, baru, ajak) VALUES (?, 0, 1) ON CONFLICT (hari) DO UPDATE SET ajak = ajak + 1').bind(hari)]); return { baru: true, nama: a.nama };
+  },
+
+  // The newcomer has finished a first job: the inviter's reward gets its day, today or the first day with room. The days from today on are always filled without a gap, so the number of rewards in them tells the day; one statement, so two at the same moment cannot take one place
+  async 'POST ajakjadi'(request, env) {
+    const b = await isi(request, 2000), now = Date.now(); if (typeof b.vid !== 'string' || !ID.test(b.vid)) throw new Galat('isi', 400); await jaga(request, env, 'akun-ajak', num(env.AKUN_AJAK, 30), 600);
+    await env.DB.prepare(`UPDATE ajakan SET hari = ?2 + (SELECT COUNT(*) FROM ajakan q WHERE q.pengajak = ajakan.pengajak AND q.hari >= ?2) / CAST(?3 AS INTEGER) /* D1 binds every number as a REAL */ WHERE vid = ?1 AND hari IS NULL AND pengajak IS NOT NULL AND NOT ${LAMA}ajakan.t)`).bind(b.vid, hariWib(now), AJAK.sehari).run(); return {};
   },
 
   async 'POST sandi'(request, env) {

@@ -38,7 +38,10 @@ export class Akun {
   namaBebas(nama) { return this.minta('GET', 'nama?n=' + encodeURIComponent(nama)); } // { bebas }
   ambil() { return this.minta('GET', 'simpan', null, true); } // { rev, data, t }; rev 0 and data null: there is no save yet
   // rev: the revision this save was made from (0 for the first). { rev } is the new one; e 'konflik' comes with the { rev, data, t } of the server. A save whose answer got lost is met again as that conflict: the same text is no conflict
-  async kirim({ rev, data, harta, km }) { const r = await this.minta('PUT', 'simpan', { rev, data, harta, km }, true, true); return r.e === 'konflik' && r.data === data ? { ok: true, rev: r.rev } : r; }
+  // ajak: ids of the invitation rewards that are in this save
+  async kirim({ rev, data, harta, km, ajak }) { const r = await this.minta('PUT', 'simpan', { rev, data, harta, km, ajak }, true, true); return r.e === 'konflik' && r.data === data ? { ok: true, rev: r.rev } : r; }
+  diajak(nama) { return this.minta('POST', 'ajak', { nama, vid: this.vid() }); } // this device opened the link of an account: { baru, nama }
+  ajakJadi() { return this.minta('POST', 'ajakjadi', { vid: this.vid() }); } // and has finished its first job
   gantiSandi(lama, baru) { return this.minta('POST', 'sandi', { lama, baru }, true); }
   async pulih(nama, kode, baru) { const r = await this.minta('POST', 'pulih', { nama, kode, baru }); if (r.ok) this.lupa(); return r; } // r.kode: the new recovery code; then log in with the new password
   async hapus(sandi) { const r = await this.minta('POST', 'hapus', { sandi }, true); if (r.ok) this.simpan({}); return r; }
