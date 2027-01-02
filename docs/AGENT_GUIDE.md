@@ -44,7 +44,7 @@ All in `jalan-desa/src/gunung/` unless a folder is given.
 | Rider extras | luggage on the tail: `boks.js` (choices, menu table, top box) and `tas.js` (soft bags), option `boks`; at the sides: `samping.js` (panniers and rack), option `samping`; both fitted by `fitBox` in `main.js`. Paint colour, windshield, hand guards, extra lamps, tank bag, racing exhaust (`DUDUK`: one row per bike): `modif.js` (the choices, `cocok()` = what fits which bike, `makeMods()` builds the parts in code), option `modif` with one entry per bike, fitted by `fitMods` and coloured by `catMaterial` in `main.js`. All of these are chosen in the bike selection, `pilih.js` (tabs Warna, Modifikasi, Bagasi) |
 | Speedometer on the bike | `spido.js`: a digital speedometer built in code and laid over each bike's own dial (table `SPIDO`: one row per bike, flat `K` or round `B`), fitted by `setBike`, fed by `tunjuk()` in `draw()`; alive in first person only; light or black screen: `terangSpido()`, menu row Spidometer |
 | Rear-view mirrors in first person | `cermin.js`: a painted picture of the road behind (one 96 x 48 canvas, painted every third frame from the light of the moment), laid over the glass of the ridden bike by `cermin()` in `setBike` and fed by `pantul()` in `draw()`; hidden from every other camera |
-| Graphics levels and what a picture costs | `pasca.js` (finishing), `hemat.js` (the knobs: desktop, phone, "Ultra ringan"), `tekstur.js` (smaller pictures before the upload), `rinci.js`; chosen by `ukurGrafik`, `pilihGrafik` in `main.js` |
+| Graphics levels and what a picture costs | `pasca.js` (finishing), `hemat.js` (the knobs: desktop, phone, "Ultra ringan"), `tekstur.js` (smaller pictures before the upload), `rinci.js`; chosen by `ukurGrafik`, `pilihGrafik` in `main.js`; the render scale and the frame limit: `setSkala`, `setBatas` and the end of `loop()` in `main.js` |
 | Loading | `muat.js` (the script of the page: loading texts, the bar, the text on the black screen; it starts `main.js`); a lost graphics context: `hilang()`, `pulihkan()` in `main.js` |
 | Texts and languages | `bahasa.js` (dictionary `KAMUS` keyed by the Indonesian text, `t()`, `tulis()`, `simpul()`, `atribut()`), `tombol.js` (button prompts), `kontrol.js` (controls page `#kontrol`) |
 | Phone | touch sticks, the other controls (buttons, wheel: `opt.kiri`, `opt.kanan`) and full screen at the end of `main.js`; `gyro.js` (leaning by tilting the phone, `setGyro` in `main.js`) |
@@ -1527,6 +1527,14 @@ Found by the agents
 - To play a crash in a probe: replace `Storage.prototype.setItem` and the request function (`S.akun.minta`), then close the page.
 - `simpanan.js` adds to the career from outside (it wraps `karier.sambut` as it wraps `store.set`), so `karier.js` did not have to change.
 - `tools/gabung.py` fails on every line with `'\n' -> '\r\n'` when the base was taken with `git cat-file -p` or `git show`: take it with `git cat-file --filters <commit>:<path>`.
+
+### Found while adding the fixed render scale and the frame limit (2027-01-02)
+
+- The loop in `main.js` measures the frame rate every 1.5 s and changes the render scale: 15 % down after two slow windows (below 0.7 of the target), 10 % up after about 9 s near the target. Every change builds the render targets again, which shows as one jolt. A device between two steps went up and down every 10 to 15 seconds for ever; a player reported that as "lags every few seconds" (not measured on that device). Now a step up that has to be taken back within 20 s makes the next one wait 30 s, then twice as long each time, up to 10 minutes.
+- Tab Grafik, rows Resolusi (`setSkala`: Otomatis or a fixed share of `maxPR`; a fixed share switches the loop's changes off) and Batas FPS (`setBatas`: Otomatis, 60, 30). The limit leaves pictures of the screen out (`t - last < 800 / batas`), so the pictures come evenly: 30 on a screen of 60, 90 or 120 Hz, 36 on 144 Hz. The target of the automatic scale is the limit, so a limit of 30 is not taken for a slow machine.
+- `G.fps` and `G.pr` hold the last measured frame rate and the render scale; `tools/cek_fps.js` checks both rows (55 s), `--path "/?lihat=1"` gives the picture of the tab.
+- The settings are one object under one key of `localStorage` (`store` in `main.js`); a probe that looks for a setting under its own key finds nothing.
+- If the jolts stay with a fixed scale, look at what else runs on a clock: the career's map marks (twice a second), the save (`simpanan.js`), the online sync.
 
 ## 9. Keeping this guide
 
