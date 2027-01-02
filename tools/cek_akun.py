@@ -1,7 +1,7 @@
 """Checks accounts and the cloud save in the game (simpanan.js) against a local accounts server, with two browser contexts as two devices.
 
     python tools/devserve.py --port 8101 --root .
-    python tools/cek_akun.py --port 8101 [--server 8789] [--out .work/shots/akun] [--tmp .work/tmp] [--only uji|gambar|jam]
+    python tools/cek_akun.py --port 8101 [--server 8789] [--out .work/shots/akun] [--tmp .work/tmp] [--only uji|hapus|gambar|jam]
 
 uji: plays through the rules, every line is "ok" or "FAIL". gambar: pictures of the button and of every view at 1920 x 1080 and 844 x 390. jam: counts the requests of an hour of riding and an hour of standing still
 (the clock of the syncing runs 20 times as fast, the ride does not).
@@ -117,10 +117,24 @@ def uji(br, a, P):
     A('maju', {'uang': 350000}); isiA = A.milik(); n = len(A.minta); m = P.hitung('PUT'); A.page.goto('about:blank'); time.sleep(2); m = P.hitung('PUT') - m; A.muat(); time.sleep(1); k = A('keadaan'); ok(m == 1 and k['warna'] == 1 and A.milik() == isiA and A.minta[n:] == ['GET simpan'], 'leaving the page sends once (counted by the server); the next start finds it there', [m, k, A.minta[n:]])
     # the gamepad
     r = A('pad', 12); A.js("const b = document.getElementById('akunGo'); for (const e of document.querySelectorAll('.sel')) e.classList.remove('sel');"); A('buka'); r = A('pad', 15); ok(r['lihat'] == 'isi' and r['sel'] == 'Ganti sandi', 'gamepad: right', r); r = A('pad', 0); ok(r['lihat'] == 'sandi', 'gamepad: A opens it', r); r = A('pad', 12); ok(r['fokus'] in ('akSandi', 'akLama'), 'gamepad: up goes to the field', r); r = A('pad', 1); ok(r['lihat'] == 'isi', 'gamepad: B back', r); r = A('pad', 1); ok(r['state'] == 'menu', 'gamepad: B leaves', r); A('lepasPad')
-    k = A.js("const L = []; for (const i of [13, 13, 15, 15, 15, 15, 15, 15, 15]) { L.push((await window.uji.pad(i)).sel || 'akunGo'); if (document.querySelector('#akunGo.sel')) break; } const ada = document.querySelector('#akunGo.sel') !== null; window.uji.lepasPad(); return [ada, L];"); ok(k[0], 'gamepad: the button in the corner is reached', k)
+    k = A.js("const L = []; __g.toMenu(); for (const i of [13, 15, 15, 15, 15, 15, 15, 15, 15]) { L.push((await window.uji.pad(i)).sel || 'akunGo'); if (document.querySelector('#akunGo.sel')) break; } const ada = document.querySelector('#akunGo.sel') !== null; window.uji.lepasPad(); return [ada, L];"); ok(k[0], 'gamepad: the button in the corner is reached', k)
     # delete
     A('buka'); A('tekan', 'Hapus akun'); r = A('form', {'akSandi': 'bukan-ini'}); ok(r['pesan'] == 'Sandi salah', 'delete: a wrong password', r); isiA = A.milik(); r = A('form', {'akSandi': 'sandi-baru-2'}); k = A('keadaan'); ok(r['lihat'] == 'masuk' and k['warna'] == 0 and not k['masuk'] and A.milik() == isiA, 'deleted: grey, local progress stays', k); n = len(A.minta); A('maju', {'uang': 5}); A('sinkron'); ok(len(A.minta) == n, 'and nothing is sent any more')
+    hapus(br, a)
     print('full save:', A('penuh')); print('console errors of the first device:', sorted({x[:150] for x in A.err})); A.tutup(); [x.ctx.close() for x in (A, B, C)]
+
+
+def hapus(br, a):
+    # "Karier baru": the wipe is a change like any other, and the old career never comes back from the cloud
+    A = Alat(br, a); A.muat(); A('karier', 'grand'); A('maju', {'uang': 40000000, 'beli': 'beat', 'tempat': 3, 'km': 12000}); ok(A('buka') == 'masuk' and A.js("return !!document.querySelector('#akIsi .hN')"), 'not logged in: "Karier baru" is on the log-in screen'); A('daftar', 'Hapus 1', SANDI); A('tekan', 'Sudah kucatat'); A('tutup'); ok(A.js("return document.getElementById('akunN').textContent") == 'Hapus 1', 'the name stands beside the button')
+    B = Alat(br, a); B.muat(); ok(B.js("return [document.getElementById('akunN').textContent, document.getElementById('akunGo').offsetWidth]")[0] == 'Masuk', 'without any name: Masuk'); B('buka'); ok(not B.js("return !!document.querySelector('#akIsi .hN')"), 'no career, no button'); B('masuk', 'Hapus 1', SANDI); ok(B('keadaan')['motor'] == 'beat,grand', 'a second device holds the career'); B('tutup')
+    k0 = A('keadaan'); A('buka'); r = A('hapusKarier'); k = A('keadaan'); ok(r['merah'] and r['lihat'] == 'awal' and r['karier'] is None and r['toko'] is None, 'two presses: wiped, the first bike is asked', r); ok(k['tempat'] == k0['tempat'] and k['km'] == k0['km'] and k['km'] >= 12000, 'the travel book is kept', k); w = A('awan'); ok(w['motor'] is None and w['tempat'] == k0['tempat'] and k['warna'] == 1, 'the cloud has the emptied career and the book', [w, k])
+    A.muat(); time.sleep(2); k = A('keadaan'); ok(k['uang'] is None and k['mode'] == 'santai' and k['warna'] == 1, 'after a reload it is still gone', k); B.muat(); time.sleep(2); k = B('keadaan'); ok(k['uang'] is None and k['tempat'] == k0['tempat'], 'the other device drops it quietly', k)
+    A.js("document.getElementById('gaya').children[1].click(); await new Promise((r) => setTimeout(r, 1500));"); A('mulaiKarier', 'mio'); A('sinkron'); k = A('keadaan'); w = A('awan'); ok(k['motor'] == 'mio' and w['motor'] == 'mio' and w['uang'] == 500000, 'the new career goes out', [k, w]); A.muat(); time.sleep(2); ok(A('keadaan')['motor'] == 'mio', 'and is there after a reload')
+    C = Alat(br, a); C.muat(); C('buka'); C('masuk', 'Hapus 1', SANDI); k = C('keadaan'); ok(k['motor'] == 'mio' and k['uang'] == 500000 and k['tempat'] == k0['tempat'], 'a fresh store that logs in gets the new career', k); C.tutup(); C.ctx.close()
+    # an empty book, and the server gone on meanwhile: the wiped device does not count as a fresh one
+    D = Alat(br, a); D.muat(); D('karier', 'grand'); D('buka'); D('daftar', 'Hapus 2', SANDI); D('tekan', 'Sudah kucatat'); D('tutup'); D.js("const r = await S.akun.ambil(), d = JSON.parse(r.data); d.karier.uang = 9e6; await S.akun.kirim({ rev: r.rev, data: JSON.stringify(d), harta: 1, km: 1 }); S.buku.found.clear(); for (const k in S.buku.km) delete S.buku.km[k];"); D('buka'); r = D('hapusKarier'); time.sleep(1); k = D('keadaan'); ok(r['karier'] is None and k['uang'] is None and k['konflik'], 'another device played on: the old career does not slip back, the player is asked', [r, k]); D.js("__g.karier.mundur()"); time.sleep(1.5); k = D('keadaan'); ok(k['lihat'] == 'pilih', 'the choice opens in the menu', k); ok(D('kartu', False) == 'isi' and D('keadaan')['uang'] is None and D('awan')['motor'] is None, 'this device picked: gone for good', [D('keadaan'), D('awan')])
+    for x in (A, B, D): x.tutup(); x.ctx.close()
 
 
 def gambar(br, a, P):
@@ -147,8 +161,8 @@ def main():
     try:
         with sync_playwright() as pw:
             br = pw.chromium.launch(executable_path=BRAVE, headless=True, args=['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu', '--mute-audio', '--disable-brave-update', '--no-first-run'])
-            for n, f in (('uji', uji), ('gambar', gambar), ('jam', jam)):
-                if not a.only or n in a.only.split(','): f(br, a, P)
+            for n, f in (('uji', uji), ('hapus', lambda br, a, P: hapus(br, a)), ('gambar', gambar), ('jam', jam)):
+                if (not a.only and n != 'hapus') or n in a.only.split(','): f(br, a, P) # hapus is a part of uji
             br.close()
     finally: P.mati(); print('the database and the log of this run stay in', d)
     print('failed: ' + '; '.join(gagal) if gagal else 'all passed')

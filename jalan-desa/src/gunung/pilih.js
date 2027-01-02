@@ -2,17 +2,18 @@
 // The page never waits for a model: a bike is loaded only after the choice has rested for a moment, its silhouette stands there until then, and afterwards the files of the next one are fetched. Only "Pilih" stores the choice.
 // Below the bike three tabs change what it looks like: Warna (colour and finish of its paint), Modifikasi (parts of modif.js) and Bagasi (luggage, one choice for all bikes). A tab shows its rows in place of the bike's figures.
 // C or Y opens the tabs: the arrows then walk the rows and every choice shows on the bike at once; Esc or B leaves them again. "Kembali" puts back what was there when the screen opened.
-import { tulis, atribut, koma } from './bahasa.js';
+import { Vector3 } from 'three';
+import { t, tulis, atribut, koma } from './bahasa.js';
 import { JENIS, URUT, jenis, siluet, namai } from './siluet.js';
 import { WARNA, LAPIS, KACA, GUARD, KNALPOT, VESPA } from './modif.js';
 import { KINDS } from './boks.js';
 import { bisaBonceng } from './bonceng.js';
 import { TANPA } from './awak.js';
-import { ikon, rupiah, spek } from './karier.js';
+import { ikon, rupiah, spek, banding, AWAL, MODAL } from './karier.js';
 const $ = (id) => document.getElementById(id), JK = Object.keys(JENIS), DIAM = 220; // ms of rest before a model is loaded
-const garis = (v) => { const e = document.createElement('i'); e.style.setProperty('--v', v); return e; };
+const _p = new Vector3(), garis = (v) => { const e = document.createElement('i'); e.style.setProperty('--v', v); return e; };
 const PAKAI = { 0: ['Tanpa'], 1: ['Pakai'] }, SUDUT = { warna: 0.95, modif: 0.5, bagasi: 2.45 }, SUDUT_KNALPOT = -2.15; // SUDUT: from where the camera looks at the bike for each tab (rad from straight ahead, toward its left); the exhaust is at the right
-// Three ways to open it (this.cara): '' casual, every bike to choose from; 'garasi' the career's own bikes, from the start menu, nothing about money; 'dealer' at a dealer in the world: every bike, with prices, buying and selling, and back to the ride.
+// Four ways to open it (this.cara): 'awal' the first bike of a career, free, one of three, in front of the dealer (karier.js sambut, main.js dealerAwal); '' casual, every bike to choose from; 'garasi' the career's own bikes, from the start menu, nothing about money; 'dealer' at a dealer in the world: every bike, with prices, buying and selling, and back to the ride.
 export class Pilih {
   // g: { BIKES, G, opt, ada(k) model ready, muat(k) fetches the files, pasang(k, simpan) puts the bike in the world, show, select, tetangga (false: do not fetch the next one),
   //      modifOf(k) colour and parts of bike k, setModif(k, o) changes and stores them, cocok(k) which parts fit it, simpan() what the bikes and the luggage look like now, pulih(s) puts that back, pas() fits the parts again }
@@ -30,13 +31,13 @@ export class Pilih {
     baris('pGuardW', GUARD, 'warnaGuard', (e, v, n) => { atribut(e, 'title', n); atribut(e, 'aria-label', n); e.style.setProperty('--c', GUARD[v][1]); });
   }
   // the bikes on show, all or of one kind, and the kinds that have one
-  milik(j) { const L = j ? JENIS[j][1] : URUT; return this.cara === 'garasi' ? L.filter((k) => this.g.karier.punya(k)) : L; } get jenisnya() { return JK.filter((j) => this.milik(j).length); }
+  milik(j) { const L = j ? JENIS[j][1] : URUT; return this.cara === 'awal' ? L.filter((k) => AWAL.includes(k)) : this.cara === 'garasi' ? L.filter((k) => this.g.karier.punya(k)) : L; } get jenisnya() { return JK.filter((j) => this.milik(j).length); }
   // the button in the start menu: kind, name and what it does. In career mode it is the garage, with the number of bikes in it
   tombol() { const K = this.g.karier, G = $('motorG'); G.hidden = !K?.on; if (K?.on) G.replaceChildren(ikon('garasi'), document.createTextNode(K.jumlah())); const k = this.g.opt.bike, b = this.g.BIKES[k], e = $('motorGo'); namai($('motorN'), k, b.name); tulis($('motorJ'), K?.on ? 'Garasi' : JENIS[jenis(k)][0]); atribut(e, 'title', K?.on ? 'Garasi' : b.note); if (e.dataset.j !== jenis(k)) { e.dataset.j = jenis(k); e.querySelector('.slt')?.remove(); e.prepend(siluet(jenis(k))); } e.onclick = () => this.buka(); }
-  buka(cara = this.g.karier?.on ? 'garasi' : '') { const { G, opt, show } = this.g; this.cara = cara; this.bukaT = performance.now();  this.lama = this.k = opt.bike; this.awal = this.g.simpan(); this.on = true; G.state = 'pilih'; this.tutupTab(); show('pilih'); this.g.pas(); /* on a circuit the parts are off: here they show */ this.lukis(); this.tunggu(!this.g.ada(this.k)); }
-  tutup() { const { G, show, select } = this.g; clearTimeout(this.jam); this.on = false; this.tutupTab(); this.tombol(); if (this.cara === 'dealer') { this.g.pas(); this.g.karier.g.tutup(); return; } /* back to the ride, on the bike that stands there */ G.state = 'menu'; show('menu'); this.g.pas(); select($('motorGo')); }
-  pilih() { if (!this.on || (this.cara === 'dealer' && performance.now() - this.bukaT < 300) /* the tap that opened the dealer */ || !this.boleh()) return; const k = this.k; Promise.resolve(this.g.pasang(k, true)).catch(() => this.g.pasang(this.lama, true)).then(() => this.tombol()); this.tutup(); }
-  batal() { if (!this.on) return; this.g.pulih(this.awal); if (this.g.opt.bike !== this.lama) this.g.pasang(this.lama, false); this.tutup(); }
+  buka(cara = this.g.karier?.on ? 'garasi' : '') { const { G, opt, show } = this.g; this.cara = cara; this.bukaT = performance.now();  this.lama = this.k = opt.bike; this.awal = this.g.simpan(); this.on = true; G.state = 'pilih'; this.tutupTab(); show('pilih'); this.g.pas(); /* on a circuit the parts are off: here they show */ if (cara === 'awal') return this.ke(AWAL[0]); this.lukis(); this.tunggu(!this.g.ada(this.k)); }
+  tutup() { const { G, show, select } = this.g; clearTimeout(this.jam); this.on = false; this.tutupTab(); if (this.cara === 'awal') return; /* main.js goes on from here */ this.tombol(); if (this.cara === 'dealer') { this.g.pas(); this.g.karier.g.tutup(); return; } /* back to the ride, on the bike that stands there */ G.state = 'menu'; show('menu'); this.g.pas(); select($('motorGo')); }
+  pilih() { if (this.cara === 'awal') return this.ambil(); if (!this.on || (this.cara === 'dealer' && performance.now() - this.bukaT < 300) /* the tap that opened the dealer */ || !this.boleh()) return; const k = this.k; Promise.resolve(this.g.pasang(k, true)).catch(() => this.g.pasang(this.lama, true)).then(() => this.tombol()); this.tutup(); }
+  batal() { if (!this.on) return; if (this.cara === 'awal') { if (this.g.karier.g.sibuk()) return; /* still dark */ this.tutup(); Promise.resolve(this.g.pasang(this.lama, false)).catch(() => {}); return void this.g.karier.g.batalAwal(); } this.g.pulih(this.awal); if (this.g.opt.bike !== this.lama) this.g.pasang(this.lama, false); this.tutup(); }
   mundur() { if (this.tab) this.selesai(); else this.batal(); } // Esc and B: out of the tabs first, then out of the screen
   rumah() { if (!this.tab) this.g.select($('pOk')); }
   geser(dx) { const L = this.milik(); if (L.length > 1) this.ke(L[(L.indexOf(this.k) + dx + L.length) % L.length]); }
@@ -50,7 +51,7 @@ export class Pilih {
   }
   tunggu(ya) { this.siap = !ya; $('pTunggu').hidden = !ya; if (!ya) return; tulis($('pTeks'), 'Memuat…'); const e = $('pTunggu'), j = jenis(this.k); if (e.dataset.j !== j) { e.dataset.j = j; e.querySelector('.slt')?.remove(); e.prepend(siluet(j)); } }
   // ---- the tabs ----
-  ubah() { if (!this.on) return; if (this.tab) return this.selesai(); this.bukaTab(this.akhir); this.g.select($('pTab').querySelector('[aria-pressed=true]')); } // C or Y
+  ubah() { if (!this.on || this.cara === 'awal') return; if (this.tab) return this.selesai(); this.bukaTab(this.akhir); this.g.select($('pTab').querySelector('[aria-pressed=true]')); } // C or Y
   bukaTab(t) { this.tab = this.akhir = t; this.kanan = false; const e = $('pilih'); e.classList.add('ubah'); e.dataset.t = t; for (const b of $('pTab').querySelectorAll('button')) b.setAttribute('aria-pressed', b.value === t); this.isi(); }
   tutupTab() { this.tab = null; const e = $('pilih'); e.classList.remove('ubah'); delete e.dataset.t; for (const b of $('pTab').querySelectorAll('button')) b.setAttribute('aria-pressed', false); }
   selesai() { this.tutupTab(); if (this.on) this.g.select($('pOk')); }
@@ -77,11 +78,19 @@ export class Pilih {
     { const J = this.jenisnya, satu = this.milik().length < 2; for (const e of $('pJenis').children) e.hidden = !J.includes(e.dataset.j); $('pKiri').hidden = $('pKanan').hidden = satu; }
     for (const e of $('pJenis').children) { const ini = e.dataset.j === j; e.setAttribute('aria-pressed', ini); if (ini) e.scrollIntoView({ block: 'nearest', inline: 'center' }); }
     const angka = [['pTop', b.top / S.top, () => Math.round(b.top * 3.6) + ' km/h'], ['pAcc', b.acc / S.acc, () => koma(b.acc.toFixed(1)) + ' m/s\u00b2'], ['pLin', b.flick / S.flick, '']]; for (const [id, v, t] of angka) { const e = $(id); if (!e.firstChild) e.append(garis(v), document.createElement('b')); e.firstChild.style.setProperty('--v', v.toFixed(3)); tulis(e.lastChild, t); }
-    tulis($('pGigi'), b.cvt ? 'Otomatis' : ['{0} gigi', b.gears]); if (this.tab) this.isi(); this.yakin = ''; this.dagang();
+    tulis($('pGigi'), b.cvt ? 'Otomatis' : ['{0} gigi', b.gears]); if (this.tab) this.isi(); this.yakin = ''; this.dagang(); this.bandingkan();
   }
+  // ---- the comparison ---- at a dealer, at the side of the bike: how far on a full one, what 100 km cost, how long filling up takes, each as a bar against the longest on offer, amber or red where it is poor; for the first bike also its price, the money to start with and one line
+  bandingkan() {
+    const e = (this.panel ||= (() => { const e = document.createElement('div'); e.id = 'pBanding'; $('pilih').append(e); return e; })()), awal = this.cara === 'awal', on = awal || this.cara === 'dealer'; $('pilih').classList.toggle('awal', awal); $('pilih').classList.toggle('banding', on); if (!on) return;
+    const k = this.k, b = banding(k), S = (this.maks ||= {})[this.cara] ||= this.milik().map(banding).reduce((a, q) => ({ km: Math.max(a.km, q.km), biaya: Math.max(a.biaya, q.biaya), lama: Math.max(a.lama, q.lama) })), baris = (ik, n, v, l, x) => { const r = document.createElement('div'), B = document.createElement('i'), u = document.createElement('u'), q = document.createElement('b'); r.className = 'bR'; r.dataset.l = l; r.title = t(n); /* not atribut(): it would keep every row ever made */ if (v != null) { B.className = 'kB'; u.style.transform = `scaleX(${v.toFixed(3)})`; B.append(u); } tulis(q, x); r.append(...[].concat(ik).map((i) => ikon(i)), ...(v != null ? [B] : []), q); return r; };
+    const isi = b.listrik ? 'colok' : 'pompa', R = [baris('jauh', 'Jarak sekali isi', b.km / S.km, b.km < 13 ? 2 : b.km < 20 ? 1 : 0, koma(String(b.km)) + ' km'), baris(isi, 'Biaya per 100 km', b.biaya / S.biaya, b.biaya >= 4e5 ? 2 : b.biaya >= 1e5 ? 1 : 0, () => rupiah(Math.round(b.biaya / 1e3) * 1e3) + ' / 100 km'), baris('detik', 'Lama isi penuh', b.lama / S.lama, b.lama > 5 ? 1 : 0, ['{0} {1}', () => koma(String(b.lama)), 'dtk'])];
+    if (awal) { const g = baris('jual', 'Harga motor', null, 4, 'Gratis'), m = baris('dompet', 'Uang awal', null, 4, () => '+' + rupiah(MODAL)), d = document.createElement('div'), p = document.createElement('p'); d.className = 'bD'; d.append(g, m); tulis(p, b.listrik ? 'Jarak pendek, isi murah' : 'Jarak jauh, bensin mahal'); R.push(d, p); } e.replaceChildren(...R);
+  }
+  ambil() { if (!this.on || this.g.karier.g.sibuk() || performance.now() - this.bukaT < 300) return; if (!this.siap) { const e = $('pOk'); e.classList.remove('goyang'); void e.offsetWidth; e.classList.add('goyang'); return; } const k = this.k; this.tutup(); this.g.karier.mulai(k); } // the free first bike: only one that stands there
   // ---- career mode ---- At a dealer every bike is shown; one that is not owned has its price on the button, which buys it, and an owned one can be sold. Both take a second press (yakin). In the garage the line shows what is in the tank and the way to a dealer
   dagang() {
-    const K = this.g.karier, on = !!this.cara, beli = this.cara === 'dealer', k = this.k, e = $('pOk'), w = e.firstElementChild; $('pKar').hidden = !on; $('pilih').classList.toggle('dagang', on); if (!beli && this.toko) { this.toko = false; $('pKunci').replaceChildren(); e.classList.remove('takbisa'); tulis(w, 'Pilih'); } $('pUang').hidden = !beli; $('pDealer').hidden = beli; if (!on) return;
+    const K = this.g.karier, on = !!this.cara && this.cara !== 'awal', beli = this.cara === 'dealer', k = this.k, e = $('pOk'), w = e.firstElementChild; $('pKar').hidden = !on; $('pilih').classList.toggle('dagang', on); if (!beli && this.toko) { this.toko = false; $('pKunci').replaceChildren(); e.classList.remove('takbisa'); tulis(w, 'Pilih'); } $('pUang').hidden = !beli; $('pDealer').hidden = beli; if (!on) return;
     const punya = K.punya(k), b = spek(k), T = [ikon(b.listrik ? 'colok' : 'pompa')]; if (punya) { const u = document.createElement('u'), B = document.createElement('i'), v = K.s.punya[k].isi; B.className = 'kB'; u.style.transform = `scaleX(${v.toFixed(3)})`; if (v < 0.25) u.style.background = v < 0.1 ? '#ff4a2e' : '#ffb41f'; B.append(u); T.push(B); } $('pTangki').replaceChildren(...T, document.createTextNode(`${koma(String(b.isi))} ${b.listrik ? 'kWh' : 'L'} \u00b7 ${koma(String(b.km))} km`));
     if (!beli) { $('pJual').hidden = true; const q = K.keDealer(), s = document.createElement('span'); if (q) tulis(s, q.nama || K.jauh(q.d)); $('pDealer').hidden = !q; if (q) $('pDealer').replaceChildren(ikon('dealer'), s); return; }
     this.toko = true; const h = K.harga(k), j = K.hargaJual(k), rp = (n) => () => rupiah(n, 1e6); e.classList.toggle('takbisa', !punya && !(h && K.uang >= h)); $('pKunci').replaceChildren(...(punya ? [] : [ikon('gembok')])); tulis(w, punya ? 'Pilih' : !h ? '\u2013' : this.yakin === 'beli' ? ['Beli {0}?', rp(h)] : rp(h));
@@ -94,5 +103,6 @@ export class Pilih {
   kamera(camera, P, putar, tanah) {
     const pipa = this.tab === 'modif' && this.kanan, ke = pipa ? SUDUT_KNALPOT : SUDUT[this.tab] ?? SUDUT.warna, beda = ke - this.a; this.a += (beda - 2 * Math.PI * Math.round(beda / (2 * Math.PI))) * 0.07; /* the short way round */ const tuju = pipa ? 0.42 - (1 - ($('pJenis').getBoundingClientRect().bottom + $('pTab').getBoundingClientRect().top) / innerHeight) * 4.1 * 0.31 * Math.max(1, (1.45 * innerHeight) / innerWidth) : 0.3; this.y += (tuju - this.y) * 0.07; /* the exhaust sits low: on a phone the rows would cover it, so the middle of the free part of the screen looks at it */ const a = P.yaw + this.a + putar, r = 4, l = innerWidth / innerHeight; camera.fov = 2 * Math.atan(0.31 * Math.max(1, 1.45 / l)) * 180 / Math.PI;
     camera.position.set(P.x + Math.sin(a) * r, Math.max(P.y + 1.2, tanah(P.x + Math.sin(a) * r, P.z + Math.cos(a) * r) + 0.7), P.z + Math.cos(a) * r); camera.lookAt(P.x, P.y + this.y, P.z);
+    if (this.panel?.offsetWidth && !this.tab && l > 1) { const d = camera.position.distanceTo(_p.set(P.x, P.y + this.y, P.z)); camera.translateX((this.panel.offsetWidth / innerHeight) * Math.tan((camera.fov * Math.PI) / 360) * d); } /* the comparison covers the right side: the bike stands in the middle of what is left */
   }
 }

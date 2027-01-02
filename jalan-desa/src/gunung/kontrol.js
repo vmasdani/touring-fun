@@ -18,6 +18,7 @@ const ISI = [
     ['Auto steer', '[B]', '[R3]', 'ketuk [AUTO STEER]'],
     ['Turun, naik motor', '[T]', '[L3]', 'ketuk tulisannya'],
     ['Menu dan peta', '[M] [Esc]', '[Start]', '[Menu] atau peta kecil'],
+    ['HP', '[I]', 'tahan [Select]', '[HP]', 'hpK'], // career mode only (index.html)
     ['Mode foto', '[F]', '[D-pad \u2191]', '[Foto]'],
     ['Suara', '[N]', '', '[Menu]'],
   ]], ['Musik', [
@@ -50,5 +51,5 @@ const buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c)
 function tombol2(s, pad) { return s.split(/(\[[^\]]+\])/).filter((q) => q.trim()).flatMap((q) => { const w = q.trim(), k = w[0] === '[' ? w.slice(1, -1) : null; return [k ? kata('b', !pad ? '' : k === 'R3' ? 'r3' : k === 'L3' ? 'l3' : /^[ABXY]$/.test(k) ? k : '', k) : buat('span', '', simpul(w)), ' ']; }); }
 export function kontrol(el) {
   el.replaceChildren(...ISI.map((kolom) => buat('div', 'kol', ...kolom.map(([judul, L]) => buat('section', '', buat('div', 'br jdl', kata('h3', '', judul), kata('span', 'kbk', 'Keyboard'), kata('span', 'jari', 'Layar'), kata('span', 'padk', 'Gamepad')),
-    ...L.map(([aksi, k, p, j]) => buat('div', 'br' + (j ? '' : ' tj'), kata('span', '', aksi), buat('span', 'kbk', ...tombol2(k)), buat('span', 'jari', ...(Array.isArray(j) ? j.slice(1).map((q, i) => buat('span', 'jv v-' + j[0] + '-' + ['analog', 'tombol', 'setir'][i], ...tombol2(q))) : tombol2(j || '\u2013'))), buat('span', 'padk', ...(Array.isArray(p) ? p.map((q, i) => buat('span', i ? 'tb' : 'ta', ...tombol2(q, true))) : tombol2(p || '\u2013', true))))))))));
+    ...L.map(([aksi, k, p, j, c]) => buat('div', 'br' + (j ? '' : ' tj') + (c ? ' ' + c : ''), kata('span', '', aksi), buat('span', 'kbk', ...tombol2(k)), buat('span', 'jari', ...(Array.isArray(j) ? j.slice(1).map((q, i) => buat('span', 'jv v-' + j[0] + '-' + ['analog', 'tombol', 'setir'][i], ...tombol2(q))) : tombol2(j || '\u2013'))), buat('span', 'padk', ...(Array.isArray(p) ? p.map((q, i) => buat('span', i ? 'tb' : 'ta', ...tombol2(q, true))) : tombol2(p || '\u2013', true))))))))));
 }

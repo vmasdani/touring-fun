@@ -5,6 +5,8 @@
 import { X, Z, siteAt, SITES, DEALER, parentOf } from './terrain.js';
 import { JENIS, jenis, siluet, LISTRIK } from './siluet.js';
 import { t, tulis, atribut, koma, saat } from './bahasa.js';
+import { rute } from './arah.js';
+import { jarakNyata, gerbang, SKALA } from './pindah.js';
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c) e.className = c; e.append(...isi); return e; }, kata = (tag, c, x) => { const e = buat(tag, c); tulis(e, x); return e; };
 
 // ---------- numbers ----------
@@ -45,11 +47,23 @@ export const TANDA = {
   hilang: { kata: 'Barang hilang', isi: 'M9 8.700h2.600v2.600H9z', garis: 'M4 10a6.200 6.200 0 1 0 12.400 0a6.200 6.200 0 1 0-12.400 0M15 15l6 6' }, beli: { kata: 'Titip beli', isi: 'M4 8h16l1 13H3z', garis: 'M8.500 8V6.500a3.500 3.500 0 0 1 7 0V8' }, foto: { kata: 'Foto', isi: 'M2 7h5.500L9 4h6l1.500 3H22v13H2zM12 9.300a4 4 0 1 0 0 8 4 4 0 0 0 0-8z' }, tolong: { kata: 'Tolong', isi: 'M5 8h10.500l3.500 3.500V21.500H5zM8 12.500v5.500h2.500v-5.500zM6.500 3h7v3.500h-7z' },
   tujuan: { kata: 'Tujuan', isi: 'M12 1.500a8 8 0 0 1 8 8C20 15.500 12 23 12 23S4 15.500 4 9.500a8 8 0 0 1 8-8zM12 6.300a3.200 3.200 0 1 0 0 6.400 3.200 3.200 0 0 0 0-6.400z' }, balik: { kata: 'Putar balik', isi: 'M12 14h9.500L16.800 21z', garis: 'M6 21V9.500a5.300 5.300 0 0 1 10.700 0V14' },
 };
+Object.assign(TANDA, { // what a jump on the map costs: money, a ferry, and an area where the rider has not been
+  koin: { kata: 'Ongkos', isi: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 4.500a7.500 7.500 0 1 1 0 15 7.500 7.500 0 0 1 0-15zM12 6.300a5.700 5.700 0 1 0 0 11.400 5.700 5.700 0 0 0 0-11.400zM10.800 9h2.400v6h-2.400z' }, feri: { kata: 'Feri', isi: 'M1.500 12.500h21L19 18.500H5zM5.500 7.500h13v4h-13zM12.500 3h3.500v3.500h-3.500z', garis: 'M3 21.500q2.200-1.500 4.500 0t4.500 0 4.500 0 4.500 0' }, kunci: { kata: 'Belum pernah ke sana', isi: 'M5 11h14v10H5z', garis: 'M8.500 11V7.500a3.500 3.500 0 0 1 7 0V11' },
+});
 for (const [n, q] of Object.entries(TANDA)) IKON['t_' + n] = `<path fill="currentColor" stroke="none" fill-rule="evenodd" d="${q.isi}"/>` + (q.garis ? `<path d="${q.garis}"/>` : ''); // the same shapes as icons for the panels
 const PLAT = [['#171d19', '#f1f3ec', 'rgba(255,255,255,.75)'], ['#ffb41f', '#10150f', '#10150f'], ['#dc2f14', '#fff', '#fff']], cap = {}; PLAT.push(['#2f8dff', '#fff', '#fff']); /* 3: the next point of the job */ // plate, shape, rim for a quiet mark, an amber and a red one; cap: every mark is drawn once and then stamped
 // draws the marks L (keys of TANDA, side by side) round x, y; r: half the height of a plate in pixels of the canvas, l: 0 quiet, 1 amber, 2 red (those are drawn larger)
 export function capTanda(g, L, x, y, r, l = 0) {
   if (l) r *= 1.4; r = Math.round(r); const key = L.join() + r + '_' + l, c = (cap[key] ||= (() => { const c = document.createElement('canvas'), h = r * 2, q = c.getContext('2d'), [dasar, isi, tepi] = PLAT[l], w = h * L.length - (L.length - 1) * r * 0.3; c.width = w + 4; c.height = h + 4; q.fillStyle = dasar; q.fillRect(1, 1, w + 2, h + 2); q.lineWidth = 2; q.strokeStyle = tepi; q.strokeRect(1, 1, w + 2, h + 2); L.forEach((n, i) => { q.save(); q.translate(2 + i * r * 1.7 + r * 0.2, 2 + r * 0.2); q.scale((r * 1.6) / 24, (r * 1.6) / 24); q.fillStyle = q.strokeStyle = isi; q.lineWidth = 2.6; q.lineCap = q.lineJoin = 'round'; q.fill(new Path2D(TANDA[n].isi), 'evenodd'); if (TANDA[n].garis) q.stroke(new Path2D(TANDA[n].garis)); q.restore(); }); return c; })()); g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2));
+}
+
+// A mark that falls on the dot of a place stands above that dot, so that both show. T: x, y, radius of n dots, one after the other; W, w: half the width and height of the plate; putar: the map turns, so the test is a circle (a mark must not hop while it does); batas(x, y): is there no room above? NAIK keeps the plates moved for this picture, so that two on one dot stand over each other. Returns the new y, and its x in naikX
+const NAIK = new Float64Array(160); let naikN = 0, naikX = 0;
+function atasTitik(T, n, x, y, W, w, putar, batas) {
+  naikX = x; let b = -1, d = 1e9; for (let i = 0; i < n; i++) { const q = i * 3, dx = Math.abs(T[q] - x), dy = Math.abs(T[q + 1] - y), e = putar ? Math.hypot(dx, dy) - Math.hypot(W, w) * 0.95 : Math.hypot(Math.max(0, dx - W), Math.max(0, dy - w)), f = dx * dx + dy * dy; if (e < T[q + 2] && f < d) { d = f; b = q; } } if (b < 0) return y;
+  const arah = batas(T[b], T[b + 1] - T[b + 2] - w * 2) ? 1 : -1; x = naikX = T[b]; y = T[b + 1] + arah * (T[b + 2] + w + 1);
+  for (let k = 0, lagi = true; lagi && k < 4; k++) { lagi = false; for (let i = 0; i < n; i++) { const q = i * 3; if (Math.hypot(Math.max(0, Math.abs(T[q] - x) - W), Math.max(0, Math.abs(T[q + 1] - y) - w)) < T[q + 2]) { y = T[q + 1] + arah * (T[q + 2] + w + 1); lagi = true; } } for (let i = 0; i < naikN; i += 4) if (Math.abs(NAIK[i] - x) < W + NAIK[i + 2] && Math.abs(NAIK[i + 1] - y) < w + NAIK[i + 3]) { y = NAIK[i + 1] + arah * (NAIK[i + 3] + w + 1); lagi = true; } }
+  if (naikN < 160) { NAIK[naikN] = x; NAIK[naikN + 1] = y; NAIK[naikN + 2] = W; NAIK[naikN + 3] = w; naikN += 4; } return y;
 }
 
 // ---------- what a place offers ----------
@@ -63,6 +77,10 @@ const LAYANAN = {
   nasi: makan('nasi', 'Nasi bungkus', 15e3, 1), roti: makan('roti', 'Roti', 8e3, 0.4), air: makan('air', 'Air minum', 4e3, 0.15), kopi: makan('kopi', 'Kopi', 5e3, 0.2),
   istirahat: { ikon: 'rehat', nama: 'Istirahat', hitung: (k) => ({ ukur: 'tenaga', ke: Math.max(k.tenaga, Math.min(0.5, k.tenaga + 0.25)), harga: 0, bisa: k.tenaga < 0.495, lama: 0.7 }), gelap: 0.5 }, // gelap: a dark screen, and the clock goes on by so many hours. Rest alone never lifts the energy above one half
 };
+// what a bike costs and gives, for the comparison in the bike screen (pilih.js): { isi, km, listrik } of spek, biaya: rupiah for 100 km, lama: seconds the gauge takes from empty to full at ESPEBEU, harga: of the bike. Read from the service itself, so a changed price shows here too
+export const banding = (k) => { const b = spek(k), u = LAYANAN[b.listrik ? 'cas' : 'bensin'].hitung({ takar: (harga, satuan, penuh) => ({ harga, penuh }) }); return { ...b, biaya: (b.isi / b.km) * 100 * u.harga, lama: u.penuh, harga: (HARGA[k] || 0) * 1e6 }; };
+export { AWAL, MODAL };
+Object.assign(IKON, { jauh: '<circle cx="5" cy="18.500" r="2.500"/><path d="M7.500 18.500H16a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h3"/><path fill="currentColor" stroke="none" d="M18 1a4 4 0 0 1 4 4c0 2.500-4 6-4 6s-4-3.500-4-6a4 4 0 0 1 4-4z"/>', detik: '<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 2M9.500 2.500h5M12 2.500V6"/>', lanjut: '<path stroke-width="3" d="M5 12h13M12.500 6l6 6-6 6"/>' });
 export const TITIK = { spbu: ['bensin', 'cas', 'istirahat'], mart: ['eceran', 'tukar', 'nasi', 'roti', 'air', 'kopi', 'istirahat'], warung: ['eceran', 'nasi', 'roti', 'air', 'kopi', 'istirahat'], dealer: [] };
 export const NAMA = { dealer: 'Dealer motor', spbu: 'ESPEBEU', mart: 'MAMPIRMART', warung: 'Warpat Puncak' }, PARKIR = { spbu: [3.5, 1.5], mart: [2.6, 4.6], dealer: [2.6, 3.6] }; // PARKIR: where the bike is put down, metres to the side and to the front of the middle of the forecourt
 
@@ -112,7 +130,13 @@ export class Karier {
   menu() { for (const b of $('gaya').children) b.setAttribute('aria-pressed', (b.value === 'karier') === this.on); $('kSaldo').hidden = !this.on; this.saldo(); }
   saldo() { if (!this.on) return; const n = this.uang; $('kSaldo').lastElementChild.textContent = rupiah(n, true); $('kSaldo').classList.toggle('utang', n < 0); } // the balance in the start menu, also when it was opened after a ride
   async mulai(k) { // the free first bike
-    if (this.sibuk) return; this.sibuk = 1; this.s = this.baru(k); this.ubah(MODAL, 'modal'); this.aktif(true); try { await this.g.motor(k); } catch { this.s = null; this.kotor = false; this.g.store.set('karier', null); this.aktif(false); this.g.motor(null)?.catch?.(() => {}); } this.sibuk = 0; this.simpan(true); this.g.menu();
+    if (this.sibuk) return; this.sibuk = 1; this.s = this.baru(k); this.ubah(MODAL, 'modal'); this.aktif(true); try { await this.g.motor(k); } catch { this.s = null; this.kotor = false; this.g.store.set('karier', null); this.aktif(false); this.g.motor(null)?.catch?.(() => {}); } this.sibuk = 0; this.simpan(true); if (this.on) this.g.berangkat(); else this.g.batalAwal();
+  }
+  // the welcome (view `awal`): what the career is about, as four pictures with two or three words each. Its button leads to the dealer, where the first bike is chosen (pilih.js, 'awal')
+  sambut(J, G) {
+    const bar = (c) => buat('i', 'kB ' + c, buat('u', '')), K = [[['t_paket', 't_ojek', 'lanjut', ['dompet', 'untung']], 'Kerja, dapat uang'], [['pompa', 'baterai', bar('habis')], 'Tangki bisa kosong'], [['mangkuk', bar('habis lapar')], 'Lapar dan capek'], [['derek', 'lanjut', 'pompa', bar('penuh')], 'Bantuan selalu datang']];
+    tulis(J, 'Karier'); const go = buat('button', 'go kGo', kata('span', '', 'Pilih motor pertama'), ikon('lanjut'), buat('kbd', 'gp A', 'A')); go.dataset.l = 'lanjut'; go.onclick = () => { if (performance.now() - this.bukaT > 300) this.g.dealerAwal(); };
+    G.replaceChildren(...K.map(([I, n]) => buat('div', 'kS', buat('span', 'kSi', ...I.map((i) => (i instanceof Element ? i : Array.isArray(i) ? ikon(...i) : ikon(i, i === 'lanjut' ? 'panah' : '')))), kata('b', '', n))), go);
   }
   // ---- the ride ----
   lompat() { this.sejak = 0; } // a jump on the map, a tow: what lies here was not reached by riding
@@ -148,11 +172,36 @@ export class Karier {
   }
   semua(st) { const L = this.peta(st), T = this.tugas?.tanda || []; if (!T.length) return L; if (L === this.semuaL && T === this.semuaT) return this.semuaM; this.semuaL = L; this.semuaT = T; return (this.semuaM = [...L, ...T.filter((q) => q.st === (st?.id || 'puncak'))].sort((a, b) => a.l - b.l)); } // with the marks of the jobs (tugas.js)
   // small map: k pixels per metre, a its turn, cx and cy the rider on it, R its radius. A mark in colour stays at the rim while its place is further away, and so shows the way
-  petaKecil(g, st, k, a, cx, cy, S, R, r) { const P = this.g.P, c = Math.cos(a), s = Math.sin(a); for (const q of this.semua(st)) { const [x, z] = geser(q, 26 / k), dx = (P.x - x) * k, dy = (P.z - z) * k, u = dx * c - dy * s + cx - S / 2, v = dx * s + dy * c + cy - S / 2, D = Math.hypot(u, v), e = R - (q.l === 3 ? r * 2.25 : 24) /* room for the arrow of the way at the rim */, f = D > e ? e / D : 1; if (f < 1 && !q.l) continue; capTanda(g, q.L, S / 2 + u * f, S / 2 + v * f, r, q.l); } }
-  // large map: sx, sy turn metres into pixels, k pixels per metre; draws the marks and the legend at the bottom left, and returns their boxes, which the names of the places keep clear of
-  petaBesar(g, st, sx, sy, k, S, r) {
-    this.petaT = -1; const K = [], ada = new Set(), L = this.semua(st); for (const q of L) { const [x, z] = geser(q, (r + 13) / k), a = sx(x), b = sy(z), w = r * (q.l ? 1.4 : 1); for (const n of q.L) ada.add(n); if (a < -r || a > S + r || b < -r || b > S + r) continue; capTanda(g, q.L, a, b, r, q.l); K.push([a - w * q.L.length, b - w, a + w * q.L.length, b + w]); }
+  // T: the n dots of the places already on it (x, y, radius), which stay visible
+  petaKecil(g, st, k, a, cx, cy, S, R, r, T, n) { const P = this.g.P, c = Math.cos(a), s = Math.sin(a), batas = (x, y) => Math.hypot(x - S / 2, y - S / 2) > R; naikN = 0; for (const q of this.semua(st)) { const w = r * (q.l ? 1.4 : 1), W = w * (q.L.length * 0.85 + 0.15), [x, z] = geser(q, Math.min(40, 11 + Math.hypot(W, w) * 0.95) / k), dx = (P.x - x) * k, dy = (P.z - z) * k, u = dx * c - dy * s + cx - S / 2, v = dx * s + dy * c + cy - S / 2, D = Math.hypot(u, v), e = R - (q.l === 3 ? r * 2.25 : 24) /* room for the arrow of the way at the rim */, f = D > e ? e / D : 1; if (f < 1 && !q.l) continue; const y = atasTitik(T, n, S / 2 + u * f, S / 2 + v * f, W, w, true, batas); capTanda(g, q.L, naikX, y, r, q.l); } }
+  // large map: sx, sy turn metres into pixels, k pixels per metre, T the dots on it (x, y, radius); draws the legend at the bottom left and returns the boxes of it and of the marks, which the names of the places keep clear of. The marks themselves are in K.cap for capBesar(), after the dots and names
+  capBesar(g, K) { for (const [L, x, y, r, l] of K.cap || []) capTanda(g, L, x, y, r, l); }
+  petaBesar(g, st, sx, sy, k, S, r, T) {
+    this.petaT = -1; naikN = 0; const K = [], ada = new Set(), L = this.semua(st), batas = (x, y) => y < 0; K.cap = []; for (const q of L) { const [x, z] = geser(q, (r + 13) / k), w = r * (q.l ? 1.4 : 1); let a = sx(x), b = sy(z); for (const n of q.L) ada.add(n); if (a < -r || a > S + r || b < -r || b > S + r) continue; b = atasTitik(T, T.length / 3, a, b, w * (q.L.length * 0.85 + 0.15), w, false, batas); a = naikX; K.cap.push([q.L, a, b, r, q.l]); K.push([a - w * q.L.length, b - w, a + w * q.L.length, b + w]); }
     const N = Object.keys(TANDA).filter((n) => ada.has(n)), h = r * 2.5, y0 = S - N.length * h - 10, px = Math.round(r * 1.75); g.font = `700 ${px}px "Barlow Condensed",sans-serif`; const w = Math.max(...N.map((n) => g.measureText(t(TANDA[n].kata)).width)) + r * 3.4; if (!N.length) return K; g.fillStyle = 'rgba(8,11,9,.72)'; g.fillRect(8, y0 - 4, w, N.length * h + 6); g.textAlign = 'left'; g.textBaseline = 'middle'; N.forEach((n, i) => { const y = y0 + h * (i + 0.5); capTanda(g, [n], 12 + r * 1.1, y, r); g.fillStyle = '#fff'; g.fillText(t(TANDA[n].kata), 12 + r * 2.5, y + 1); }); K.push([8, y0 - 4, 8 + w, S]); return K;
+  }
+  // ---- a jump on the map ---- costs the petrol or the charge for its kilometres on the bike in use, and the fares of the ferries on the way; the tank, the battery and the rider's energy stay as they were. Only to an area where the rider has been.
+  // Without the money there is no jump, in debt neither, nor with an empty tank or a flat battery (a cheap jump to ESPEBEU would undercut the tow): that is no dead end, riding, the push and the tow go on as ever, on credit if need be. Free stay the tow, passing out, a race from the menu and every jump of casual mode
+  rumah(x, z) { const st = siteAt(x, z); return st?.kind === 'track' ? parentOf(st.id) : st?.id || 'puncak'; } // the area of a point; a circuit belongs to the area its side road leaves from
+  kenal(id) { // has the rider been in this area? Read from the travel book: a link ridden there, a place found there, kilometres ridden there. Circuits do not count, a race from the menu leads there without a ride
+    const b = this.g.buku, d = b.daerah.find((q) => q.id === id); if (!d || this.rumah(this.g.P.x, this.g.P.z) === id) return !!d; for (const k of b.lewatS) if (k.split(',').includes(id)) return true; return d.tempat.some((p) => p.site?.kind !== 'track' && b.found.has(p.id)) || (!d.sirkuit.length && b.km['a_' + id] > 0);
+  }
+  ongkos(q) { // what a jump to the point q = { x, z } costs: { kenal, km: kilometres of the game, bensin, tiket, harga, kosong: the tank or battery is empty, bisa }
+    const P = this.g.P, a = this.rumah(P.x, P.z), b = this.rumah(q.x, q.z), h = { kenal: this.kenal(b), km: 0, bensin: 0, tiket: 0, harga: 0, kosong: false, bisa: false }; if (!h.kenal) return h; const sa = siteAt(P.x, P.z), sb = siteAt(q.x, q.z);
+    if (a !== b) { const d = jarakNyata(a, b, this.g.buku.tautan); if (!d) return { ...h, kenal: false }; h.km = d.km / SKALA; h.tiket = d.tiket; } // between areas: the real distance at the scale of the game
+    else if (sa !== sb || sa?.kind !== 'track') { const p = sa?.kind === 'track' ? gerbang(sa.id) : P, t = sb?.kind === 'track' ? gerbang(sb.id) : q; h.km = Math.max(rute(p, t).m, Math.hypot(p.x - t.x, p.z - t.z)) / 1000; } // inside one: by the road of the game, as the route guide counts it. On the same circuit nothing is used
+    const s = spek(this.s.motor); h.bensin = Math.ceil((h.km * s.isi * (s.listrik ? LISTRIK_KWH : BENSIN)) / s.km / 100 - 0.01) * 100; h.harga = h.bensin + h.tiket; h.kosong = h.harga > 0 && this.isi <= 0; h.bisa = !h.harga || (!h.kosong && this.uang >= h.harga); return h;
+  }
+  ikonOngkos(h) { return h.kosong ? (this.listrik ? 'colok' : 'pompa') : 'koin'; } // the pump or the plug instead of the coin: fill up first
+  bayarPindah(h) { this.ubah(-h.harga, 'pindah'); this.simpan(true); }
+  tarif(b, q) { // the price, the fare or the lock on the button b of a place
+    const h = this.ongkos(q), e = buat('em', 'tarif'), isi = () => e.replaceChildren(...(h.kenal ? [buat('span', '', ikon('t_' + this.ikonOngkos(h)), rupiah(h.bensin)), ...(h.tiket ? [buat('span', '', ikon('t_feri'), rupiah(h.tiket))] : [])] : [buat('span', '', ikon('t_kunci'))])); isi(); e.dataset.l = h.bisa ? 0 : h.kenal ? 1 : 3; if (!h.bisa) b.setAttribute('aria-disabled', true); b.append(e);
+    b.tolak = () => { b.classList.remove('goyang'); void b.offsetWidth; b.classList.add('goyang'); if (h.kenal) return; e.dataset.l = 1; e.replaceChildren(buat('span', '', ikon('t_kunci'), t('Datangi dulu'))); clearTimeout(b.tolakT); b.tolakT = setTimeout(() => { e.dataset.l = 3; isi(); }, 2500); };
+  }
+  labelPindah(g, x, y, h, S, r) { // the same on the large map, in a plate at the point x, y that was tapped; returns its box
+    const B = h.kenal ? [[this.ikonOngkos(h), rupiah(h.bensin)], ...(h.tiket ? [['feri', rupiah(h.tiket)]] : []), ...(h.bisa ? [['', t('Ketuk lagi')]] : [])] : [['kunci', t('Datangi dulu')]], px = Math.round(r * 1.75), b = r * 2.4, H = B.length * b + r * 0.6, warna = h.bisa ? '#fff' : '#ffb41f'; g.save(); g.font = `700 ${px}px "Barlow Condensed",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const w = Math.max(...B.map(([i, s]) => g.measureText(s).width + (i ? r * 2.2 : 0))) + r * 1.6, x0 = clamp(x - w / 2, 4, S - w - 4), y0 = y - H - r * 1.5 > 4 ? y - H - r * 1.5 : y + r * 1.5; g.fillStyle = warna; g.strokeStyle = '#10150f'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r * 0.55, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(8,11,9,.92)'; g.fillRect(x0, y0, w, H); g.strokeStyle = warna; g.strokeRect(x0, y0, w, H);
+    B.forEach(([i, s], n) => { const c = y0 + r * 0.3 + b * (n + 0.5); let a = x0 + r * 0.8; g.fillStyle = g.strokeStyle = i ? warna : '#4fe07a'; if (i) { const T = TANDA[i], m = (r * 1.8) / 24; g.save(); g.translate(a, c - r * 0.9); g.scale(m, m); g.lineWidth = 2.6; g.lineCap = g.lineJoin = 'round'; g.fill(new Path2D(T.isi), 'evenodd'); if (T.garis) g.stroke(new Path2D(T.garis)); g.restore(); a += r * 2.2; } g.fillText(s, a, c + 1); }); g.restore(); return [x0, y0, x0 + w, y0 + H];
   }
   // ---- income ----
   temu(p) { // a place within reach while riding
@@ -187,15 +236,24 @@ export class Karier {
   }
   lukis() {
     const A = $('kAtas'), G = $('kPilih'), L = this.lihat, d = this.data, J = $('kJudul'), S = $('karier'); S.dataset.v = L; $('kTutup').hidden = false; tulis($('kTutupT'), L === 'pesan' ? 'Siap' : 'Kembali'); A.replaceChildren();
+    if (L === 'hp') return this.g.select(this.hp.lukis(d, A, G, J)); // the phone (hp.js)
     if (L === 'tugas' || L === 'oleh') { this.tugas.lukis(L, d, A, G, J); return this.g.select((L === 'tugas' && !d.tawar ? null : G.querySelector('button:not(.mati)')) || $('kTutup')); /* giving up is never the first choice */ } // the job card and the trade (tugas.js)
-    if (L === 'awal') { tulis(J, 'Motor pertama'); A.append(this.uangE(MODAL)); G.replaceChildren(...AWAL.map((k) => { const b = spek(k), e = buat('button', 'kT kM', siluet(jenis(k)), buat('b', '', this.g.BIKES[k].name), buat('small', '', ikon(b.listrik ? 'colok' : 'pompa'), b.km + ' km')); atribut(e, 'title', JENIS[jenis(k)][0]); e.dataset.l = k; e.onclick = () => this.mulai(k); return e; })); }
+    if (L === 'awal') this.sambut(J, G);
     else if (L === 'pesan') { tulis(J, ''); G.replaceChildren(buat('div', 'kP', ikon(d.ikon), kata('p', '', d.teks), ...(d.harga ? [buat('span', 'kH utang', '-' + rupiah(d.harga))] : []))); }
     else {
       A.append(this.uangE(), this.alat('isi'), this.alat('tenaga')); if (L === 'titik') { tulis(J, NAMA[d.jenis]); const b = spek(this.s.motor); G.replaceChildren(...d.layanan.filter((l) => !LAYANAN[l].untuk || LAYANAN[l].untuk(b)).map((l) => this.ubin(l, LAYANAN[l].ikon, LAYANAN[l].nama, LAYANAN[l].hitung(this), () => this.layani(l)))); }
-      else { const dekat = this.terdekat(this.listrik ? ['mart'] : ['mart', 'warung']), spbu = this.terdekat(['spbu']), n = this.darurat(DEREK); tulis(J, this.listrik ? 'Baterai habis' : 'Bensin habis'); G.replaceChildren(...(dekat && dekat.d <= DORONG ? [this.ubin('dorong', 'dorong', 'Dorong', { bisa: true, harga: 0, info: this.arah(this.listrik ? ['mart'] : ['mart', 'warung']) }, () => this.antar('adeganDorong', dekat, 0, 0.5))] : []), this.ubin('derek', 'derek', 'Derek', { bisa: true, harga: n, info: spbu ? this.arah(['spbu']) : '' }, () => this.antar('adeganDerek', spbu, DEREK, 1))); }
+      else { tulis(J, this.listrik ? 'Baterai habis' : 'Bensin habis'); G.replaceChildren(...this.ubinBantuan()); }
     }
     if (L === 'titik') this.tugas?.ubin(d, G); // what a job asks for here, and the souvenirs
     this.g.select(G.querySelector('button:not(.mati)') || $('kTutup'));
+  }
+  ubinBantuan(boleh = true) { // the push and the tow as tiles, for the panel of an empty tank and for the phone (hp.js); boleh false: shown, but they do nothing
+    const dekat = this.terdekat(this.listrik ? ['mart'] : ['mart', 'warung']), spbu = this.terdekat(['spbu']), n = this.darurat(DEREK), ya = (f) => (e) => { if (boleh) return f(); e.classList.remove('goyang'); void e.offsetWidth; e.classList.add('goyang'); };
+    return [...(dekat && dekat.d <= DORONG ? [this.ubin('dorong', 'dorong', 'Dorong', { bisa: boleh, harga: 0, info: this.arah(this.listrik ? ['mart'] : ['mart', 'warung']) }, ya(() => this.antar('adeganDorong', dekat, 0, 0.5)))] : []), this.ubin('derek', 'derek', 'Derek', { bisa: boleh, harga: n, info: spbu ? this.arah(['spbu']) : '' }, ya(() => this.antar('adeganDerek', spbu, DEREK, 1)))];
+  }
+  // wipes the career and nothing else (the travel book stays) and begins anew with the welcome. The save in the cloud follows: simpanan.js sees the change as any other, and dibuang tells it that this one is meant
+  async hapus() {
+    if (!this.s || this.sibuk || this.g.sibuk() || this.adegan) return false; this.tugas?.kejadian?.bersih(); this.tugas?.bersih(); this.lihat = null; const p = this.muat(null); this.petaT = -1; this.g.dibuang?.(); this.g.awal?.(); this.buka('awal'); await p; return true;
   }
   layani(id) { // one press on a service
     if (this.sibuk || this.g.sibuk()) return; const L = LAYANAN[id], h = L.hitung(this), e = $('kPilih').querySelector(`[data-l=${id}]`); if (!h.bisa) { e.classList.remove('goyang'); void e.offsetWidth; e.classList.add('goyang'); return; }

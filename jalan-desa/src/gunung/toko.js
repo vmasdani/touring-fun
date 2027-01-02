@@ -9,7 +9,7 @@ const c3 = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; }, WHI
 // m = { x, y, z, yaw }: level ground, front toward the road (+z)
 function site(m, host) {
   const s = Math.sin(m.yaw), c = Math.cos(m.yaw), y = m.y - 0.13, at = (a, b) => [m.x + c * a + s * b, m.z - s * a + c * b];
-  return { g: new Geo(), text: (t, a, h, b, ry, o) => { const l = letters(t, { depth: 0.1, ...o }), [x, z] = at(a, b); l.position.set(x, y + h, z); l.rotation.set(0, m.yaw + ry, o.miring || 0); if (o.far) l.castShadow = false; /* small signs: hidden sooner, no shadow */ host.add(l, o.far || 700); l.updateMatrix(); }, solid: (a, b, r) => host.solid(...at(a, b), r), done(g) { const o = stoneMesh(g.build()); o.position.set(m.x, y, m.z); o.rotation.y = m.yaw; host.add(o, 1400); o.updateMatrix(); } };
+  return { g: new Geo(), text: (t, a, h, b, ry, o) => { const l = letters(t, { depth: 0.1, ...o }), [x, z] = at(a, b); l.position.set(x, y + h, z); l.rotation.set(0, m.yaw + ry, o.miring || 0); if (o.far) l.castShadow = false; /* small signs: hidden sooner, no shadow */ host.add(l, o.far || 700); l.updateMatrix(); }, solid: (a, b, r) => host.solid(...at(a, b), r), done(g) { const o = stoneMesh(g.build()); o.position.set(m.x, y, m.z); o.rotation.y = m.yaw; host.add(o, 1400); o.updateMatrix(); return o; } };
 }
 const LISTRIK = c3('#3a7862'), CAT = c3('#e6e8e0'); // the colour of everything electric: a calm green, neither ESPEBEU red nor MAMPIRMART teal
 // Plug symbol of size k, standing against a wall (facing +z) or lying on the ground (read from +z)
@@ -67,6 +67,7 @@ function motorT(g, j, x, y, z, ry, col, { k = 0.0285, t = 0 } = {}) {
   if (bar && !t) taruh(new THREE.BoxGeometry(0.07, 0.05, 0.62).translate(X(bar[0]), Y(bar[1]), 0), HITAM);
 }
 // What lies in the light of the showroom has 4 added to its colour: the material of the building takes it off again and lets these corners glow, a little by day and clearly at night. One mesh, no lamp
+export const PAMERAN = new Map(); // area → { x, y, z, yaw, siluet, rak } of its dealer: the silhouettes on the platform with their price stands and the two outside, and the stands alone for the real bikes (pamer.js). Layer mask 0 hides one: `visible` belongs to the distance list of the area
 const NYALA = (c, s = 1) => c.map((v) => 4 + v * s); let etalase = null;
 const kaca = (m) => (etalase ||= (() => { const n = m.clone(), dasar = m.onBeforeCompile; n.onBeforeCompile = (s, r) => { dasar.call(n, s, r); s.uniforms.uMalam = night; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uMalam;').replace('#include <color_fragment>', 'float nyala=step(3.5,vColor.r); diffuseColor.rgb*=vColor.rgb-4.*nyala;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.93,.8)*nyala*(.16+.62*uMalam);'); }; n.customProgramCacheKey = () => 'etalase'; return n; })());
 export function dealer(host, m) {
@@ -77,13 +78,14 @@ export function dealer(host, m) {
   g.box(14, 0.06, 8.4, 0, 3.58, -5, DIND); g.box(14.6, 0.35, 9.2, 0, 3.64, -5, W3); for (const x of [-4.6, 0, 4.6]) g.box(0.22, 0.05, 6.4, x, 3.53, -4.8, NYALA([1, 1, 1], 1.7)); // ceiling with three strips of light
   for (const x of [-6.9, -4.35, -1.8, 0.75, 3.3, 5.1, 6.9]) g.box(0.11, 3.5, 0.13, x, 0.1, -0.8, BIRU2); g.box(13.9, 0.11, 0.12, 0, 2.95, -0.8, BIRU2); g.box(10.2, 0.25, 0.12, -1.8, 0.1, -0.8, BIRU2); g.box(0.06, 0.9, 0.06, 4.35, 0.9, -0.72, STEEL); // the door is the narrow bay at the right
   g.box(14.9, 1.3, 0.55, 0, 3.55, -0.7, BIRU); g.box(14.95, 0.14, 0.6, 0, 3.5, -0.7, PASIR); for (const k of [-1, 1]) { g.box(0.45, 1.3, 8.6, k * 7.22, 3.55, -5, BIRU); g.box(0.5, 0.14, 8.6, k * 7.22, 3.5, -5, PASIR); } g.box(13.4, 0.1, 1.7, 0, 3.42, 0.3, BIRU2);
-  // inside: a low platform with four bikes of different kinds, each with its price on a stand, helmets on two shelves, a counter
-  g.box(10, 0.3, 2.7, -1.7, 0.15, -2.9, NYALA(c3('#6d7485'))); g.box(10.05, 0.05, 2.75, -1.7, 0.42, -2.9, NYALA(PASIR)); ['bebek', 'skuter', 'fairing', 'trail'].forEach((j, i) => { const x = -5.3 + i * 2.45; motorT(g, j, x, 0.47, -2.9, -0.5, NYALA(CAT[i])); g.box(0.03, 0.75, 0.03, x + 0.98, 0.47, -1.85, STEEL); g.box(0.34, 0.24, 0.03, x + 0.98, 1.2, -1.84, NYALA(c3('#f3f0e6')), 0, -0.25); });
+  // inside: a low platform with four bikes of different kinds, each with its price on a stand (a mesh of their own, because pamer.js puts real ones there near the rider), helmets on two shelves, a counter
+  const S4 = new Geo(), S3 = new Geo(), harga = (g, x) => { g.box(0.03, 0.75, 0.03, x + 0.98, 0.47, -1.85, STEEL); g.box(0.34, 0.24, 0.03, x + 0.98, 1.2, -1.84, NYALA(c3('#f3f0e6')), 0, -0.25); }; for (const x of [-4.9, -1.7, 1.5]) harga(S3, x);
+  g.box(10, 0.3, 2.7, -1.7, 0.15, -2.9, NYALA(c3('#6d7485'))); g.box(10.05, 0.05, 2.75, -1.7, 0.42, -2.9, NYALA(PASIR)); ['bebek', 'skuter', 'fairing', 'trail'].forEach((j, i) => { const x = -5.3 + i * 2.45; motorT(S4, j, x, 0.47, -2.9, -0.5, NYALA(CAT[i])); harga(S4, x); });
   for (const y of [1.5, 2.25]) { g.box(6, 0.06, 0.4, -3.2, y, -8.75, NYALA(c3('#7d6a52'))); for (let i = 0; i < 9; i++) g.add(new THREE.SphereGeometry(0.16, 7, 5), new THREE.Matrix4().setPosition(-5.9 + i * 0.68, y + 0.2, -8.72), NYALA(c3(['#c9c5ba', '#3c4046', '#8a4a42', '#4d6b84', '#b39a5e'][(i * 2 + (y > 2 ? 3 : 0)) % 5])), false); } motorT(g, 'klasik', 3.4, 1.45, -8.9, 0, NYALA(BIRU), { k: 0.055, t: 0.08 }); g.box(2.6, 1.05, 0.7, 4.6, 0.15, -6.6, NYALA(c3('#7d6a52'))); g.box(2.75, 0.07, 0.85, 4.6, 1.2, -6.6, NYALA(W3)); g.box(0.5, 0.34, 0.05, 4.9, 1.34, -6.6, DARK);
   // outside: two bikes for a test ride, and a bike as the emblem on a post beside the way in
-  motorT(g, 'skuter', -5.6, 0, 3, -1.3, c3('#43627e')); motorT(g, 'naked', -4.2, 0, 3, -1.3, c3('#a9853f')); solid(-5.6, 3, 0.75); solid(-4.2, 3, 0.75); for (const x of [-5.4, -2, 2, 5.4]) solid(x, -4.3, 3.5); solid(7.6, 5.4, 0.35);
+  motorT(S4, 'skuter', -5.6, 0, 3, -1.3, c3('#43627e')); motorT(S4, 'naked', -4.2, 0, 3, -1.3, c3('#a9853f')); solid(-5.6, 3, 0.75); solid(-4.2, 3, 0.75); for (const x of [-5.4, -2, 2, 5.4]) solid(x, -4.3, 3.5); solid(7.6, 5.4, 0.35);
   g.box(0.3, 5.6, 0.3, 7.6, -0.2, 5.4, BIRU2); g.box(2.7, 1.9, 0.24, 6.7, 3.9, 5.4, BIRU); g.box(2.74, 0.1, 0.28, 6.7, 3.82, 5.4, PASIR); for (const f of [0, 1]) motorT(g, 'klasik', 6.7, 4.2, 5.4 + (f ? -0.15 : 0.15), f * Math.PI, NYALA(c3('#e6dcc0')), { k: 0.032, t: 0.07 });
-  text('DEALER MOTOR', 0, 3.86, -0.38, 0, { h: 0.68, max: 9, col: '#ece3cb', depth: 0.08 }); done(g);
+  text('DEALER MOTOR', 0, 3.86, -0.38, 0, { h: 0.68, max: 9, col: '#ece3cb', depth: 0.08 }); done(g); const siluet = done(S4), rak = done(S3); rak.layers.mask = 0; PAMERAN.set(host.st?.id || 'puncak', { ...m, siluet, rak });
 }
 
 // Food stalls and small shops from Sketchfab (see CREDITS.md): width along the road and depth, in metres

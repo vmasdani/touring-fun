@@ -511,6 +511,24 @@ The start menu chooses between Santai (the game as it always was: every bike, no
 - Casual mode knows neither: its bike screen shows every bike as always and a dealer gives no prompt.
 - The switch Santai / Karier stands at the right of the start menu by the coffee button, two halves with an icon each, with the balance in career.
 
+### Welcome, first bike and the showroom
+
+- Choosing "Karier" without a career shows one card with four pictures (work pays, the tank runs out, the rider tires, help always comes), then puts the rider at the dealer of the main map behind a dark screen and opens the bike screen with the three free starters. A panel at the side compares the bike in view: range, cost per 100 km, time to fill, price, and one line on the trade-off. Choosing books the start money once and the ride starts there; backing out puts the rider back, in casual mode, with nothing saved. The dealer's normal screen shows the same panel.
+- A dealer near the rider (150 m, released beyond 220 m) shows three real bike models of three kinds on its platform and two of them outside, picked by the area's id from the bikes with a price. The cut-out silhouettes stay as the far level, as the fallback when a model cannot be fetched, on the lowest graphics levels and in casual mode. The models have their own materials and share mesh and picture with the player's copy when that is loaded; no light is added.
+
+### Jumps by map
+
+- In career mode a jump from the map screen is travel and costs money; in casual mode it is free as ever. An area is known when the rider is there or the travel book has a place found there, a link ridden to it or kilometres ridden in it. Places of an unknown area show a lock.
+- The price is what the fuel or the charge for the kilometres costs on the bike in use, plus the fare of every ferry on the way. Inside an area the kilometres are the game's own; between areas the real road distance (`KM` in `pindah.js`, approximate) divided by `SKALA` = 30, because an area of about 100 km is a model of about 3 km. The tank and the rider's energy are not changed by a jump.
+- Too little money, a debt, an empty tank or a flat battery: the price is amber and nothing happens. That is no dead end: riding, the push and the tow go on, on credit if need be. A tap on the large map shows the price first and jumps on the second tap.
+- Free as before: the tow, the push, passing out, the jump to the dealer in the welcome, races and practice from the menu, leaving a circuit by its gate. Riding onto a ferry costs nothing.
+
+### The phone
+
+- One menu for the career, shaped like a phone: Kerjaan (the jobs on offer; taking one puts its way on both maps), Dompet (balance and the last bookings), Motor (fuel, range, energy), Cari (nearest ESPEBEU, shop, dealer; choosing one puts a way to it on the maps until arrival), Bantuan (push and tow, with the gauge in the red), Akun. It opens with its HUD button, key I, a long press of Select (a short press is the map, on release in career mode), and from the map screen and the start menu. Opening it stops the bike.
+- "Karier baru" on the profile screen, and in the phone's Akun page for a player without an account, asks twice and then wipes the career only (`karier.hapus()`): the travel book stays, so do the known areas. The welcome follows. With an account the empty career replaces the cloud save, unless another device played on since the last sync: then the choice screen decides.
+- The profile button of the start menu shows the account's name, else the online name, else "Masuk".
+
 ## 11. Accounts and the cloud save
 
 An account is a name and a password, and exists only to carry a career from one device to another. The game never needs one: local storage stays the truth, nothing waits for the server, and without an account the game asks the server nothing.
