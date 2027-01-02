@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { soft, cord, fabric } from './tas.js';
 // [name, colour]; the first one is the bike as its model comes
-export const WARNA = { asli: ['Asli', null], hitam: ['Hitam', '#292b2e'] /* a dark grey: pitch black (#0d0e10) showed no shape at all */, putih: ['Putih', '#eef0ee'], perak: ['Perak', '#9aa1a6'], merah: ['Merah', '#b5120f'], oranye: ['Oranye', '#e8590c'], kuning: ['Kuning', '#f0b400'], hijau: ['Hijau', '#1d7a3a'], army: ['Hijau army', '#4b5a34'], biru: ['Biru', '#1446a8'], ungu: ['Ungu', '#5b2a8c'], pink: ['Merah muda', '#e2558f'] };
+export const WARNA = { asli: ['Asli', null], hitam: ['Hitam', '#292b2e'] /* a dark grey: pitch black (#0d0e10) showed no shape at all */, putih: ['Putih gading', '#e6e4dc'], perak: ['Perak', '#9aa1a6'], merah: ['Marun', '#8c2a2c'], oranye: ['Terakota', '#bf653b'], kuning: ['Mustard', '#cda33d'], hijau: ['Hijau botol', '#2f5d48'], army: ['Hijau army', '#4b5a34'], biru: ['Navy', '#2b4470'], ungu: ['Ungu', '#5a4a78'], pink: ['Merah muda', '#d596a8'] }; // muted tones like the helmets' (HELMETS in main.js), no pure colours (the user, 2027-01-02); the keys are as they were, for stored choices and online looks
 export const LAPIS = { kilap: ['Kilap', 0.26, 0.45], doff: ['Doff', 0.74, 0.08] }; // finish of the paint: name, roughness, metalness
 export const KACA = { tanpa: ['Tanpa'], bening: ['Bening'], gelap: ['Gelap'] }; // windshield
 export const { asli: _asli, ...GUARD } = WARNA; // colours of the hand guards
