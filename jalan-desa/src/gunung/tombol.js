@@ -1,7 +1,7 @@
 import { simpul } from './bahasa.js';
 // Button prompts: which device was used last, and texts that show the button as a drawn key.
 // The body class pad-on means a gamepad was used last. A prompt holds the texts for keyboard, gamepad and finger side by side and the CSS (index.html, .kb .gp .nj .jr) shows one of them, so a change of device needs no new text.
-const LAKU = { pakai: ['E', 'A', 'Ketuk'], kembali: ['R', 'LB', 'Ketuk Jalan'], peta: ['M', 'Start', 'Ketuk Menu'], turun: ['T', 'L3', 'Ketuk'], hp: ['I', 'Select', 'Ketuk'] }; // what to do: key, gamepad button, words for a finger (names of the buttons on the screen)
+const LAKU = { pakai: ['E', 'A', 'Ketuk'], kembali: ['R', 'LB', 'Ketuk Jalan'], peta: ['M', 'Start', 'Ketuk Menu'], turun: ['T', 'L3', 'Ketuk'], hp: ['I', 'Select', 'Ketuk HP'] }; // what to do: key, gamepad button, words for a finger (names of the buttons on the screen)
 let nama = 'R3'; const kelas = document.body.classList, buat = (tag, c, ...isi) => { const e = document.createElement(tag); e.className = c; e.append(...isi); return e; };
 export function alat(pad) { if (pad) kelas.add('pad-pernah'); /* a gamepad was used: the controls page of a phone shows its column too */ if (kelas.contains('pad-on') !== pad) kelas.toggle('pad-on', pad); }
 addEventListener('keydown', (e) => { if (e.code && !e.repeat) alat(false); }, true); addEventListener('pointerdown', () => alat(false), true); // mouse and finger too; some phones send gamepad buttons as keys without a code

@@ -5,6 +5,7 @@ import { loginPage, dashPage } from './stats_page.js';
 
 const JAM = 3600000, HARI = 24 * JAM, KEEP = 90, LIST = 3000, TOP = 10, KUNCI = 300, ID = /^[a-z0-9]{12,40}$/, KEY = /^[\w.-]{1,24}$/, NAMA = /^[\p{L}\p{N} _.-]{1,16}$/u;
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), bulat = (v, max) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.max(0, Math.min(max, v))) : 0);
+const utuh = (v, max, min = 0) => (Number.isInteger(v) && v >= min && v <= max ? v : null); // a number of a message: a whole one inside its bounds, else null, which leaves it out
 const hariWib = (t) => Math.floor((t + 7 * JAM) / HARI), jamWib = (t) => Math.floor(((t + 7 * JAM) % HARI) / JAM), tgl = (h) => new Date(h * HARI).toISOString().slice(0, 10), senin = (h) => h - ((h + 3) % 7); // days are counted in WIB (UTC+7); senin: the Monday of the week of day h (day 0 was a Thursday)
 // the one form of a name: names that fold to the same text are the same name (README.md, "Names")
 export const lipatNama = (s) => String(s).normalize('NFKC').replace(/[\s_]+/gu, ' ').trim().toUpperCase().toLowerCase().normalize('NFKC');
@@ -12,8 +13,27 @@ export { NAMA, batas, hex };
 const isi = (s) => { try { return JSON.parse(s) || {}; } catch { return {}; } };
 const put = (o, k, n) => o.set(k, (o.get(k) || 0) + n), BAGI = [['c', 'countries'], ['d', 'devices'], ['l', 'languages'], ['b', 'bikes'], ['a', 'areas']];
 // what a day adds up to: visits, players, seconds, metres, online, visits active per hour (h), and visits per country, device and language, seconds per bike and area
-const hariBaru = () => ({ v: 0, P: new Set(), s: 0, m: 0, o: 0, h: Array(24).fill(0), c: new Map(), d: new Map(), l: new Map(), b: new Map(), a: new Map() });
-const catat = (A, r) => { A.v++; A.P.add(r.vid); A.s += r.s; A.m += r.m; A.o += r.o; for (let i = 0; i < 24; i++) if (r.jam >> i & 1) A.h[i]++; put(A.c, r.c || '', 1); put(A.d, r.d || '', 1); put(A.l, r.l || '', 1); for (const [k, n] of Object.entries(isi(r.wil))) put(A.a, k, n); for (const [k, n] of Object.entries(isi(r.mot))) put(A.b, k, n); };
+const hariBaru = () => ({ v: 0, P: new Set(), s: 0, m: 0, o: 0, h: Array(24).fill(0), c: new Map(), d: new Map(), l: new Map(), b: new Map(), a: new Map(), k: { v: 0, s: 0, t: 0, P: new Set(), j: 0, L: 0, r: [0, 0, 0], b: new Map() } });
+const catat = (A, r) => { A.v++; A.P.add(r.vid); A.s += r.s; A.m += r.m; A.o += r.o; for (let i = 0; i < 24; i++) if (r.jam >> i & 1) A.h[i]++; put(A.c, r.c || '', 1); put(A.d, r.d || '', 1); put(A.l, r.l || '', 1); for (const [k, n] of Object.entries(isi(r.wil))) put(A.a, k, n); for (const [k, n] of Object.entries(isi(r.mot))) put(A.b, k, n); catatK(A.k, r); };
+
+// ---------- the career in the visits ---------- (README.md, "The career")
+// kunjung.ks: seconds ridden in the career, NULL for a page that does not tell. kunjung.kar: '' or JSON { b: { reason: [bookings, rupiah] }, r: [tows, pushes, faints], p: [step of the balance, bikes, levels of six parts] }
+const ALASAN = 24, UANG = 1e11, WAJAR = 5e6, WAJAR_JAM = 4e7, DAGANG = 1e8, LANGKAH = 7, BAGIAN = 6; // ALASAN: reasons in a message; UANG: the largest sum; WAJAR, WAJAR_JAM: the income that riding can make in a visit and in an hour of it; DAGANG: what may be spent, or taken for sold bikes, on top of that; LANGKAH: steps of the balance
+const objek = (o) => o && typeof o === 'object' && !Array.isArray(o), baikB = (o) => { if (!objek(o)) return null; const L = Object.entries(o); return L.length > ALASAN ? null : L.filter(([k, v]) => /^[a-z0-9_]{1,12}$/.test(k) && Array.isArray(v) && v.length === 2 && utuh(v[0], 1e4, 1) !== null && utuh(v[1], UANG, -UANG) !== null); };
+const baikR = (r) => (Array.isArray(r) && r.length === 3 && r.every((n) => utuh(n, 1e4) !== null) ? r : null), baikP = (p) => (Array.isArray(p) && p.length === 3 && utuh(p[0], LANGKAH - 1) !== null && utuh(p[1], 200, 1) !== null && typeof p[2] === 'string' && /^[0-3]{3}[0-2][0-3]{2}$/.test(p[2]) ? p : null);
+// what an st says about the career, over what the visit had: a field that is missing or wrong leaves the old one
+const karier = (m, lama) => { const q = isi(lama), b = baikB(m.kb), r = baikR(m.kt), p = baikP(m.kp), o = { b: b ? Object.fromEntries(b) : q.b, r: r || q.r, p: p || q.p }; return o.b || o.r || o.p ? JSON.stringify(o) : ''; };
+// Does a visit claim more than riding can make? Selling a bike is no income of riding, and a dear bike may be bought with what was saved before, so those two have DAGANG on top; an edited balance that buys the whole shop is over it
+const lebih = (L, s) => { const batas = WAJAR + WAJAR_JAM * s * 1000 / JAM; let masuk = 0, jual = 0, keluar = 0; for (const [k, v] of L) if (v[1] < 0) keluar -= v[1]; else if (k === 'jual') jual += v[1]; else masuk += v[1]; return masuk > batas || keluar > batas + DAGANG || jual > batas + DAGANG; };
+// One visit into a day: v visits with a career, s seconds in it, t seconds of all visits that tell (the share is s of t), P its players; of the visits that are not over the bound (L counts those) j career seconds, b bookings and sums by reason, r rescues
+const catatK = (K, r) => {
+  if (r.ks === null || r.ks === undefined) return; K.t += r.s; const q = r.kar ? isi(r.kar) : {}, L = Object.entries(q.b || {}); if (!r.ks && !L.length) return; K.v++; if (r.ks > 0) { K.s += r.ks; K.P.add(r.vid); } if (lebih(L, r.s)) { K.L++; return; }
+  K.j += r.ks; (q.r || []).forEach((n, i) => { K.r[i] += n; }); for (const [k, [n, u]] of L) { const o = K.b.get(k) || [0, 0]; o[0] += n; o[1] += u; K.b.set(k, o); }
+};
+// the newest look (p) of every player: M is visitor → { t, p }; then how many players stand where: the balance by step, bikes owned (1, 2, 3, 4 or 5, 6 to 10, more), level 0 to 3 of each part
+const foto = (M, r) => { const p = r.p || (r.kar ? isi(r.kar).p : null); if (p && !(M.get(r.vid)?.t >= r.t1)) M.set(r.vid, { t: r.t1, p }); };
+const sebaran = (M) => { const o = { players: M.size, balance: Array(LANGKAH).fill(0), bikes: Array(6).fill(0), parts: Array.from({ length: BAGIAN }, () => [0, 0, 0, 0]) }; for (const { p: [u, n, b] } of M.values()) { o.balance[u]++; o.bikes[n < 4 ? n - 1 : n < 6 ? 3 : n < 11 ? 4 : 5]++; for (let i = 0; i < BAGIAN; i++) o.parts[i][+b[i]]++; } return o; };
+const ringkasK = (K) => ({ v: K.v, s: K.s, t: K.t, p: K.P.size, j: K.j, L: K.L, r: K.r, b: [...K.b].map(([k, v]) => [k, ...v]).sort((x, y) => Math.abs(y[2]) - Math.abs(x[2])).slice(0, 60) }); // as harian keeps it, under k in x
 const tambah = (s, k, n) => { const o = isi(s); if (k && n > 0 && (Object.hasOwn(o, k) || Object.keys(o).length < 30)) o[k] = (Object.hasOwn(o, k) ? o[k] : 0) + n; return JSON.stringify(o); };
 
 // ---------- in the Worker: what is known about a page when it connects ----------
@@ -34,6 +54,8 @@ export class Statistik {
     // WITHOUT ROWID and no other index: a new visit is one row written. wil and mot: seconds ridden per area and per bike as JSON; jam: a bit for every hour of the day (WIB) in which the page was heard
     this.sql.exec(`CREATE TABLE IF NOT EXISTS kunjung (hari INTEGER NOT NULL, sid TEXT NOT NULL, vid TEXT NOT NULL, t0 INTEGER NOT NULL, t1 INTEGER NOT NULL, c TEXT, k TEXT, d TEXT, w TEXT, l TEXT, n TEXT DEFAULT '', a TEXT DEFAULT '', b TEXT DEFAULT '',
       s INTEGER DEFAULT 0, m INTEGER DEFAULT 0, f INTEGER DEFAULT 0, o INTEGER DEFAULT 0, jam INTEGER DEFAULT 0, wil TEXT DEFAULT '{}', mot TEXT DEFAULT '{}', PRIMARY KEY (hari, sid)) WITHOUT ROWID`);
+    const ada = new Set(this.sql.exec('SELECT name FROM pragma_table_info(?)', 'kunjung').toArray().map((r) => r.name)); // the columns of the career came later (2027-01): added to a table that is there without rewriting its rows
+    if (!ada.has('ks')) this.sql.exec('ALTER TABLE kunjung ADD COLUMN ks INTEGER'); if (!ada.has('kar')) this.sql.exec("ALTER TABLE kunjung ADD COLUMN kar TEXT DEFAULT ''");
     // one row per finished day: everything the owner's page shows of it, so the page never reads the visits of 90 days. x: h and the lists of BAGI as JSON, the largest KUNCI of each. (ringkas, the table before 2026-12-31, was never filled on the live server and is not used.)
     this.sql.exec('CREATE TABLE IF NOT EXISTS harian (hari INTEGER PRIMARY KEY, v INTEGER, p INTEGER, s INTEGER, m INTEGER, o INTEGER, x TEXT)');
     // first and last day of every player. The different players of the last n days are those whose last day lies in them, so no list of names has to be held to count them
@@ -67,8 +89,8 @@ export class Statistik {
 
   // One day of visits becomes its row in harian
   tutup(h) {
-    const q = this.sql.exec('SELECT vid, s, m, o, jam, c, d, l, wil, mot FROM kunjung WHERE hari = ?', h), A = hariBaru(); for (const r of q) catat(A, r); this.j.baca += q.rowsRead; if (!A.v) return;
-    const x = { h: A.h }; for (const [k] of BAGI) x[k] = [...A[k]].sort((p, q) => q[1] - p[1]).slice(0, KUNCI);
+    const q = this.sql.exec('SELECT vid, s, m, o, jam, c, d, l, wil, mot, ks, kar FROM kunjung WHERE hari = ?', h), A = hariBaru(); for (const r of q) catat(A, r); this.j.baca += q.rowsRead; if (!A.v) return;
+    const x = { h: A.h, ...(A.k.t || A.k.v ? { k: ringkasK(A.k) } : {}) }; for (const [k] of BAGI) x[k] = [...A[k]].sort((p, q) => q[1] - p[1]).slice(0, KUNCI);
     this.j.tulis += this.sql.exec('INSERT OR REPLACE INTO harian (hari, v, p, s, m, o, x) VALUES (?, ?, ?, ?, ?, ?, ?)', h, A.v, A.P.size, A.s, A.m, A.o, JSON.stringify(x)).rowsWritten;
   }
 
@@ -110,12 +132,12 @@ export class Statistik {
   // how the visit goes. Dropped silently: too soon after the last one, or the day's budget is used up. Times and distances only grow and cannot run faster than the clock
   st(ws, m) {
     const a = ws.deserializeAttachment(); if (!a?.s?.length) return; const [h, sid, t0, lalu] = a.s, now = Date.now() - (this.dev && a.i.geser || 0); if (lalu && now - lalu < this.cap.jeda) return;
-    const j = this.pakai(); if (j.tulis >= this.cap.tulis) return; const r = this.sql.exec('SELECT s, m, n, a, b, wil, mot FROM kunjung WHERE hari = ? AND sid = ?', h, sid).toArray()[0]; if (!r) return;
+    const j = this.pakai(); if (j.tulis >= this.cap.tulis) return; const r = this.sql.exec('SELECT s, m, n, a, b, wil, mot, ks, kar FROM kunjung WHERE hari = ? AND sid = ?', h, sid).toArray()[0]; if (!r) return;
     a.s = [h, sid, t0, now, a.s[4]]; ws.serializeAttachment(a);
-    const s = Math.max(r.s, bulat(m.s, Math.min(2 * HARI, Math.max(0, now - t0)) / 1000 + 60)), jarak = Math.max(r.m, bulat(m.m, s * 100 + 1000)), ds = s - r.s; // 100 m/s: faster than any bike of the game
+    const s = Math.max(r.s, bulat(utuh(m.s, 2 * HARI / 1000), Math.min(2 * HARI, Math.max(0, now - t0)) / 1000 + 60)), jarak = Math.max(r.m, bulat(utuh(m.m, 2e7), s * 100 + 1000)), ds = s - r.s, kd = utuh(m.ks, 2 * HARI / 1000), ks = kd === null ? r.ks : Math.max(r.ks || 0, Math.min(kd, s)); // 100 m/s: faster than any bike of the game
     const A = typeof m.a === 'string' && KEY.test(m.a) ? m.a : r.a, B = typeof m.b === 'string' && KEY.test(m.b) ? m.b : r.b, n = typeof m.n === 'string' && NAMA.test(m.n.trim()) ? m.n.trim() : r.n;
-    j.tulis += this.sql.exec('UPDATE kunjung SET t1 = MAX(t1, ?), n = ?, a = ?, b = ?, s = ?, m = ?, f = MAX(f, ?), o = MAX(o, ?), jam = jam | ?, wil = ?, mot = ? WHERE hari = ? AND sid = ?',
-      now, n, A, B, s, jarak, bulat(m.f, 2000), m.o === 1 || a.ol ? 1 : 0, 1 << jamWib(now), tambah(r.wil, A, ds), tambah(r.mot, B, ds), h, sid).rowsWritten; if (n !== r.n) { this.daftarNama(); this.catatNama(n, a.s[4], h); } this.lama(h); this.simpan();
+    j.tulis += this.sql.exec('UPDATE kunjung SET t1 = MAX(t1, ?), n = ?, a = ?, b = ?, s = ?, m = ?, f = MAX(f, ?), o = MAX(o, ?), jam = jam | ?, wil = ?, mot = ?, ks = ?, kar = ? WHERE hari = ? AND sid = ?',
+      now, n, A, B, s, jarak, utuh(m.f, 2000) ?? 0, m.o === 1 || a.ol ? 1 : 0, 1 << jamWib(now), tambah(r.wil, A, ds), tambah(r.mot, B, ds), ks, ks === null ? '' : karier(m, r.kar), h, sid).rowsWritten; if (n !== r.n) { this.daftarNama(); this.catatNama(n, a.s[4], h); } this.lama(h); this.simpan();
   }
 
   // Today's distance of every player who has a name (the day is counted in WIB), the longest first; a player's visits of the day add up and the newest name counts. Each entry is [name, metres, bike].
@@ -141,22 +163,29 @@ export class Statistik {
     const h0 = hariWib(now); this.kenal(); this.rapikan(h0); if (this.dev) this.lipat(); let baca = 0;
     const jml = () => ({ visits: 0, players: 0, seconds: 0, metres: 0, online: 0 }), total = { 1: jml(), 7: jml(), 30: jml(), 90: jml() }, days = Array.from({ length: KEEP }, () => [0, 0]), rentang = {}, last = [];
     for (const d of [7, 30, 90]) rentang[d] = { hours: Array(24).fill(0), countries: new Map(), devices: new Map(), languages: new Map(), bikes: new Map(), areas: new Map() };
+    const kHari = Array.from({ length: KEEP }, () => [0, 0, 0]), uang = {}, potret = new Map(); for (const d of [7, 30]) uang[d] = { visits: 0, seconds: 0, over: 0, rescues: [0, 0, 0], b: new Map() };
+    const masukK = (lalu, k) => { if (!k || lalu < 0 || lalu >= KEEP) return; kHari[lalu] = [k.s, k.t, k.p]; for (const d of [7, 30]) { if (lalu >= d) continue; const U = uang[d]; U.visits += k.v; U.seconds += k.j; U.over += k.L; k.r.forEach((n, i) => { U.rescues[i] += n; }); for (const [a, n, u] of k.b) { const o = U.b.get(a) || [0, 0]; o[0] += n; o[1] += u; U.b.set(a, o); } } };
     const masuk = (lalu, A, p) => { // one day goes into every period that holds it
       if (lalu < 0 || lalu >= KEEP) return; days[lalu] = [A.v, p];
       for (const d of [1, 7, 30, 90]) { if (lalu >= d) continue; const T = total[d]; T.visits += A.v; T.seconds += A.s; T.metres += A.m; T.online += A.o; const R = rentang[d]; if (!R) continue; for (let i = 0; i < 24; i++) R.hours[i] += A.h?.[i] || 0; for (const [k, K] of BAGI) for (const [x, n] of A[k] || []) put(R[K], x, n); }
     };
     const urut = () => { last.sort((x, y) => y.t1 - x.t1); last.length = Math.min(LIST, last.length); }, hidup = [hariBaru(), hariBaru()];
-    let q = this.sql.exec('SELECT * FROM kunjung WHERE hari >= ?', h0 - 1); for (const r of q) { catat(hidup[r.hari < h0 ? 1 : 0], r); last.push(r); if (last.length >= 2 * LIST) urut(); } baca += q.rowsRead; urut(); hidup.forEach((A, i) => masuk(i, A, A.P.size));
+    let q = this.sql.exec('SELECT * FROM kunjung WHERE hari >= ?', h0 - 1); for (const r of q) { catat(hidup[r.hari < h0 ? 1 : 0], r); foto(potret, r); last.push(r); if (last.length >= 2 * LIST) urut(); } baca += q.rowsRead; urut(); hidup.forEach((A, i) => { masuk(i, A, A.P.size); masukK(i, ringkasK(A.k)); }); for (const r of this.fotoLama(h0)) foto(potret, r);
     if (last.length < LIST) { q = this.sql.exec('SELECT * FROM kunjung WHERE hari < ? AND hari > ? ORDER BY hari DESC LIMIT ?', h0 - 1, h0 - KEEP, LIST - last.length); for (const r of q) last.push(r); baca += q.rowsRead; urut(); } // a quiet week: older visits fill the table
-    q = this.sql.exec('SELECT hari, v, p, s, m, o, x FROM harian WHERE hari > ? AND hari < ?', h0 - KEEP, h0 - 1); for (const r of q) masuk(h0 - r.hari, { ...isi(r.x), v: r.v, s: r.s, m: r.m, o: r.o }, r.p); baca += q.rowsRead;
+    q = this.sql.exec('SELECT hari, v, p, s, m, o, x FROM harian WHERE hari > ? AND hari < ?', h0 - KEEP, h0 - 1); for (const r of q) { const x = isi(r.x); masuk(h0 - r.hari, { ...x, v: r.v, s: r.s, m: r.m, o: r.o }, r.p); masukK(h0 - r.hari, x.k); } baca += q.rowsRead;
     q = this.sql.exec('SELECT COUNT(*) d, SUM(v) v, SUM(s) s, SUM(m) m, MAX(hari) h FROM harian'); const L = q.toArray()[0]; baca += q.rowsRead;
     q = this.sql.exec('SELECT COUNT(*) n, SUM(h1 >= ?) a, SUM(h1 >= ?) b, SUM(h1 >= ?) c, SUM(h1 >= ?) d FROM orang', h0, h0 - 6, h0 - 29, h0 - 89); const O = q.toArray()[0]; baca += q.rowsRead;
     total[1].players = O.a || 0; total[7].players = O.b || 0; total[30].players = O.c || 0; total[90].players = O.d || 0; j.baca += baca; this.simpan();
     for (const R of Object.values(rentang)) for (const k in R) if (R[k] instanceof Map) R[k] = [...R[k]].sort((x, y) => y[1] - x[1]).slice(0, 40);
     const P = this.papan(), dua = hidup[0].v + hidup[1].v, ds = hidup[0].s + hidup[1].s, dm = hidup[0].m + hidup[1].m;
     return this.cek = { t: now, totals: { today: total[1], d7: total[7], d30: total[30], d90: total[90], all: { visits: dua + (L.v || 0), players: O.n || 0, seconds: ds + (L.s || 0), metres: dm + (L.m || 0) } },
-      days: days.map((x, i) => [tgl(h0 - i), x[0], x[1]]).reverse(), ranges: rentang, top: P.top, topw: P.w.top, live: [tgl(h0 - 1), tgl(h0)], summed: L.h == null ? null : tgl(L.h), // summed: the newest day that has its row in harian
+      days: days.map((x, i) => [tgl(h0 - i), x[0], x[1]]).reverse(), ranges: rentang, career: { days: kHari.reverse(), money: Object.fromEntries(Object.entries(uang).map(([d, U]) => [d, { ...U, b: [...U.b].map(([k, v]) => [k, ...v]) }])), dist: sebaran(potret) }, top: P.top, topw: P.w.top, live: [tgl(h0 - 1), tgl(h0)], summed: L.h == null ? null : tgl(L.h), // summed: the newest day that has its row in harian
       last: last.map((r) => [r.t0, r.t1, r.n, r.c, r.k, r.d, r.w, r.l, r.b, r.a, r.s, r.m, r.f, r.o ? 1 : 0]) }; // the newest LIST visits, for the table that the page sorts and filters itself. One list per visit keeps the answer small: first, last, name, country, city, device, browser, language, bike, area, seconds, metres, places, online
+  }
+
+  // the newest look at the career of every player in the finished days of the last 7 (today and yesterday are read anyway). Those days do not change any more, so they are read once a day for as long as the object stays awake
+  fotoLama(h0) {
+    if (this.fl?.h !== h0 || this.dev) { const q = this.sql.exec("SELECT vid, t1, kar FROM kunjung WHERE hari >= ? AND hari < ? AND kar <> ''", h0 - 6, h0 - 1), M = new Map(); for (const r of q) foto(M, r); this.j.baca += q.rowsRead; this.fl = { h: h0, L: [...M].map(([vid, x]) => ({ vid, t1: x.t, p: x.p })) }; } return this.fl.L;
   }
 
   jatah() { const j = this.pakai(); return { writes: [j.tulis, this.cap.tulis], visits: [j.baru, this.cap.baru], reads: [j.baca, this.cap.baca] }; }
@@ -193,6 +222,18 @@ async function masuk(request, env) { // a valid session: "<expiry>.<signature of
 
 const kue = (v, age) => `${COOKIE}=${v}; Path=${STATS}; Max-Age=${age}; HttpOnly; Secure; SameSite=Strict`, pulang = (cookie) => jawab(null, 303, { Location: STATS, 'Set-Cookie': cookie });
 
+// The accounts in numbers, for the career section: a few sums of the D1 database, kept for a minute. null without the binding, without the tables or when it does not answer: the page opens all the same
+// An account counts as active by the last use of a session, which is written at most once a day. Saves without a career have a worth of 0 and are left out of the median
+let akunS = null;
+async function ringkasAkun(env) {
+  const now = Date.now(); if (!env.DB) return null; if (akunS && now - akunS.t < (env.DEV === '1' ? 1000 : 60000)) return akunS.v; const D = env.DB, tgl0 = (i) => new Date(now - i * HARI).toISOString().slice(0, 10), T = 'simpan s JOIN akun a ON a.id = s.akun WHERE a.tanda = 0 AND s.harta <> 0'; let v = null;
+  try {
+    const [a, j, m] = (await D.batch([D.prepare('SELECT COUNT(*) n, SUM(dilihat >= ?) a, SUM(dilihat >= ?) b, SUM(tanda <> 0) t FROM akun').bind(now - 7 * HARI, now - 30 * HARI), D.prepare('SELECT hari, baru FROM jatah WHERE hari >= ?').bind(tgl0(29)),
+      D.prepare(`WITH k AS (SELECT COUNT(*) n FROM ${T}) SELECT (SELECT n FROM k) n, AVG(harta) m FROM (SELECT s.harta FROM ${T} ORDER BY s.harta LIMIT 2 - (SELECT n FROM k) % 2 OFFSET (SELECT (n - 1) / 2 FROM k))`)])).map((r) => r.results), B = new Map(j.map((r) => [r.hari, r.baru]));
+    v = { all: a[0].n, d7: a[0].a || 0, d30: a[0].b || 0, flagged: a[0].t || 0, median: m[0]?.m ?? null, saves: m[0]?.n || 0, days: Array.from({ length: 30 }, (_, i) => [tgl0(29 - i), B.get(tgl0(29 - i)) || 0]) };
+  } catch (e) { console.error('stats akun', e?.message); } akunS = { t: now, v }; return v;
+}
+
 export async function statsRoute(request, env, path) {
   if (!env.STATS_KEY) return jawab('Not found\n', 404); const sub = path.slice(STATS.length), get = request.method === 'GET', post = request.method === 'POST';
   if (!['', '/', '/api', '/login', '/logout'].includes(sub)) return jawab('Not found\n', 404); const perlu = sub === '/login' || sub === '/logout' ? 'POST' : 'GET'; if (!(perlu === 'GET' ? get : post)) return jawab('Method not allowed\n', 405, { Allow: perlu });
@@ -206,5 +247,5 @@ export async function statsRoute(request, env, path) {
   }
   if (!await masuk(request, env)) return sub === '/api' ? json({ error: 'login' }, 401) : html((n) => loginPage(n, ''));
   if (sub !== '/api') return html(dashPage);
-  try { return json(await env.DUNIA.getByName('dunia').stats()); } catch { return json({ error: 'server' }, 503, { 'Retry-After': '60' }); }
+  try { const [d, akun] = await Promise.all([env.DUNIA.getByName('dunia').stats(), ringkasAkun(env)]); return json({ ...d, accounts: akun }); } catch { return json({ error: 'server' }, 503, { 'Retry-After': '60' }); }
 }

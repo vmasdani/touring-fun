@@ -16,15 +16,20 @@ export function nama(k, B, b) { // the short name of part b on bike k (B: BIKES)
 }
 
 // ---------- scales ---------- the limits of the stock bikes: no tuned bike passes the fastest of them, and the slower a bike, the more a part gives
+// The speed a bike reaches on the flat at full throttle is below its `top`: it is where the drive acc * (1 - (v / top)^2) meets the drag of the physics step (main.js: 0.25 + 0.0012 v^2). SERET repeats those two numbers
+const SERET = [0.25, 0.0012];
+export const imbang = (top, acc) => Math.sqrt(Math.max(0, acc - SERET[0]) / (acc / (top * top) + SERET[1]));
 let B = null; export const SKALA = {};
-export function siapBengkel(BIKES) { B = BIKES; const V = Object.values(B), x = (n, f) => Math[f](...V.map((b) => b[n])); Object.assign(SKALA, { TOPMAX: x('top', 'max'), TOPMIN: x('top', 'min'), ACCMAX: x('acc', 'max'), ACCMIN: x('acc', 'min'), FLICKMAX: x('flick', 'max'), LEANMAX: x('maxLean', 'max') }); }
+export function siapBengkel(BIKES) { B = BIKES; const V = Object.values(B), x = (n, f) => Math[f](...V.map((b) => b[n])); Object.assign(SKALA, { LAJUMAX: Math.max(...V.map((b) => imbang(b.top, b.acc))), TOPMAX: x('top', 'max'), TOPMIN: x('top', 'min'), ACCMAX: x('acc', 'max'), ACCMIN: x('acc', 'min'), FLICKMAX: x('flick', 'max'), LEANMAX: x('maxLean', 'max') }); }
 const ruang = (b) => { const S = SKALA, kt = clamp((S.TOPMAX - b.top) / (S.TOPMAX - S.TOPMIN), 0, 1), ka = clamp((S.ACCMAX - b.acc) / (S.ACCMAX - S.ACCMIN), 0, 1); return [kt, ka, (kt + ka) / 2]; }; // how far a bike is below the best: top speed, acceleration, both
 const nol = (m) => !m || BAGIAN.every((b) => !m[b]);
 // the numbers of bike k with the parts m
 export function rakit(k, m) {
   const b = B[k]; if (nol(m)) return b; const S = SKALA, [kt, ka] = ruang(b), q = (n) => BAGI[m[n] || 0], e = q('mesin'), o = q('otak'), n = q('napas'), t = q('energi'), w = q('ban'), g = m.gir || 0;
   const top = b.top * (1 + 0.3 * kt * e) * (1 + 0.08 * kt * o) * (1 + 0.22 * kt * n) * (g === 1 ? 0.92 : g === 2 ? 1 + 0.08 * kt : 1), acc = b.acc * (1 + 0.25 * ka * e) * (1 + 0.2 * ka * o) * (1 + 0.05 * ka * n) * (g === 1 ? 1 + 0.12 * ka : g === 2 ? 0.9 : 1) * (1 - 0.06 * t);
-  return Object.assign(Object.create(b), { top: Math.min(S.TOPMAX, top), acc: Math.min(S.ACCMAX, acc), flick: Math.min(S.FLICKMAX, b.flick * (1 - 0.05 * t) * (1 + 0.08 * w)), maxLean: Math.min(S.LEANMAX, b.maxLean * (1 + 0.06 * w)), basah: 1 - 0.5 * w });
+  // A fully built bike really reaches its number (the user's wish), but never more than the fastest stock bike really reaches (LAJUMAX). c: how much of the possible gain of top speed is fitted; with it the speed reached goes from the plain balance v0 to the number. topGas stands for `top` in the drive of the physics step only, so gears, revs and dials keep the number
+  const T = Math.min(S.TOPMAX, top), A = Math.min(S.ACCMAX, acc), penuh = Math.min(S.TOPMAX, b.top * (1 + 0.3 * kt) * (1 + 0.08 * kt) * (1 + 0.22 * kt) * (1 + 0.08 * kt)), c = penuh > b.top ? clamp((T - b.top) / (penuh - b.top), 0, 1) : 0, v0 = imbang(T, A), v1 = Math.min(S.LAJUMAX, Math.max(v0, v0 + c * (Math.min(T, S.LAJUMAX) - v0)));
+  return Object.assign(Object.create(b), v1 > v0 + 1e-3 ? { topGas: Math.sqrt(A / Math.max(1e-4, (A - SERET[0]) / (v1 * v1) - SERET[1])) } : null, { top: T, acc: A, flick: Math.min(S.FLICKMAX, b.flick * (1 - 0.05 * t) * (1 + 0.08 * w)), maxLean: Math.min(S.LEANMAX, b.maxLean * (1 + 0.06 * w)), basah: 1 - 0.5 * w });
 }
 // tank or battery and range with the parts m, from the stock ones s = { isi, km, listrik } (spek of karier.js). Rounded as they are shown
 export function rakitSpek(k, m, s) { if (nol(m)) return s; const c = ruang(B[k])[2], q = (n) => BAGI[m[n] || 0], t = 1 + 0.6 * q('energi'); return { ...s, isi: Math.round(s.isi * t * 10) / 10, km: Math.round(s.km * t * (1 - 0.18 * c * q('mesin')) * (1 - 0.06 * c * q('otak')) * (1 - 0.08 * c * q('napas'))) }; }

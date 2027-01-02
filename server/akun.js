@@ -7,6 +7,7 @@ import { NAMA, batas, hex, lipatNama } from './stats.js';
 export const AKUN = '/touring-fun-mp/akun/';
 const HARI = 86400000, UMUR = 180 * HARI, PUTARAN = 100000, MAKS = 32768, SESI = 20, ALAT = 20; // UMUR: a session ends this long after its last use; PUTARAN: PBKDF2 iterations, the most that the Workers runtime accepts; MAKS: bytes of a save; SESI, ALAT: sessions and devices kept per account
 const AJAK = { bonus: 1e5, hadiah: 2.5e5, sehari: 3, kirim: 12 }; // inviting a friend: rupiah for the newcomer, rupiah for the inviter, rewards a day (WIB) for one inviter (more wait for the next days), rewards told to the game at once. The game books the money and has the two amounts too (AJAK in simpanan.js); here they only keep the quiet flag quiet
+const HARTA = 1e11; // rupiah: the largest net worth kept with a save, either way
 const ABJAD = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', ID = /^[a-z0-9]{12,40}$/, TOKEN = /^Bearer ([\w-]{43})$/, te = new TextEncoder(); // ABJAD: 32 characters without 0, O, 1 and I
 const num = (v, d) => (Number.isFinite(+v) && +v > 0 ? +v : d), acak = (n) => crypto.getRandomValues(new Uint8Array(n)), panjang = (s) => [...s].length, tglUtc = (t) => new Date(t).toISOString().slice(0, 10), hariWib = (t) => Math.floor((t + 7 * 3600000) / HARI);
 class Galat extends Error { constructor(e, status, more = {}) { super(e); Object.assign(this, { e, status, more }); } } // ends a request with an error code; more: other values of the answer
@@ -90,8 +91,8 @@ const RUTE = {
 
   async 'PUT simpan'(request, env) {
     const s = await sesi(request, env); await jaga(request, env, 'akun-simpan', num(env.AKUN_SIMPAN, 20), 60, 'akun ' + s.akun); const b = await isi(request, 3 * MAKS), now = Date.now(); // 3: quotes and line ends grow when text is put into JSON
-    if (!Number.isSafeInteger(b.rev) || b.rev < 0 || typeof b.data !== 'string' || !Number.isFinite(b.harta) || Math.abs(b.harta) > 1e15 || !Number.isFinite(b.km) || b.km < 0 || b.km > 1e9 || (b.ajak !== undefined && !(Array.isArray(b.ajak) && b.ajak.length <= 50 && b.ajak.every(Number.isSafeInteger)))) throw new Galat('isi', 400); if (te.encode(b.data).length > MAKS) throw new Galat('besar', 413);
-    const D = env.DB, lama = await D.prepare('SELECT rev, t, harta FROM simpan WHERE akun = ?').bind(s.akun).first(), harta = Math.round(b.harta);
+    if (!Number.isSafeInteger(b.rev) || b.rev < 0 || typeof b.data !== 'string' || !Number.isFinite(b.harta) || !Number.isFinite(b.km) || b.km < 0 || b.km > 1e9 || (b.ajak !== undefined && !(Array.isArray(b.ajak) && b.ajak.length <= 50 && b.ajak.every(Number.isSafeInteger)))) throw new Galat('isi', 400); if (te.encode(b.data).length > MAKS) throw new Galat('besar', 413);
+    const D = env.DB, lama = await D.prepare('SELECT rev, t, harta FROM simpan WHERE akun = ?').bind(s.akun).first(), harta = Math.max(-HARTA, Math.min(HARTA, Math.round(b.harta))); // an edited save is stored like any other, its worth only up to HARTA
     const r = b.rev === (lama?.rev || 0) ? await (lama ? D.prepare('UPDATE simpan SET rev = rev + 1, data = ?, t = ?, harta = ?, km = ? WHERE akun = ? AND rev = ?').bind(b.data, now, harta, b.km, s.akun, b.rev) : D.prepare('INSERT INTO simpan (akun, rev, data, t, harta, km) VALUES (?, 1, ?, ?, ?, ?) ON CONFLICT (akun) DO NOTHING').bind(s.akun, b.data, now, harta, b.km)).run() : null;
     if (!r?.meta.changes) throw new Galat('konflik', 409, await D.prepare('SELECT rev, data, t FROM simpan WHERE akun = ?').bind(s.akun).first() || { rev: 0, data: null, t: 0 }); // also when another device was faster between the two statements
     // the rewards this save holds are collected, but only if it is this very save that stands there now: another device may have been faster

@@ -19,7 +19,8 @@ export { NYATA };
 export const spek = (k) => { const [isi, km] = KHUSUS[k] || TANGKI[jenis(k)]; return { isi, km, listrik: LISTRIK.includes(k) }; };
 const MODAL = 5e5, LANTAI = -2e5, AWAL = ['grand', 'mio', 'volta'], JUAL = 0.6, BENSIN = 1e4, LISTRIK_KWH = 2500, ECERAN = 13e3, TUKAR = 15e3, DEREK = 75e3, PINGSAN = 5e4, DORONG = 400 /* m */, TAHAN = 28 * 60 /* seconds of riding from full energy to none */, GAS = 0.2 /* this much more is used at full throttle */, DEKAT = 5 /* m round the forecourt */;
 const BAYAR = { tempat: 25e3, lewat: 5e4, putar: 1e5, cap: 25e4 }, KUNING = 0.25, MERAH = 0.1, SEJAK = 150; // SEJAK: metres to ride after a jump before a place counts as reached by riding
-export const rupiah = (n, pendek) => { const a = Math.abs(n), s = n < 0 ? '-' : ''; return pendek && a >= (pendek === true ? 1e7 : pendek) ? s + 'Rp ' + koma(String(a >= 1e8 ? Math.round(a / 1e6) : Math.floor(a / 1e5) / 10)) + ' ' + t('jt') : s + 'Rp ' + String(Math.round(a)).replace(/\B(?=(\d{3})+$)/g, '.'); };
+export const BATAS = 99_999_999_999; // rupiah: the most a balance can be, so that an edited save neither overflows a sum nor leaves its box on the screen
+export const rupiah = (n, pendek) => { const a = Math.abs(n), s = n < 0 ? '-' : ''; return pendek && a >= 9995e5 ? s + 'Rp ' + koma(String(a >= 1e10 ? Math.round(a / 1e9) : Math.round(a / 1e8) / 10)) + ' ' + t('M') /* miliar */ : pendek && a >= (pendek === true ? 1e7 : pendek) ? s + 'Rp ' + koma(String(a >= 1e8 ? Math.round(a / 1e6) : Math.floor(a / 1e5) / 10)) + ' ' + t('jt') : s + 'Rp ' + String(Math.round(a)).replace(/\B(?=(\d{3})+$)/g, '.'); };
 const tingkat = (v) => (v < MERAH ? 2 : v < KUNING ? 1 : 0);
 
 // ---------- icons ---------- line drawings in a box of 24, in the colour of the text
@@ -101,7 +102,12 @@ export class Karier {
   baca(s) { // an entry of another shape is mended rather than thrown away
     if (!s || typeof s !== 'object' || !(s.v >= 1)) return null; const B = this.g.BIKES, a01 = (v, d) => (Number.isFinite(v) ? clamp(v, 0, 1) : d), L = (v) => (Array.isArray(v) ? v : []), o = { ...this.baru('grand'), ...s }; o.punya = {}; for (const k in s.punya || {}) if (B[k]) o.punya[k] = { isi: a01(s.punya[k]?.isi, 1) }; if (!Object.keys(o.punya).length) o.punya.grand = { isi: 1 };
     for (const k in o.punya) { const m = rapi(s.punya?.[k]?.mod); if (m) o.punya[k].mod = m; } // parts of the workshop (bengkel.js); a save from before them has none
-    if (!o.punya[o.motor]) o.motor = Object.keys(o.punya)[0]; o.uang = Number.isFinite(s.uang) ? Math.round(s.uang) : 0; o.tenaga = a01(s.tenaga, 1); o.dibayar = Object.fromEntries(Object.keys(BAYAR).map((k) => [k, L(s.dibayar?.[k])])); o.buku = L(s.buku); return o;
+    if (!o.punya[o.motor]) o.motor = Object.keys(o.punya)[0]; o.uang = Number.isFinite(s.uang) ? Math.round(s.uang) : 0; o.tenaga = a01(s.tenaga, 1); o.dibayar = Object.fromEntries(Object.keys(BAYAR).map((k) => [k, L(s.dibayar?.[k])])); o.buku = L(s.buku); return this.batasi(o);
+  }
+  // numbers of an edited save: kept inside what the game can sum and show. A save the game wrote itself passes unchanged
+  batasi(o) {
+    const n = (v, a, b) => clamp(Math.round(v), a, b), B = (v) => Number.isFinite(v) && v >= 0, hitung = (v) => (B(v) ? n(v, 0, 9999) : 0); o.uang = n(o.uang, LANTAI, BATAS); o.buku = o.buku.filter((q) => Array.isArray(q) && B(q[0]) && q[0] < 8e15 && Number.isFinite(q[1])).slice(0, 50).map((q) => [q[0], n(q[1], -BATAS, BATAS), String(q[2]).slice(0, 12)]);
+    for (const k of ['runtun', 'kejadian']) if (k in o) o[k] = hitung(o[k]); if ('ajak' in o) o.ajak = Array.isArray(o.ajak) ? o.ajak.filter(Number.isSafeInteger) : []; const J = o.tugas?.jumlah; if (J && typeof J === 'object') for (const k in J) J[k] = hitung(J[k]); return o;
   }
   simpan(kini) { if (!this.s || !this.kotor || (!kini && performance.now() < this.simpanT)) return; this.kotor = false; this.simpanT = performance.now() + 5000; const s = this.s; s.tenaga = +s.tenaga.toFixed(4); for (const k in s.punya) s.punya[k].isi = +s.punya[k].isi.toFixed(4); this.g.store.set('karier', s); }
   // takes in a fetched save (simpanan.js): s is the stored entry, or null for a player who never had a career. Everything that is kept about the old one is dropped. awal: the game is still loading, and main.js takes the bike from here itself
@@ -112,8 +118,17 @@ export class Karier {
   get uang() { return this.s.uang; } get tenaga() { return this.s.tenaga; } get isi() { return this.s.punya[this.s.motor].isi; } get listrik() { return LISTRIK.includes(this.s.motor); }
   get mati() { return this.on && !this.sirkuit && this.isi <= 0; } // no drive
   // the one place where the balance changes
-  ubah(jumlah, sebab) { jumlah = Math.round(jumlah); if (!this.s || !jumlah) return; this.s.uang += jumlah; this.s.buku.unshift([Date.now(), jumlah, sebab]); this.s.buku.length = Math.min(50, this.s.buku.length); this.kotor = true; this.meriah?.catat(jumlah, sebab); }
+  ubah(jumlah, sebab) { jumlah = clamp(Math.round(jumlah), -BATAS, BATAS); if (!this.s || !jumlah) return; const dulu = this.s.uang; this.s.uang = clamp(dulu + jumlah, LANTAI, BATAS); this.catatHit(jumlah, sebab); this.s.buku.unshift([Date.now(), jumlah, sebab]); this.s.buku.length = Math.min(50, this.s.buku.length); this.kotor = true; if (this.s.uang !== dulu) this.meriah?.catat(this.s.uang - dulu, sebab); }
   darurat(n) { return Math.min(n, Math.max(0, this.uang - LANTAI)); } // what an emergency costs: down to the floor of the debt, and nothing below it
+  // ---- numbers of this visit for the owner's statistics ---- (message st, server/README.md). hit: { b: reason → [bookings, rupiah], r: [tows, pushes, faints] }, in memory only. A rescue counts by itself: at the floor of the debt it costs nothing and is no booking
+  get hitung() { return (this.hit ||= { b: new Map(), r: [0, 0, 0] }); }
+  catatHit(n, sebab) { const B = this.hitung.b, q = B.get(sebab) || [0, 0]; if (!/^[a-z0-9_]{1,12}$/.test(sebab) || (!B.has(sebab) && B.size >= 24)) return; B.set(sebab, [Math.min(1e4, q[0] + 1), clamp(q[1] + n, -BATAS, BATAS)]); }
+  catatBantu(nama) { const i = ['adeganDerek', 'adeganDorong', 'adeganPingsan'].indexOf(nama); if (i >= 0) this.hitung.r[i]++; }
+  // detik: seconds ridden in the career in this visit. Without any career in the visit only the zero. kp: step of the balance, bikes owned, levels of the parts on the bike in use (mod, perhaps absent)
+  statistik(detik) {
+    const o = { ks: Math.round(detik) || 0 }, s = this.s, h = this.hit; if (!s || (!o.ks && !h)) return o; const mod = s.punya[s.motor]?.mod || {}, lv = (k, m) => (Number.isInteger(mod[k]) ? clamp(mod[k], 0, m) : 0);
+    if (h) { o.kb = Object.fromEntries(h.b); o.kt = h.r; } o.kp = [s.uang < 0 ? 0 : [1e6, 5e6, 2e7, 1e8, 5e8, Infinity].findIndex((x) => s.uang < x) + 1, this.jumlah(), ['mesin', 'otak', 'napas', 'gir', 'energi', 'ban'].map((k) => lv(k, k === 'gir' ? 2 : 3)).join('')]; return o;
+  }
   terima(jumlah, sebab) { this.ubah(jumlah, sebab); if (this.meriah?.hidup) return; /* it shows and rings there */ this.g.bunyi(); const e = kata('b', '', '+' + rupiah(jumlah)), n = $('kNaik'); e.style.animationDelay = n.children.length * 0.7 + 's'; e.onanimationend = () => e.remove(); n.append(e); }
   // ---- bikes ----
   harga(k) { return HARGA[k] && this.g.BIKES[k] ? HARGA[k] * 1e6 : null; } punya(k) { return !!this.s?.punya[k]; } jumlah() { return Object.keys(this.s.punya).length; } hargaJual(k) { return this.punya(k) && this.jumlah() > 1 && this.harga(k) ? Math.round((this.harga(k) + nilai(HARGA[k], this.modOf(k))) * JUAL) : null; }
@@ -227,7 +242,7 @@ export class Karier {
   adeganDerek(dari, ke, hitam) { (this.g.adegan || ((n, t, f, d, k) => this.g.gelap(t, f, k)))(Math.random() < 0.5 ? 'stut' : 'derek', 'Diderek…', hitam, dari, ke); } // a pickup takes the bike, or another rider pushes it with his foot (adegan.js); the bill is the same
   adeganDorong(dari, ke, hitam) { this.g.gelap('Mendorong motor…', hitam, ke); }
   adeganPingsan(dari, ke, hitam) { (this.g.adegan || ((n, t, f, d, k) => this.g.gelap(t, f, k)))('tolong', 'Pingsan…', hitam, dari, ke); } // people of the place help the rider
-  tolong(nama, q, hitam) { if (this.adegan || this.g.sibuk()) return; this.adegan = true; const { x, z, yaw } = this.g.rangka(); this[nama]({ x, z, yaw }, q && this.tempatkan(q), () => { this.adegan = false; this.nol(); this.lompat(); const f = hitam(); this.kotor = true; this.simpan(true); return f; }); }
+  tolong(nama, q, hitam) { if (this.adegan || this.g.sibuk()) return; this.adegan = true; const { x, z, yaw } = this.g.rangka(); this[nama]({ x, z, yaw }, q && this.tempatkan(q), () => { this.adegan = false; this.catatBantu(nama); this.nol(); this.lompat(); const f = hitam(); this.kotor = true; this.simpan(true); return f; }); }
   pingsan() { const q = this.terdekat(['mart', 'warung']) || this.terdekat(['spbu']); this.tolong('adeganPingsan', q, () => { const n = this.darurat(PINGSAN); this.ubah(-n, 'pingsan'); this.s.tenaga = 0.6; this.warna[1] = 0; this.g.maju(2); return () => this.buka('pesan', { ikon: 'mangkuk', teks: 'Capek atau ngantuk? Minggir dulu, minum air, tidur sejenak, baru lanjutkan perjalanan.', harga: n }); }); }
   antar(nama, q, harga, jam) { // the bike is pushed or towed to q
     const ls = this.listrik; this.tolong(nama, q, () => { const n = this.darurat(harga); this.ubah(-n, 'derek'); this.tawar = true; this.g.maju(jam); if (!q) this.s.punya[this.s.motor].isi = Math.min(1, 1 / this.spek().isi); /* an area without a station: the tow truck brings a litre */ return () => this.buka('pesan', { ikon: ls ? 'baterai' : 'pompa', teks: ls ? 'Baterai habis. Rider yang bertanggung jawab selalu memperhatikan isi baterai.' : 'Kehabisan bensin. Rider yang bertanggung jawab selalu memperhatikan isi tangki.', harga: n, lalu: q }); });

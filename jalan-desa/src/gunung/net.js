@@ -19,6 +19,9 @@ export const frameTime = () => document.timeline?.currentTime ?? performance.now
 
 const acak = () => [...crypto.getRandomValues(new Uint8Array(10))].map((b) => b.toString(16).padStart(2, '0')).join(''); // a random id
 
+// the message st as text. A server from before the career's numbers drops a text of more than 600 characters whole, so the smallest sums by reason (kb) go first
+const suratSt = (o) => { let m = JSON.stringify(o); if (m.length > 600 && o.kb) { const L = Object.entries(o.kb).sort((a, b) => Math.abs(b[1][1]) - Math.abs(a[1][1])); while (m.length > 600 && L.length) { L.pop(); m = JSON.stringify({ ...o, kb: Object.fromEntries(L) }); } } return m; };
+
 export class Net {
   // on: { change() when anything shown to the player may have changed, end(text) when online mode stopped by itself or could not start, stat() (optional) the numbers for kabari(), top() (optional) when board has a new leaderboard }
   constructor(store, on) {
@@ -78,7 +81,7 @@ export class Net {
 
   kabari(akhir) { // how the visit goes, only when something changed: every STAT while the page is visible, and when it is hidden or left (akhir)
     if (!this.on.stat || this.ws?.readyState !== 1 || (document.hidden && !akhir) || Date.now() - this.statAt < STAT_MIN) return;
-    try { const q = this.on.stat(); if (!q) return; const m = JSON.stringify({ t: 'st', a: q.a, b: q.b, m: Math.round(q.m) || 0, s: Math.round(q.s) || 0, f: q.f | 0, n: q.n || '', o: q.o ? 1 : 0 }); if (m === this.statQ) return; this.statQ = m; this.statAt = Date.now(); this.send(m); } catch { /* statistics never disturb the game */ }
+    try { const q = this.on.stat(); if (!q) return; const m = suratSt({ t: 'st', a: q.a, b: q.b, m: Math.round(q.m) || 0, s: Math.round(q.s) || 0, f: q.f | 0, n: q.n || '', o: q.o ? 1 : 0, ...q.karier }); if (m === this.statQ) return; this.statQ = m; this.statAt = Date.now(); this.send(m); } catch { /* statistics never disturb the game */ }
   }
 
   message(m) {

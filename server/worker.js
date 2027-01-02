@@ -119,7 +119,7 @@ export class Dunia extends DurableObject {
       for (const w of this.live.keys()) if (w !== ws) send(w, out);
       return;
     }
-    if (msg.length > 600) return;
+    if (msg.length > 1200) return; // the longest is an st with the career's sums by reason
     let m; try { m = JSON.parse(msg); } catch { return; }
     if (m?.t === 'on') this.join(ws, m.look); else if (m?.t === 'off') this.leave(ws, '');
     else if ((m?.t === 'hi' || m?.t === 'st') && this.used < this.cap.budget) try { this.stat[m.t](ws, m); } catch (e) { console.error('stats', e); } // must never disturb online mode

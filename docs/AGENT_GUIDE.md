@@ -27,7 +27,7 @@ Two minutes here save an hour of searching. Find your task in the table, read th
 | Sound and music | in 8: "racing exhaust", "recorded sound", "effects and the internet radio" | 12 | `cek.py --set musik` |
 | Menus, HUD, map screen, phone controls, texts | in 8: "new look", "buttons and a wheel", "speedometer on the bike", "pictures to the menu buttons", "safety pictures" | 9 (travel book) | `layar.py`, `cek_peta.js`, `cek_buku.js`; 740 x 360 and 1280 x 720 |
 | Career: money, fuel, jobs, events, dealers, performance parts, phone, jumps, effects | in 8, every section from "career mode" to the end that names your part; always "kilometre scale" | 10 | `cek.py --set karier` |
-| Accounts, cloud save, online mode, statistics, the Worker | in 8: "accounts and the cloud save", "invitation of friends", "online limits and adding the leaderboard", "Hubungkan lagi"; `server/README.md` | 8, 11 | `tools/cek_akun.py`, the tests in `server/` |
+| Accounts, cloud save, online mode, statistics, the Worker | in 8: "accounts and the cloud save", "invitation of friends", "online limits and adding the leaderboard", "Hubungkan lagi", "career's statistics"; `server/README.md` | 8, 11 | `tools/cek_akun.py`, the tests in `server/` |
 | Android app | in 8: "The Android app" | | |
 | A job for several agents, a merge, a release | 7 | | |
 
@@ -1571,7 +1571,7 @@ Found by the agents
 - Files: `bengkel.js` (tables, prices, `setelan(k)`: the numbers a bike rides with), the methods `modOf`, `spek`, `hargaMod`, `pasangMod` of `karier.js`, the tab in `pilih.js`. Rules: notes chapter 10, "Performance parts". Probe: `tools/cek_bengkel.js`, part of `--set karier`.
 - Code that rides reads a bike through `setelan(opt.bike)`, never `BIKES[opt.bike]`: with the table row a tuned bike rides stock. What only places things on the model may keep the row. The range of an owned bike is `karier.spek()`, not the exported `spek(k)`.
 - `bengkel.js` cannot import `BIKES` from `main.js` (a circular import): `siapBengkel(BIKES)` is called right after the table.
-- No bike reaches its `top`: the speed reached is where `acc * (1 - (v / top)^2)` equals the drag `0.25 + 0.0012 v^2` (the stock Setrum 401 reaches 56 of 60 km/h, the fastest bike about 170 of 202). A probe of top speed compares with that, not with `top`.
+- No stock bike reaches its `top`: the speed reached is where `acc * (1 - (v / top)^2)` equals the drag `0.25 + 0.0012 v^2` (`imbang()` in `bengkel.js`; the stock Setrum 401 reaches 56 of 60 km/h, the fastest bike 168 of 202). A probe of top speed compares with that, not with `top`. A tuned bike drives with `topGas` in place of `top` so that a full build reaches its number. Who changes the drag in `main.js` changes `SERET` in `bengkel.js` too.
 - Anything new in the career save is written in a fixed key order and left out when empty, or a reload changes the save's text and the cloud asks which save to keep (`rapi()` does it for `mod`). What adds worth to a bike must be counted in `harta()` of `simpanan.js`, or selling it sets the server's quiet flag.
 - `Array.map(f)` passes the index as the second argument: an optional second parameter added to such a function breaks it without an error (`banding`). Call it as `map((q) => banding(q))`.
 - `karier.simpan()` rounds `isi` to four decimals: a probe that compares litres or kWh needs that tolerance.
@@ -1580,6 +1580,20 @@ Found by the agents
 - In `#pilih` a hidden `#pJenis` lets `.pIsi` jump to the top (`space-between`); it needs `margin-top:auto`.
 - `cek_modif.js` and `cek_pilih.js` (the set `motor`) print states, not verdicts: "ok 0, FAIL 0" proves nothing. Look at their pictures.
 - The feet agent of another session committed to `main` during this job. The release went from the job's own worktree: commit there, rebase on `origin/main`, push the branch to `main`. The main folder, where the other session had unfinished files, was not touched.
+
+### Found while adding the career's statistics, the sync after bookings and the clamps (2027-01-02)
+
+- Files: `server/stats.js` and `stats_page.js` (section "Karier"), `karier.statistik()`, `suratSt()` in `net.js`, `uangGerak()` in `simpanan.js`, `BATAS` and `batasi()` in `karier.js`. Rules: notes chapter 11. Tests: `node stats_test.mjs <address> karier` on a fresh local server (its first lines give the command).
+- `worker.js` drops a long text message without a word (1,200 characters now, 600 on older servers). Check the length when a field is added to `st`.
+- A booking's reason is 1 to 12 characters of `a-z0-9_`, or the tally leaves it out; the statistics page shows an unknown reason by its key until `ALASAN` in `stats_page.js` has a word for it.
+- A rescue at the floor of the debt costs 0 and is no booking: the ledger cannot count rescues (`catatBantu`).
+- `simpanan.js` can follow every booking by wrapping `karier.ubah`, as it does with `store.set` and `karier.sambut`.
+- `cf dev` started through `npx ... &` in Git Bash: the process id noted was not the one to stop, and the server went on listening. Start `node_modules/.bin/cf.cmd` from Python and stop that id with `taskkill /T`.
+- The statistics login allows 5 tries in 10 minutes, also locally; after that the API answers an error that looks like empty data.
+- The statistics page's content policy forbids `style="..."` in its HTML: use an id or a class in `CSS`, or set it from the script.
+- `sed -i` turned `server/stats.js` to LF; the server files are CRLF.
+- A worktree has no `server/node_modules` and no `server/.dev.vars`. A junction to the main folder's `node_modules` serves the tests, `cek_akun.py` and a deploy (`mklink /J`; remove the link with `rmdir`, never its target).
+- Deploy the Worker before the game when `st` gets fields: the other order works, but the new numbers are dropped until then.
 
 ### Found while adding the parcel to another city (2027-01-02)
 
