@@ -7,7 +7,7 @@ A free motorcycle touring game in the browser (three.js, plain ES modules, no bu
 - The game: `index.html` (it sets `<base href="/jalan-desa/">`) and `jalan-desa/src/gunung/*.js`, with shared modules in `jalan-desa/src/*.js`. Assets: `jalan-desa/assets/` and `assets/`.
 - Not the game: `src/` and `lama.html` (the original game), `jalan-desa/index.html` and `jalan-desa/src/main.js` (the first small game). Leave them alone unless asked.
 - `server/`: optional multiplayer Worker. `tools/`: development scripts. `.work/` and `downloads/`: ignored by git.
-- Coordinates are metres. `+z` is north, `+x` is **west**. Region definitions use `e` (east) and `n` (north) from the region centre: `x = st.cx - e`, `z = st.cz + n`.
+- Coordinates are metres. A distance that is shown or counted is not: a kilometre of road shows as 2.5 km (`NYATA` in `pindah.js`; circuits and the speedometer are not scaled). Show a distance through `karier.jauh()` or multiply by `NYATA`. `+z` is north, `+x` is **west**. Region definitions use `e` (east) and `n` (north) from the region centre: `x = st.cx - e`, `z = st.cz + n`.
 - Code style: dense long lines, short English comments, Indonesian names in code and in the game's texts. Match it.
 
 ## Rules the user has set

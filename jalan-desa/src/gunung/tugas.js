@@ -9,7 +9,7 @@ import { kini, undi, bibit } from './serempak.js';
 import { nearestStreet, onStreet, streetE } from './kota.js';
 import { ruasDekat } from './pantai.js';
 import { Arah, rute, tetangga, BIRU, WARNA } from './arah.js';
-import { ikon, tambahIkon, NAMA, rupiah, capTanda } from './karier.js';
+import { ikon, tambahIkon, NAMA, rupiah, capTanda, NYATA } from './karier.js';
 import { jenis } from './siluet.js';
 import { tulis, atribut, saat } from './bahasa.js';
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, buat = (tag, c, ...isi) => { const e = document.createElement(tag); if (c) e.className = c; e.append(...isi); return e; }, kata = (tag, c, x) => { const e = buat(tag, c); tulis(e, x); return e; }, bulat = (n, k = 1000) => Math.round(n / k) * k;
@@ -243,7 +243,7 @@ export class Tugas {
 
   // ---------- the HUD ---------- the fourth item of the strip: kind, metres to go, and a bar for the time or the comfort. Nothing is written unless it has changed
   hud() {
-    if (!this.k.on || !this.e) return; const now = performance.now(); if (now < this.tx && this.tampil) return; this.tx = now + 200; const C = this.cariT, mC = C && Number.isFinite(this.cari.sisa) ? this.k.jauh(this.cari.sisa) : '', a = this.aktif, F = this.kilas && now < this.kilas.t ? this.kilas : null; if (!F) this.kilas = null; const L = this.langkah(a), sisa = this.arah.sisa, l = a ? this.tingkat(a) : 0, m = !a ? '' : L.lingkar && this.dalamL ? '< ' + LINGKAR + ' m' : this.k.jauh(Number.isFinite(sisa) && this.w ? sisa : this.d || 0), v = !a ? -1 : a.batas ? Math.round(clamp(a.sisa / a.batas, 0, 1) * 50) : a.nyaman != null ? Math.round(a.nyaman * 50) : -1;
+    if (!this.k.on || !this.e) return; const now = performance.now(); if (now < this.tx && this.tampil) return; this.tx = now + 200; const C = this.cariT, mC = C && Number.isFinite(this.cari.sisa) ? this.k.jauh(this.cari.sisa) : '', a = this.aktif, F = this.kilas && now < this.kilas.t ? this.kilas : null; if (!F) this.kilas = null; const L = this.langkah(a), sisa = this.arah.sisa, l = a ? this.tingkat(a) : 0, m = !a ? '' : L.lingkar && this.dalamL ? '< ' + Math.round((LINGKAR * NYATA) / 10) * 10 + ' m' : this.k.jauh(Number.isFinite(sisa) && this.w ? sisa : this.d || 0), v = !a ? -1 : a.batas ? Math.round(clamp(a.sisa / a.batas, 0, 1) * 50) : a.nyaman != null ? Math.round(a.nyaman * 50) : -1;
     const key = [F ? (F.ok ? 'ok' : 'x') : '', a?.jenis, a?.tahap, m, v, l, this.k.sirkuit, C?.jenis, mC].join(); if (key === this.tampil) return; this.tampil = key; const e = this.e; e.hidden = (!a && !F && !C) || this.k.sirkuit; if (!a && !F) { if (C) { e.dataset.l = 0; e.replaceChildren(ikon('cari'), buat('b', '', mC)); } return; }
     if (F && !a) { e.dataset.l = F.ok ? 4 : 2; e.replaceChildren(ikon(F.ok ? 'centang' : 'silang'), ...(F.ok ? [buat('b', '', '+' + rupiah(F.n))] : [])); return; } e.dataset.l = l; const ik = a.tahap < 0 ? 'orang' : L.tanda === 'tujuan' || L.lingkar || L.tanda === 'foto' ? 't_' + a.jenis : 't_toko'; e.replaceChildren(ikon(ik), buat('b', '', m), ...(v >= 0 ? [buat('i', 'kB', buat('u', ''))] : [])); if (v >= 0) { this.k.setel(e, v / 50); e.dataset.l = l; }
   }

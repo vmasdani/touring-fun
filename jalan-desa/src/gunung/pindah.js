@@ -4,8 +4,9 @@
 import { SPURS } from './terrain.js';
 import { kunci } from './buku.js';
 const LUPA = 150;
-// real kilometres for one kilometre of the game. An area of about 100 km is a model of about 3 km, and the tanks are made for the model: a jump counts KM at that scale, so it costs about what the ride would have burned
-export const SKALA = 30;
+// Kilometres shown for one kilometre of the game's roads (the user's figure, 2027-01-02): the road from Puncak to Jakarta is 22 km long in the game and about 55 km in the world. Every distance that is shown or counted goes through it (the trip, the travel book, the day's distance on the board, what a job or a route guide says), and the bikes use fuel by it (karier.js), so a tank lasts as far as a real one. Circuits are at their real size and are not scaled. The speedometer is not scaled either.
+// Between areas there is no road in the game: a jump there counts the real kilometres of KM as they are.
+export const NYATA = 2.5;
 // approximate: real road distances, rounded to 5 or 10 km (the lake of Maninjau to 5). Keys as in the travel book: the two area ids in the order of the alphabet
 export const KM = {
   'puncak,subang': 90, 'dieng,subang': 335, 'dieng,jogja': 115, 'bromo,jogja': 415, 'banyuwangi,bromo': 205, 'banten,puncak': 80, 'bromo,malang': 120, 'bali,balitimur': 80, 'jogja,lawu': 125, 'jogja,merbabu': 60, 'jogja,pacitan': 115, 'lawu,malang': 240,

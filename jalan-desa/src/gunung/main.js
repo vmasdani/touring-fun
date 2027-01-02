@@ -39,7 +39,7 @@ import { kontrol } from './kontrol.js';
 import { garap, satu, tunggu, bingkai, selesai, tirai, tahap } from './muat.js';
 import { perangkat, terpasang, apk, LANGKAH, bisa, pasang, saatUbah } from './pasang.js';
 import { Buku } from './buku.js';
-import { Karier } from './karier.js';
+import { Karier, NYATA } from './karier.js';
 import { Akun } from './akun.js'; import { Simpanan, gbr } from './simpanan.js'; import { simpul } from './bahasa.js';
 import { Tugas, KOSONG } from './tugas.js';
 import { Kejadian } from './kejadian.js';
@@ -495,7 +495,7 @@ function step(dt) {
   if (P.brake > 0.05 && !P.air) { if (P.v > 0.3) a -= P.brake * (onRoad ? 9 - wet * 1.5 : 5); else if (P.down <= 0) a = P.v > -1.1 ? -2.2 * P.brake : 0; } P.v += a * dt; if (v0 > 0 && P.v < 0 && P.throttle < 0.1) P.v = P.brake > 0.05 ? P.v : 0; if (v < 0.35 && P.throttle < 0.05 && P.brake < 0.05 && Math.abs(slope) < 0.35) P.v = 0;
   P.squat += (clamp((v0 - P.v) / dt / 9, -0.6, 1) * 0.045 - P.squat) * ease(7, dt);
   if (B.cvt) P.rpm += (1700 + P.throttle * 3300 + (v / B.top) * 3200 - P.rpm) * ease(6, dt); else { const span = B.top / B.gears; if (v > P.gear * span * 0.94 && P.gear < B.gears && P.throttle > 0.1) { P.gear++; P.shiftT = 0.16; } else if (v < (P.gear - 1) * span * 0.76 && P.gear > 1) P.gear--; P.rpm += (Math.max(1500 + (v / (P.gear * span)) * 7600, 1500 + P.throttle * (v < 3 ? 2500 : 0)) - P.rpm) * ease(11, dt); }
-  P.x += fx * P.v * dt; P.z += fz * P.v * dt; G.dist += v * dt; buku.jalan(v * dt); sesi.m += v * dt; sesi.s += dt; collide(dt, fx, fz, P.x - fx * P.v * dt, P.z - fz * P.v * dt); { const st = siteAt(P.x, P.z), w = SGRID.G * (SGRID.N - 1) - 12; if (st) { P.x = clamp(P.x, st.x0 + 12, st.x0 + w); P.z = clamp(P.z, st.z0 + 12, st.z0 + w); } else { P.x = clamp(P.x, XA + 12, XB - 12); P.z = clamp(P.z, ZA + 12, ZB - 12); } }
+  P.x += fx * P.v * dt; P.z += fz * P.v * dt; { const d = v * dt * (race.on ? 1 : NYATA); G.dist += d; buku.jalan(d); sesi.m += d; } /* kilometres as shown: the roads at the scale NYATA (pindah.js), a circuit at its real size */ sesi.s += dt; collide(dt, fx, fz, P.x - fx * P.v * dt, P.z - fz * P.v * dt); { const st = siteAt(P.x, P.z), w = SGRID.G * (SGRID.N - 1) - 12; if (st) { P.x = clamp(P.x, st.x0 + 12, st.x0 + w); P.z = clamp(P.z, st.z0 + 12, st.z0 + w); } else { P.x = clamp(P.x, XA + 12, XB - 12); P.z = clamp(P.z, ZA + 12, ZB - 12); } }
   karier.jalan(v, dt);
   tugas.jalan(dt);
   kejadian.jalan(dt);

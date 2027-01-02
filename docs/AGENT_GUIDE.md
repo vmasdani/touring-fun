@@ -1474,6 +1474,18 @@ Found by the agents
 - `devserve.py --fallback <worktree>` on a folder that holds only the old model files serves the game as it was before, for before and after pictures from one probe.
 - An assigned port can be taken too: look before use.
 
+### The kilometre scale and the real ranges (2027-01-02)
+
+- `NYATA = 2.5` (`pindah.js`) is the number of kilometres shown for one kilometre of the game's roads. It is applied in three places only: where the ridden distance is counted (`main.js`, one line: trip, travel book, the day's distance for the board), in `karier.jauh()` (every distance the career shows) and in the fuel use (`karier.detak`). The rules of the jobs, their pay and their limits still work in metres of the game. A distance that is real already goes through `jauh(d, true)`.
+- On a circuit (`race.on`) nothing is scaled: the circuits have their real length.
+- Ranges (`TANGKI`, `KHUSUS` in `karier.js`) are in shown kilometres. Petrol: typical figures of the class, from memory, not looked up bike by bike (underbone 50 km/l, 150 cc sport 35 to 40, 250 cc about 28, two-stroke about 25, big twins and tourers 17 to 20). Electric: the makers' claims, with two battery packs where two fit, read on 2027-01-02:
+  - Volta 401: 60 km a pack, two fit (kompas.com, oto.com). Gesits G1: 50 km a pack, two fit; Gesits Raya: 60 km a pack (gesitsmotors.com). Alva One: 70 km a pack, two fit; Alva Cervo: 125 km with two (alvaauto.com, gridoto.com). United TX3000: 120 km with two (unitedmotor.co.id).
+  - Polytron Fox-R, Fox 350, Fox 500: 130 km, one battery of 3.7 to 3.9 kWh (polytron.co.id). Omo X: 160 km, 5.4 kWh (kumparan.com).
+  - `siam`, `kurir` and `ola` are models without a real counterpart: figures of their class.
+  - Tests found real ranges of 55 to 75 % of the claim in mixed riding (gridoto.com on the Cervo, otomotifnet on the G1). The game uses the claims.
+- Colour limits that depended on the old ranges moved with them: the comparison of bikes (`pilih.js`: range red under 90 km, amber under 160; cost per 100 km red from Rp 45.000, amber from Rp 28.000).
+- Kilometres stored before this day (travel books, the server's day totals) were counted 1:1 and were not converted; the user accepted the step.
+
 ### Found while making the career's texts fuller (2027-01-02)
 
 - The user found icons with two words too short in three places and asked for sentences there: the welcome, the bike comparison, the jobs. Elsewhere the rule of few words stands (`CLAUDE.md`).
