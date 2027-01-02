@@ -1,6 +1,6 @@
 # Touring Fun: rules for agents
 
-A free motorcycle touring game in the browser (three.js, plain ES modules, no build step, no package manager). This file holds what every agent needs in every session. Details, checklists and recipes are in [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md): read the chapter for your task before you open the code. How the larger systems work is in [docs/DEVELOPER_NOTES.md](docs/DEVELOPER_NOTES.md).
+A free motorcycle touring game in the browser (three.js, plain ES modules, no build step, no package manager). This file holds what every agent needs in every session. Details, checklists and recipes are in [docs/AGENT_GUIDE.md](docs/AGENT_GUIDE.md): its chapter 0 names the sections to read for your task and the probes to run. Read those before you open the code, and not the whole guide. How the larger systems work is in [docs/DEVELOPER_NOTES.md](docs/DEVELOPER_NOTES.md).
 
 ## Where things are
 
@@ -30,6 +30,9 @@ A free motorcycle touring game in the browser (three.js, plain ES modules, no bu
 ## Working
 
 - Roads without a browser: `node --import ./tools/offline/hook.mjs tools/offline/jalan.mjs [region id]`. Serve: `python tools/devserve.py --port 8101 --root .` Pictures: `python tools/banyak.py --port 8101 --sheet lembar a=@<place id> ...` (many in one browser, one sheet), or `tools/shot.py` for one picture or a probe. Look at the pictures. There are no unit tests; a change is checked in the running game.
+- Search the source with `python tools/cari.py <pattern> [files]`: it prints a window round each hit. Never print or read a whole source file, `index.html` or the guide; their lines are thousands of characters long.
+- Probes: `python tools/cek.py --port <port> <names>`, or `--set karier` for a whole set. While working run only the probe or the view of your change, the whole set once at the end. Start what takes more than two minutes in the background and do not wait for it with `sleep`.
+- A check in a probe takes its expected value from the game's own tables, and says what it compared when it fails.
 - After every edit of a source file: `node --check <file>`. A module error shows in the browser only as a load timeout.
 - One headless browser at a time per agent, three at most on the machine. All temp files, downloads and test output go on drive D: (`.work/tmp`), never on C:.
 - After any change to `terrain.js` or `sites.js`: compare the road samples of every area you did not mean to change with a dump from before, and check that every tunnel and harbour side road still exists (they vanish with only a console warning `no room for the road`).

@@ -1,7 +1,8 @@
 # Guide for agents
 
-What an agent needs to work on Touring Fun without finding everything out again. The short rules are in [CLAUDE.md](../CLAUDE.md); how the larger systems work is in [DEVELOPER_NOTES.md](DEVELOPER_NOTES.md). Read the chapter for your task, not the whole file.
+What an agent needs to work on Touring Fun without finding everything out again. The short rules are in [CLAUDE.md](../CLAUDE.md); how the larger systems work is in [DEVELOPER_NOTES.md](DEVELOPER_NOTES.md). Chapter 0 says which sections to read for your task and what to check with. Read those, not the whole file.
 
+- [0. Start here](#0-start-here)
 - [1. Reading the code cheaply](#1-reading-the-code-cheaply)
 - [2. Map of the files](#2-map-of-the-files)
 - [3. Coordinates, units and numbers](#3-coordinates-units-and-numbers)
@@ -12,12 +13,50 @@ What an agent needs to work on Touring Fun without finding everything out again.
 - [8. Pitfalls seen so far](#8-pitfalls-seen-so-far)
 - [9. Keeping this guide](#9-keeping-this-guide)
 
+## 0. Start here
+
+Two minutes here save an hour of searching. Find your task in the table, read those sections and nothing else of this guide, and run the probes named. Section titles of chapter 8 are given by their key words: `python tools/cari.py "^### .*<word>" docs/AGENT_GUIDE.md` gives the line, then read from there with a limit.
+
+| Task | Read here | In the notes | Check with |
+|---|---|---|---|
+| Road or land of a region, a new region | 3, 4, 5 ("Changing the road", "Adding a region"), the start of 8; in 8: "six regions", "Sumatra", "Tulungagung", "Maninjau" | 1, 2 | `tools/offline/jalan.mjs` before and after, `banyak.py` sheets |
+| A landmark, a downloaded model, scenery | 5 ("Adding a landmark", "Adding a downloaded model"); in 8: "stone walls" | | `banyak.py` with `lihat:`, `cek_keliling.js` |
+| A bike | 5 ("Adding a bike"); in 8, newest first: "Supri GTR 150", "five bikes beside two other sessions", "eleven bikes"; from photographs: "XSR 155", "CBR250R", "Satria F150", "Max-Tor 15" | 6 | `cek.py --set motor`, `cek_spido.js`, `tools/hapus_merek.py` |
+| Rider, passenger, clothes, helmets, steering | in 8: "female rider", "jackets", "intercom", "head that turns", "front end steer", "hand guards and the luggage" | | `cek_modif.js`, `cek_helm.js`, `cek_setir.js` |
+| What a picture costs, light, sky, weather | in 8: "audit of what a picture costs", "colour and light by time of day", "4 samples to 2", "haze on the side of the sun", "Ultra ringan", "lost graphics context", "fixed render scale" | 3, 4 | `cek_biaya.js`, `cek.py --set grafik`; measure `frame ms` as chapter 6 says |
+| Sound and music | in 8: "racing exhaust", "recorded sound", "effects and the internet radio" | 12 | `cek.py --set musik` |
+| Menus, HUD, map screen, phone controls, texts | in 8: "new look", "buttons and a wheel", "speedometer on the bike", "pictures to the menu buttons", "safety pictures" | 9 (travel book) | `layar.py`, `cek_peta.js`, `cek_buku.js`; 740 x 360 and 1280 x 720 |
+| Career: money, fuel, jobs, events, dealers, phone, jumps, effects | in 8, every section from "career mode" to the end that names your part; always "kilometre scale" | 10 | `cek.py --set karier` |
+| Accounts, cloud save, online mode, statistics, the Worker | in 8: "accounts and the cloud save", "invitation of friends", "online limits and adding the leaderboard", "Hubungkan lagi"; `server/README.md` | 8, 11 | `tools/cek_akun.py`, the tests in `server/` |
+| Android app | in 8: "The Android app" | | |
+| A job for several agents, a merge, a release | 7 | | |
+
+### What costs time and tokens
+
+Counted over the 28 sessions from 2026-12-29 to 2027-01-02 (a script read their transcripts: calls by kind, and the characters each kind returned). In order of cost:
+
+1. **Searching the source.** Half of all shell calls were searches (100 to 400 a session) and they returned most of what a session had to read. `main.js` was searched 30 to 145 times a session, `index.html` 10 to 60.
+   - Search with `python tools/cari.py <pattern> [files]`: it prints a window round each hit with file, line and column. A hand-made `grep -o ".{80}pattern.{120}"` prints nothing when the hit is nearer than 80 characters to the start of its line, which was taken for "not there" more than once.
+   - Read a method from its start: `python tools/cari.py "^  name\(" -a 800`. Never print or Read a whole source file, `index.html` or this guide (68,000 characters, read whole several times).
+   - Note the line numbers you found in your answer to yourself; after a summary of the conversation they are gone and are searched again.
+2. **Running probes.** One probe was run 20 to 150 times a session, one to five minutes each; the six career probes take 15 minutes together.
+   - While working: the one probe of your change, or one view of it (`--path "/?lihat=..."`). The whole set once, before the hand-over or the release: `python tools/cek.py --port <port> --set karier`.
+   - Join edit and run with `&&`: a patch script whose assert failed was followed by a full run of the unchanged file several times.
+   - A check takes its expected value from the game's own table (`K.spek(b).km`, `HARGA`), never a number typed into the probe: every tuning of a table broke such checks and cost a run each ("range 22 to 30 km", "money is 497000").
+   - A FAIL line carries the values it compared. A bare FAIL costs one more run with a changed probe to see why, and a check that fails now and then (two in `cek_kejadian.js` on 2027-01-02) cannot be understood at all without them.
+   - A probe that needs files says so in its first lines and fails with their names (`cek_musik.js` needs four MP3s under `.work/tmp/uji/`).
+3. **Waiting.** 20 to 57 calls a session were `sleep` followed by a look at a file. Every such call is a turn that pays for the whole conversation again. Start what takes more than two minutes in the background from the start and go on with other work, or end the turn: the notice that it ended comes by itself.
+4. **Pictures.** 50 to 165 pictures were read a session. One sheet instead of many pictures (`banyak.py --sheet`), phone views at 740 x 360, and only the views your change touches.
+5. **Differences.** `git diff` of these files prints lines of thousands of characters. Use `git diff --stat`, then `git diff -U0 <file> | grep "^+" | cut -c1-600`, or `tools/cari.py` for the new names.
+6. **Agents.** Two build agents for one feature of the career each used 240,000 and 280,000 tokens, 54 and 58 tool calls, 50 and 63 minutes, with briefs that named the sections to read, the files each owned and the probes to run (chapter 7). Without those three an agent reads the guide whole and searches the rest. Their last quarter of an hour was the full probe set: tell them to start it in the background.
+7. **Rules that were written down and not read.** The base file for `tools/gabung.py` was taken with the wrong line endings on 2027-01-02 although chapter 7 and the tool's first lines say how; a probe was run without the files its first lines ask for. Read the first lines of a tool or probe before its first use in a session: `python tools/cari.py "^" tools/<file> -m 12 -a 300`.
+
 ## 1. Reading the code cheaply
 
 The source is about 50 files and 5,500 lines, but the lines are long: one line is often a whole function, and a file of 200 lines can be 65 kB. Reading a file whole costs 10,000 to 25,000 tokens.
 
 - Start from the map in chapter 2 and the first comment of the file. Every file opens with a comment that says what it is for.
-- Search with a window instead of printing lines: `grep -n -o -E ".{80}st\.bald.{120}" jalan-desa/src/gunung/*.js | cut -c1-260`. A plain `grep -n` prints lines of several thousand characters.
+- Search with a window instead of printing lines: `python tools/cari.py "st\.bald"` (all of `jalan-desa/src/gunung`, `jalan-desa/src` and `index.html`; name files or folders to narrow it, `-l` for counts per file, `-b` and `-a` for the characters before and after). A plain `grep -n` prints lines of several thousand characters, and a `grep -o` with a fixed number of characters before the hit misses hits near the start of a line.
 - To find every reader of a region field, search for `st\.<field>` (and `this\.st\.<field>`) across `gunung/*.js`. Chapter 4 already lists the fields.
 - Files worth reading whole when you touch regions: `sites.js` (40 kB) and `terrain.js` (48 kB). Read `site.js` (65 kB), `main.js` (102 kB), `world.js` and `landmarks.js` in parts.
 - Never read `kota_data.js` or `pulau.js`: they are generated data.
@@ -273,7 +312,8 @@ Makers' names in a model's picture (since 2026-12-31)
 - To compare the cost of two places, time `__g.draw(0)` followed by `gl.finish()` over 150 pictures; `frame ms` is tied to the screen.
 - Source files have CRLF line endings. A multi-line text replacement in Python fails unless the file is opened with `newline=''` and the pattern has the same endings.
 - A crossing probe: put the rider 40 m into the side road with `v = 9` and the heading of the side road, then wait until `T.siteAt(P.x, P.z).id` is the neighbour. A ferry needs more than 8 seconds for its screen.
-- A command that runs longer than about three minutes is moved to the background, and piped Python output stays in its buffer: use `python -u` and write to a file.
+- A command that runs longer than about three minutes is moved to the background, and piped Python output stays in its buffer: use `python -u` and write to a file. Better: start what takes more than two minutes in the background yourself and go on with other work; the notice that it ended comes by itself. Do not wait with `sleep` and a look at the file.
+- Several probes in one go, with a verdict for each: `python tools/cek.py --port 8101 karier tugas hp`, or a whole set with `--set karier` (the sets are at the top of the tool; the six career probes take 15 minutes). One view of a probe: `python tools/cek.py --port 8101 tugas --path "/?lihat=kota&hp=1" --w 740 --h 360`. Output and pictures are kept in `.work/tmp/cek/`.
 - Time and weather in a probe: `__g.waktu.set(17.5)`, `__g.waktu.rain(1, true)` (notes, chapter 4).
 - Pictures of the bike itself: set `__g.G.manual = true`, then `P.lean`, `P.foot`, `P.v`, wrap `__g.renderer.render` to place the camera relative to `P` (as `LOOK` in `banyak.py` does; `draw()` sets the camera anew each time) and call `__g.draw(0.0001)`. `__g.setBike(k)` is async; `__g.bikeRoot.children[0]` is the bike and the rest its luggage. A gamepad is simulated by replacing `navigator.getGamepads` and pressing buttons 12 to 15 and 0 for about 0.1 s each.
 - Run one headless browser at a time per agent, and at most three on the machine: with four, loads time out for no real reason.
@@ -305,6 +345,8 @@ The user wants big build work done by subagents (model `opus`), planned and merg
 7. Ask every agent to end its report with what a guide would have saved it, and put that into this file.
 8. Give every agent its own port and its own temp folder, and tell it to check that the port is free first: on Windows two servers can listen on one port without an error, and the other agent is then served the wrong files. A server is stopped by the process id noted when it was started, never by a search for the port or the program name.
 9. Tell the agents not to edit this guide; their notes come in their reports and the main session writes them in at the merge. Otherwise every merge conflicts here.
+10. Name in the brief the sections of this guide by chapter 0's table (an agent told to "read the guide" reads 68,000 characters), `tools/cari.py` for searching and `tools/cek.py` for the probes, and say that the full probe set is started in the background.
+11. Merging and checking happen in one integration worktree with its own server (`.work/wt-rilis`), not in the main folder, where another session may be working. Copy or merge an agent's files into it, run the probes there, look at the pictures. For the release, when the main folder is clean and equal to `origin/main`: copy the files that `git -C .work/wt-rilis status --short --untracked-files=all` lists into the main folder, `node --check`, `git add` those paths, commit, push; then `git -C .work/wt-rilis checkout -f --detach <the new commit>`. A file that two agents changed is merged there with `tools/gabung.py` and the base from `git cat-file --filters <base commit>:<path>`.
 
 Small one-file fixes do not need any of this.
 
@@ -1537,5 +1579,7 @@ Found by the agents
 - If the jolts stay with a fixed scale, look at what else runs on a clock: the career's map marks (twice a second), the save (`simpanan.js`), the online sync.
 
 ## 9. Keeping this guide
+
+Before you add: is it already here (`python tools/cari.py "<word>" docs/AGENT_GUIDE.md`)? A finding that is here and was not read belongs into chapter 0, as a sharper line or a better row of its table, not in a second place. A new section of chapter 8 gets its key words into the table of chapter 0; a finding about a subject that has a section goes into that section.
 
 At the end of a job, add what you had to find out and would have wanted to read here: a fact about the code, a probe that worked, a check that caught something, a dead end. Correct statements that turned out wrong, and delete what no longer holds. One or two lines per finding, in the chapter where the next agent will look for it. Do not record what was done; git has that.
