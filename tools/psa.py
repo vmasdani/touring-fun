@@ -2,7 +2,7 @@
 
     python tools/psa.py --port 8101                      eight pictures and a sheet into .work/shots/psa (look at the sheet first)
     python tools/psa.py --port 8101 --pasang             the same, and writes them into jalan-desa/assets/psa
-    python tools/psa.py --port 8101 --hanya sein,rem     only these
+    python tools/psa.py --port 8101 --hanya spion,rem    only these
     python tools/psa.py --port 8101 --cari kelok,pasir --jam 6.5:7:16.5:17.3   a sheet to choose place and hour: one row per place and side, one picture per hour
 
 A fresh browser has the game's own first choices (bike, jacket, helmet), which is what a new player rides. Place, hour and clouds are in TEMPAT, JAM and AWAN; every view is a row of
@@ -22,8 +22,8 @@ PANDANG = {  # name: [degrees, camera height, distance from the point looked at,
     'jaket': [42, 1.35, 2.4, 0, 1.15, 0.05, 36, {}],
     'sarung': [62, 1.12, 0.62, 0.34, 0.92, 0.3, 34, {}],
     'sepatu': [95, 0.35, 1.25, 0.3, 0.28, -0.12, 40, {}],
-    'spion': [0, 0, 0, 0, 0, 0, 0, {'mata': [0.22, 54]}],
-    'sein': [150, 1.15, 2.5, 0.1, 0.95, -0.5, 36, {'sein': 1, 'jalan': 1}],
+    'spion': [158, 1.75, 2.4, 0.15, 0.88, -0.1, 34, {'sein': 1, 'jalan': 1}],  # mirror and turn signal in one picture
+    'interkom': [72, 1.44, 0.75, 0.03, 1.44, 0.08, 34, {}],  # the unit is on the left of the helmet
     'rem': [-72, 0.4, 1.25, 0, 0.32, 0.7, 36, {}],  # the disc is on the right
     'jarak': [178, 3.2, 12, 0, 1, 4, 38, {'jalan': 1, 'mobil': 28}],
 }

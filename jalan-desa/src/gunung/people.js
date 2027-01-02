@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { H } from './hemat.js';
 import { kecil } from './tekstur.js';
 import { loadModel, material } from '../fleet.js';
-import { TURUNAN, helm } from './orang.js';
-import { helmUntuk, idHelm } from './helm.js';
+import { TURUNAN } from './orang.js';
+import { helmPenuh, helmUntuk, idHelm } from './helm.js';
 import { SKALA, sosokBerdiri } from './wanita.js';
 import { PLACES, M, DS, ZN, VIL, CITY, DK, SH, pos, head, halfW, groundAt, locate, wrap, mod, crossing } from './terrain.js';
 const DIR = 'assets/models/', MAX = 40, SKIN = `
@@ -34,7 +34,7 @@ export class People {
   jenisHelm = 'penuh'; // the kind of the helmet on foot (a key of HELM, helm.js), set by main.js like the next one
   sosok = 'pria'; // the kind of the player on foot (a key of SOSOK, set by main.js before pakaian())
   async load() {
-    const [meta, bin, hb] = await Promise.all([fetch(DIR + 'people.json').then((r) => r.json()), fetch(DIR + 'people.bin').then((r) => r.arrayBuffer()), fetch(DIR + 'w_helm.bin').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)]); this.clips = meta.clips; this.helm = hb && helm(hb); const n = meta.bones * 12 * meta.rows, { data, rows } = seated(new Float32Array(bin), meta, n), n1 = meta.bones * 12 * rows;
+    const [meta, bin, hb] = await Promise.all([fetch(DIR + 'people.json').then((r) => r.json()), fetch(DIR + 'people.bin').then((r) => r.arrayBuffer()), helmPenuh()]); this.clips = meta.clips; this.helm = hb; const n = meta.bones * 12 * meta.rows, { data, rows } = seated(new Float32Array(bin), meta, n), n1 = meta.bones * 12 * rows;
     const asal = (this.asal = []), rakit = (L, mat, pal) => L.map((geo) => { geo.setAttribute('aTint', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3).fill(1), 3)); geo.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage)); const q = new THREE.InstancedMesh(geo, mat, MAX); q.customDepthMaterial = skinned(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), pal, 'people-depth'); q.castShadow = true; q.frustumCulled = false; q.count = 0; this.scene.add(q); return q; });
     this.kinds = await Promise.all([0, 1, 2, 3].map(async (i) => {
       const pal = new THREE.DataTexture(data.subarray(i * n1, (i + 1) * n1), meta.bones * 3, rows, THREE.RGBAFormat, THREE.FloatType); pal.needsUpdate = true; const g = await loadModel('h' + (i + 1)); asal[i] = { L: g.L.slice(0, 2), map: g.mat.map, side: g.size.front, pal }; skinned(g.mat, pal, 'people'); return rakit(asal[i].L, g.mat, pal);

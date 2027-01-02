@@ -1,0 +1,23 @@
+// The intercom on the left of every helmet, at the lower edge of the shell beside the jaw: a flat unit on a clamp plate, with a dial and two buttons, and on the open helmet a thin boom to the mouth. About 300 faces that become part of the helmet,
+// so it costs no draw call and moves with the head in every pose; it lies on the white pixel like the helmet, so first person leaves it out too. Used by helm.js only.
+import { arah } from './wanita.js';
+// where it sits on each kind, in the space of w_helm*.bin (+x is the rider's left): z, y, slope of the lower edge (rise per metre forward), then the shell there as x = a + b u + c v + d u^2 (u forward, v up from that point), fitted to the models (within 1 mm)
+const TEMPAT = { penuh: [0.032, 1.511, -0.25, 0.1081, 0, 0.359, -3.2], klasik: [0.035, 1.513, -0.04, 0.1101, 0.018, 0.279, -3.1], half: [0.018, 1.527, -0.07, 0.1055, 0.072, 0.345, -2.3], bogo: [0.022, 1.54, -0.03, 0.1102, 0.061, 0.267, -3.1] };
+const BADAN = [13, 14, 16], PELAT = [5, 5, 6], KENOP = [34, 36, 39], AKSEN = [150, 62, 22], P = 0.041, T = 0.0165; // colours 0 to 255, linear; half the length and half the height of the unit (m)
+const simpan = {};
+export const INTERKOM_U = 0.2503; // its place in the rider's picture beside the corner (0.25, 0.75) of the helmet: the same white, but helm.js can tell the two apart
+export const milikInterkom = (uv, i) => Math.abs(uv.getX(i) - INTERKOM_U) < 1e-4 && Math.abs(uv.getY(i) - 0.75) < 1e-4;
+export function interkom(j) { // the unit for the helmet j, in the form of a helmet of orang.js helm(): { n, ix, p, nor, col, rm }
+  if (simpan[j]) return simpan[j]; const [z0, y0, s, a, b, c, d] = TEMPAT[j] || TEMPAT.penuh, k = 1 / Math.hypot(1, s), l = 1 / Math.hypot(1, b, c), p = [], ix = [], col = [], rm = [];
+  const di = (u, v, w) => { const x = -(b + 2 * d * u) * l, y = -c * l; return [a + b * u + c * v + d * u * u + w * l, y0 + (u + w * x) * s * k + (v + w * y) * k, z0 + (u + w * x) * k - (v + w * y) * s * k]; }; // u forward, v up, w out of the shell
+  const titik = (q, w, r) => { p.push(...q); col.push(...w, 255); rm.push(r, 0); return p.length / 3 - 1; };
+  const tumpuk = (n, R, tepi, w, r) => { let x = -1; for (const [f, h] of R) { const y = p.length / 3; for (let i = 0; i < n; i++) { const [u, v] = tepi((i / n) * Math.PI * 2, f); titik(di(u, v, h), w, r); } if (x >= 0) for (let i = 0; i < n; i++) { const e = (i + 1) % n; ix.push(x + i, y + i, x + e, x + e, y + i, y + e); } x = y; } const m = titik(di(...tepi(0, 0), R[R.length - 1][1]), w, r); for (let i = 0; i < n; i++) ix.push(x + i, m, x + ((i + 1) % n)); }; // rings [size, height above the shell] on top of each other, closed by a lid
+  const kotak = (u0, v0, P, T, e) => (t, f) => { const q = (v) => Math.sign(v) * Math.abs(v) ** e; return [u0 + q(Math.cos(t)) * (f ? P - T * (1 - f) : 0), v0 + q(Math.sin(t)) * T * f]; }, bulat = (u0, r) => (t, f) => [u0 + Math.cos(t) * r * f, Math.sin(t) * r * f];
+  tumpuk(16, [[1, -0.003], [1, 0.0022], [0.95, 0.0032]], kotak(-0.001, -0.0015, P + 0.003, T + 0.003, 0.55), PELAT, 190); // the clamp plate
+  tumpuk(20, [[1, 0.001], [1, 0.0105], [0.93, 0.0145], [0.78, 0.0165], [0.74, 0.0166]], kotak(0, 0, P, T, 0.62), BADAN, 110); // the unit
+  tumpuk(14, [[1, 0.0155], [1, 0.0178]], bulat(0.02, 0.0125), AKSEN, 130); tumpuk(14, [[1, 0.0175], [1, 0.0218], [0.86, 0.0232], [0.8, 0.0233]], bulat(0.02, 0.011), KENOP, 100); // the dial in its ring
+  for (const u of [-0.006, -0.022]) tumpuk(8, [[1, 0.0155], [1, 0.0176], [0.8, 0.0184]], kotak(u, 0, 0.0062, 0.0052, 0.6), KENOP, 120); // the buttons
+  if (j === 'bogo') { const J = [[0.1, 1.527, 0.052], [0.099, 1.522, 0.075], [0.089, 1.523, 0.104], [0.067, 1.531, 0.13], [0.043, 1.541, 0.143]], m = (n, x, r) => { const y = p.length / 3, [e, , f] = J[n]; for (let i = 0; i < 5; i++) { const t = (i / 5) * Math.PI * 2, h = Math.hypot(e, f); titik([J[n][0] + (Math.cos(t) * r * e) / h, J[n][1] + Math.sin(t) * r, J[n][2] + (Math.cos(t) * r * f) / h], PELAT, 180); } if (x >= 0) for (let i = 0; i < 5; i++) { const g = (i + 1) % 5; ix.push(x + i, x + g, y + i, x + g, y + g, y + i); } return y; }; let x = -1; J.forEach((_, n) => { x = m(n, x, 0.0021); }); // the boom, and the foam at its end
+    const [u, v, w] = J[4], y = p.length / 3, B = [[0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]; for (const q of B) titik([u + q[0] * 0.0105, v + q[1] * 0.0075, w + q[2] * 0.0075], PELAT, 245); for (const q of [[2, 0, 4], [4, 0, 3], [3, 0, 5], [5, 0, 2], [4, 1, 2], [3, 1, 4], [5, 1, 3], [2, 1, 5]]) ix.push(...q.map((i) => y + i)); }
+  return (simpan[j] = { n: p.length / 3, ix, p, nor: Array.from(arah(p, ix), (v) => Math.round(v * 127)), col, rm });
+}
